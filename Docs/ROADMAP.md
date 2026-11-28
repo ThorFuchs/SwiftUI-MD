@@ -14,4 +14,4 @@
 | NR09 | Semantic styles, authorized links, accessibility and native interaction |
 | NR10 | Public API, DocC, examples, platform matrix and release qualification |
 
-NR00/NR01 candidate only; later waves are planning, not authorization. No custom rendered character-selection engine. Editor, structural selection, editing transactions and View Markdown integration are separate tracks. Each wave requires exact-source test receipts, scoped acceptance and separate merge approval.
+NR01 exact candidate passed the hosted Linux/macOS gate (12/12 each); NR02 authorized and implemented as a separate stacked candidate. See [NR02 contract](NR02-NATIVE-INLINE-TEXT.md). Later waves are planning, not authorization. No custom rendered character-selection engine. Editor, structural selection, editing transactions and View Markdown integration are separate tracks. Each wave requires exact-source test receipts, scoped acceptance and separate merge approval.

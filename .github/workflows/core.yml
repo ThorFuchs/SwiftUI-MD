@@ -1,7 +1,7 @@
-name: NR01 portable core
+name: NR portable and native qualification
 on:
   push:
-    branches: [main, 'wave/**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -16,8 +16,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Toolchain
-        run: swift --version
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Toolchain and exact source
+        run: |
+          swift --version
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
       - name: Resolve exact SwiftGFM revision
         run: |
           swift package resolve
@@ -31,5 +36,17 @@ jobs:
           assert matches[0]['state']['revision'] == '9a4176be3bda0953f4ddb91ec63de77d1ad230fa', matches
           print(matches[0])
           PY
-      - name: Portable semantic projection tests
+      - name: Portable and platform-native tests
+        env:
+          SWIFTUIMD_NATIVE_EVIDENCE_DIR: ${{ runner.temp }}/swiftuimd-evidence
         run: swift test
+      - name: Build native specimen
+        if: runner.os == 'macOS'
+        run: swift build --product SwiftUIMDSpecimen
+      - name: Retain native layout evidence
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nr02-native-layout
+          path: ${{ runner.temp }}/swiftuimd-evidence/
+          if-no-files-found: error

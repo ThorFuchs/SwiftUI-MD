@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: Apache-2.0
+import SwiftGFM
+
+/// Read-only native text projection. No parsing, style resolution, URL
+/// admission, or resource loading. Roles distinguish authored text from
+/// intentionally visible placeholders for capabilities not yet implemented.
+public struct InlineDisplayRun: Sendable, Identifiable {
+    public enum Role: Sendable, Equatable {
+        case text, code, softBreak, hardBreak
+        case imageFallback, rawHTML, customFallback, footnoteFallback
+    }
+
+    public let id: PreparedNodeID
+    public let sourceRange: MarkdownSourceRange?
+    public let text: String
+    public let role: Role
+    public let traits: InlineTraits
+    public let link: LinkReference?
+
+    public var isFallback: Bool {
+        switch role {
+        case .imageFallback, .rawHTML, .customFallback, .footnoteFallback: true
+        case .text, .code, .softBreak, .hardBreak: false
+        }
+    }
+}
+
+/// Derived from one prepared inline sequence, using that document's actual
+/// parser profile. Text is already interpreted by SwiftGFM, never parsed again.
+public struct InlineTextProjection: Sendable {
+    public let runs: [InlineDisplayRun]
+
+    public var plainText: String { runs.map(\.text).joined() }
+
+    public init(_ content: [PreparedInline], configuration: MarkdownConfiguration) {
+        // The pinned HTML renderer gives hardBreaks precedence over noBreaks.
+        // Default HTML soft breaks collapse to a space in normal text flow.
+        let softBreak = configuration.options.contains(.hardBreaks) ? "\n" : " "
+        self.runs = content.map { item in
+            let role: InlineDisplayRun.Role
+            let text: String
+            switch item.content {
+            case .text(let value):
+                role = .text
+                text = value
+            case .code(let value):
+                role = .code
+                text = value
+            case .softBreak:
+                role = .softBreak
+                text = softBreak
+            case .hardBreak:
+                role = .hardBreak
+                text = "\n"
+            case .image(let image):
+                role = .imageFallback
+                let alt = Self.altText(image.alt)
+                text = alt.isEmpty ? "[Image]" : "[Image: \(alt)]"
+            case .opaque(.html(let value)):
+                role = .rawHTML
+                text = value
+            case .opaque(.custom(let enter, let exit, let hasChildren)):
+                role = .customFallback
+                text = "[Unsupported inline content: " + enter + (hasChildren ? " … " : "") + exit + "]"
+            case .footnoteReference(let literal):
+                role = .footnoteFallback
+                text = "[Footnote reference: \(literal)]"
+            }
+            return InlineDisplayRun(
+                id: item.id, sourceRange: item.sourceRange, text: text,
+                role: role, traits: item.traits, link: item.link
+            )
+        }
+    }
+
+    // The prepared IR is bounded by NR01. Alt text is a label, not a new
+    // content view; nested images contribute their alt, never their URL.
+    private static func altText(_ content: [PreparedInline]) -> String {
+        var result = ""
+        var pending = Array(content.reversed())
+        while let item = pending.popLast() {
+            switch item.content {
+            case .text(let text), .code(let text):
+                result += text
+            case .softBreak, .hardBreak:
+                result += " "
+            case .image(let image):
+                pending.append(contentsOf: image.alt.reversed())
+            case .opaque(.html(let text)):
+                result += text
+            case .opaque(.custom(let enter, let exit, let hasChildren)):
+                result += enter + (hasChildren ? " … " : "") + exit
+            case .footnoteReference(let literal):
+                result += "[Footnote reference: \(literal)]"
+            }
+        }
+        return result
+    }
+}
