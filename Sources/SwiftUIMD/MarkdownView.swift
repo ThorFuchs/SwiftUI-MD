@@ -108,7 +108,7 @@ public struct MarkdownBlockView: View {
             case .heading(let level, let text):
                 HeadingView(level: level, text: text)
             case .code(let code):
-                CodeBlockView(code: code)
+                NativeRichCodeView(id: block.id, code: code)
             case .thematicBreak(let ink):
                 ThematicBreakView(ink: ink)
             case .quote(let quote):

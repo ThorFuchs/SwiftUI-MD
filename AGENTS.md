@@ -7,3 +7,5 @@
 - Native math provider is our Swift Math Engine after exact interface qualification; geometry, ascent/descent and drawing artifact are independent of recognition of Markdown math syntax.
 - Textual 0.5.0 is a design reference only. No source copying or dependency adoption. Apache-2.0 repository.
 - Run actual tests with pinned dependencies; report environment, exact commit and limitations. Portable pass is not native rendering acceptance. No speculative pass labels. New architecture or feature expansion requires a scoped decision.
+
+- NR07A owner-approved temporary exception: the nested opt-in SwiftUIMDRich package may use the pinned Swift-KaTeX/Swift-Mermaid offscreen WebKit producers. The root package, visible native document renderer and semantic IR remain WebKit/HTML-free. No automatic dollar-math inference or upstream repin. Keep the adapter qualification separate.

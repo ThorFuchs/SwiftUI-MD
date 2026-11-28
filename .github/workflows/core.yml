@@ -47,6 +47,6 @@ jobs:
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v4
         with:
-          name: nr06-native-layout
+          name: nr07a-native-layout
           path: ${{ runner.temp }}/swiftuimd-evidence/
           if-no-files-found: error

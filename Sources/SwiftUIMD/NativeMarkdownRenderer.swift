@@ -6,6 +6,7 @@ import SwiftUIMDCore
 public struct NativeCodeBlock {
     public let literal: String
     public let info: String
+    public let richSource: RichArtifactSource?
     public let font: Font
     public let foreground: Color
     public let background: Color
@@ -88,7 +89,8 @@ public enum NativeMarkdownRenderer {
                 inline, style: style.headings.style(for: level)))
             spacing = style.spacings.heading
         case .code(let code):
-            content = .code(.init(literal: code.literal, info: code.info, font: style.codeFont,
+            content = .code(.init(literal: code.literal, info: code.info,
+                                  richSource: RichArtifactSource(code: code), font: style.codeFont,
                                   foreground: style.codeForeground, background: style.codeBackground))
             spacing = style.spacings.code
         case .thematicBreak:

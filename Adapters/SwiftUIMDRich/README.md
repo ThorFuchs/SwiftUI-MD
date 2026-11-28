@@ -1,0 +1,34 @@
+# SwiftUIMDRich — transitional rich artwork
+
+Opt-in local SwiftPM adapter in the SwiftUI-MD checkout. Requires Swift 6.4 and an Apple SDK/WebKit content process. Root package keeps its existing toolchain and no KaTeX, Mermaid or WebKit dependency.
+
+Exact releases: Swift-KaTeX 0.2.1 (KaTeX 0.19.1), Swift-Mermaid 0.1.5 (Mermaid 12.3.0). Both use local offscreen WebKit hosts. The actual document uses native SwiftUI Text, Grid and Canvas, not visible WebViews. PDF artifacts are prepared asynchronously outside body. Bundled packages' local-resource/content-rule/trust policies apply; not a general sandbox or hard resource guarantee.
+
+```swift
+import SwiftUI
+import SwiftUIMD
+import SwiftUIMDRich
+
+@MainActor
+struct Reader: View {
+    let source: String
+    @State private var provider = LegacyRichProvider()
+
+    var body: some View {
+        ScrollView {
+            NativeRichMarkdownView(markdown: source, provider: provider)
+        }
+    }
+}
+```
+
+Only actual AST fences with exact trimmed info `math` or `mermaid` activate a provider. Pending, failed and over-budget content retains literal code. No automatic dollar math; explicit inline requests return measured artwork that maps to NR06's attachment contract. No image resource fetching.
+
+From the repository root on macOS with Swift 6.4:
+```bash
+swift test
+swift test --package-path Adapters/SwiftUIMDRich
+swift run --package-path Adapters/SwiftUIMDRich SwiftUIMDRichSpecimen
+```
+
+This nested package is for local development/qualification, not direct remote subdirectory installation by URL. Final packaging follows release review.

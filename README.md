@@ -2,7 +2,7 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status:** NR06 native inline attachment candidate on the qualified NR05 foundation. Not a release.
+**Status:** NR07A transitional rich artwork candidate, stacked on the locally macOS-qualified NR06 foundation. Not a release.
 
 ## Portable preparation
 
@@ -45,6 +45,12 @@ NR06 adds a bounded, explicit inline API. A host supplies `InlineAttachmentMetri
 
 Native Text reserves space and a custom TextRenderer paints the artwork at the resolved line baseline. No separate overlay views, geometry feedback, or source reparsing.
 
+## Optional rich artwork (NR07A)
+
+`Adapters/SwiftUIMDRich` is an explicit Apple-only, Swift 6.4 local package. It pins Swift-KaTeX 0.2.1 and Swift-Mermaid 0.1.5, using their local offscreen WebKit hosts to prepare PDFs. The root remains WebKit-free. `NativeRichMarkdownView(markdown:provider:)` renders actual `math` and `mermaid` fences via native PDF drawing. Pending/failed blocks retain source. Explicit inline PDF conversion uses NR06 metrics; automatic dollar math requires typed SwiftGFM recognition.
+
+See the [adapter README](Adapters/SwiftUIMDRich/README.md).
+
 On macOS:
 ```sh
 swift run SwiftUIMDSpecimen
@@ -57,6 +63,7 @@ swift run SwiftUIMDSpecimen
 - [Compound block contract](Docs/NR04-NATIVE-COMPOUND-BLOCKS.md)
 - [Preparation lifecycle contract](Docs/NR05-PREPARATION-LIFECYCLE.md)
 - [Attachment layout contract](Docs/NR06-NATIVE-ATTACHMENTS.md)
+- [Transitional rich artwork](Docs/NR07A-TRANSITIONAL-RICH-ARTIFACTS.md)
 - [Wave plan](Docs/ROADMAP.md)
 
 Swift 6.0+; SwiftGFM pinned exactly to 1.1.0. Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
