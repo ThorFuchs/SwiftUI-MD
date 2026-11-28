@@ -1,15 +1,96 @@
 // SPDX-License-Identifier: Apache-2.0
 import SwiftUI
 
-/// The host owns scroll, paper, padding, selection and preparation lifecycle.
-public struct MarkdownView: View {
-    public let document: NativeMarkdownDocument
+import SwiftGFM
+import SwiftUIMDCore
 
-    public init(document: NativeMarkdownDocument) { self.document = document }
+/// The host owns the scroll container, paper, padding and selection.
+/// Eager is the previous deterministic offscreen/short-document behavior.
+/// Lazy creates only the top-level block views SwiftUI currently needs.
+public enum MarkdownLayoutMode: Sendable, Equatable {
+    case eager, lazy
+}
+
+public struct MarkdownView: View {
+    /// Non-nil for the explicit prepared-document initializer. Source-driven
+    /// views manage their changing presentation inside a persistent session.
+    public let document: NativeMarkdownDocument?
+    private let request: NativeMarkdownRequest?
+    private let layout: MarkdownLayoutMode
+
+    public init(document: NativeMarkdownDocument, layout: MarkdownLayoutMode = .eager) {
+        self.document = document
+        self.request = nil
+        self.layout = layout
+    }
+
+    /// Convenience path; only source/profile/style changes trigger a task.
+    /// The native session and its bounded caches survive view reevaluation.
+    public init(markdown: String, configuration: MarkdownConfiguration = .gfm,
+                style: NativeMarkdownStyle = .editorial, layout: MarkdownLayoutMode = .eager) {
+        self.document = nil
+        self.request = .init(source: .init(markdown, configuration: configuration), style: style)
+        self.layout = layout
+    }
 
     public var body: some View {
-        NativeBlockSequenceView(placements: document.placements)
-            .textSelection(.disabled)
+        if let document {
+            MarkdownDocumentContent(document: document, layout: layout)
+        } else if let request {
+            SourceMarkdownContent(request: request, layout: layout)
+        }
+    }
+}
+
+private struct MarkdownDocumentContent: View {
+    let document: NativeMarkdownDocument
+    let layout: MarkdownLayoutMode
+
+    var body: some View {
+        Group {
+            switch layout {
+            case .eager:
+                NativeBlockSequenceView(placements: document.placements)
+            case .lazy:
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(document.placements) { placement in
+                        MarkdownBlockView(block: placement.block)
+                            .padding(.top, CGFloat(placement.gapBefore))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .textSelection(.disabled)
+    }
+}
+
+@MainActor
+private struct SourceMarkdownContent: View {
+    let request: NativeMarkdownRequest
+    let layout: MarkdownLayoutMode
+    @State private var session = MarkdownPresentationSession()
+
+    var body: some View {
+        Group {
+            switch session.phase(for: request) {
+            case .idle, .loading:
+                ProgressView("Preparing Markdown…")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            case .ready(let document):
+                MarkdownDocumentContent(document: document, layout: layout)
+            case .failed(let description):
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Markdown preparation failed", systemImage: "exclamationmark.triangle")
+                        .font(.headline)
+                    Text(verbatim: description)
+                        .font(.caption)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .task(id: request) { await session.load(request) }
     }
 }
 

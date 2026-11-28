@@ -6,22 +6,9 @@ import SwiftUIMDCore
 
 @main @MainActor
 struct SwiftUIMDSpecimenApp: App {
-    private let result: Result<Specimen, Error>
-
-    init() {
-        // A single whole-document parse; both styles are prepared once.
-        result = Result { try Specimen() }
-    }
-
     var body: some Scene {
         WindowGroup("SwiftUI-MD · Document Specimen") {
-            switch result {
-            case .success(let specimen):
-                SpecimenView(specimen: specimen)
-            case .failure(let error):
-                ContentUnavailableView("Preparation failed", systemImage: "exclamationmark.triangle",
-                                       description: Text(verbatim: String(describing: error)))
-            }
+            SpecimenView()
         }
         .defaultSize(width: 820, height: 740)
     }
@@ -51,7 +38,7 @@ private struct Specimen {
 
     ### Semantic block views
 
-    The document has explicit sibling spacing. Both appearances are prepared; resizing only reflows the native views.
+    The document has explicit sibling spacing. Style changes reuse the semantic preparation; resizing only reflows the native views.
 
     #### Heading level four
 
@@ -88,29 +75,26 @@ private struct Specimen {
     [docs]: https://example.org/manual
     """
 
-    let editorial: NativeMarkdownDocument
-    let system: NativeMarkdownDocument
-
-    init() throws {
-        let document = try MarkdownPreparer().prepare(Self.source)
-        editorial = NativeMarkdownRenderer.prepare(document, style: .editorial)
-        system = NativeMarkdownRenderer.prepare(document, style: .system)
-    }
+    static let largeSource = (0..<1500).map { i in
+        "## Section \(i)\n\nA **prepared** paragraph with `code` and a [reference][ref].\n\n"
+    }.joined() + "[ref]: /manual\n"
 }
 
 private struct SpecimenView: View {
-    let specimen: Specimen
     @State private var width: Double = 560
     @State private var editorial = true
+    @State private var large = false
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Document Specimen").font(.headline)
-                    Text("NR04 · Native compound blocks · Prepared IR").font(.caption).foregroundStyle(.secondary)
+                    Text("NR05 · Cached preparation · Native layout").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
+                Toggle("Large", isOn: $large)
+                    .toggleStyle(.switch)
                 Picker("Style", selection: $editorial) {
                     Text("Editorial").tag(true)
                     Text("System").tag(false)
@@ -125,7 +109,9 @@ private struct SpecimenView: View {
             .padding(16)
             Divider()
             ScrollView {
-                MarkdownView(document: editorial ? specimen.editorial : specimen.system)
+                MarkdownView(markdown: large ? Specimen.largeSource : Specimen.source,
+                             style: editorial ? .editorial : .system,
+                             layout: large ? .lazy : .eager)
                     .frame(width: width, alignment: .leading)
                     .padding(30)
                     .background(.background, in: RoundedRectangle(cornerRadius: 12))
@@ -133,7 +119,7 @@ private struct SpecimenView: View {
             }
             .background(.quaternary.opacity(0.35))
         }
-        .frame(minWidth: 700, minHeight: 460)
+        .frame(minWidth: 800, minHeight: 460)
     }
 }
 #endif

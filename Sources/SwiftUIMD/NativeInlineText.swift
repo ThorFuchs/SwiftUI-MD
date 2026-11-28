@@ -5,7 +5,7 @@ import SwiftUIMDCore
 
 /// Explicit Apple-native style inputs. This is not yet the complete semantic
 /// Document Style projection. Fonts are SwiftUI values, resolved by the system.
-public struct NativeInlineStyle {
+public struct NativeInlineStyle: Equatable {
     public let font: Font
     public let codeFont: Font
     public let foreground: Color

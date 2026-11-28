@@ -2,7 +2,7 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status:** NR04 native compound block candidate on the qualified NR03 foundation. Nested quotes, lists, read-only tasks and GFM tables now have native views. Not a release.
+**Status:** NR05 source-driven preparation lifecycle candidate on the qualified NR04 foundation. Not a release.
 
 ## Portable preparation
 
@@ -18,6 +18,16 @@ Consumers can also prepare an existing SwiftGFM parse through `prepare(parsed:)`
 
 ```swift
 import SwiftUIMD
+
+MarkdownView(markdown: source)
+// In a host ScrollView, opt in to lazy top-level blocks for large documents:
+MarkdownView(markdown: source, style: .editorial, layout: .lazy)
+```
+
+The source-driven view owns a persistent session for its SwiftUI identity. Exact UTF-8 and parser profile drive bounded portable preparation; explicit style drives native presentation. The host owns the scroll container. No parsing or compilation in body. For explicit prepared-document consumers:
+
+```swift
+import SwiftUIMD
 import SwiftUIMDCore
 
 // Prepare once, outside SwiftUI body, on the main actor.
@@ -27,7 +37,7 @@ let presentation = NativeMarkdownRenderer.prepare(document, style: .editorial)
 MarkdownView(document: presentation)
 ```
 
-The host owns outer paper/padding and scroll. Reprepare on changed source revision or explicit style. Standalone consumers can use `BlockDisplayProjection`, `NativeMarkdownRenderer.prepare(projection, style:)`, and `MarkdownBlockView(block:)`. `MarkdownInlineView` remains available. Links/images remain inert. Raw markup and unsupported blocks get visible fallback. Tables use native SwiftUI Grid, with horizontal scrolling when the intrinsic grid does not fit. List markers share a native Grid column. No rich fence execution or renderer-owned document selection.
+The host owns outer paper/padding and scroll. For the explicit prepared-document path, reprepare on changed revision or style; it does not use the view-owned cache. The public document property is now optional (nil for a source-driven view). Standalone consumers can use `BlockDisplayProjection`, `NativeMarkdownRenderer.prepare(projection, style:)`, and `MarkdownBlockView(block:)`. `MarkdownInlineView` remains available. Links/images remain inert. Raw markup and unsupported blocks get visible fallback. Tables use native SwiftUI Grid, with horizontal scrolling when the intrinsic grid does not fit. List markers share a native Grid column. No rich fence execution or renderer-owned document selection.
 
 On macOS:
 ```sh
@@ -39,6 +49,7 @@ swift run SwiftUIMDSpecimen
 - [Native inline contract](Docs/NR02-NATIVE-INLINE-TEXT.md)
 - [Standard block contract](Docs/NR03-NATIVE-BLOCK-RENDERING.md)
 - [Compound block contract](Docs/NR04-NATIVE-COMPOUND-BLOCKS.md)
+- [Preparation lifecycle contract](Docs/NR05-PREPARATION-LIFECYCLE.md)
 - [Wave plan](Docs/ROADMAP.md)
 
 Swift 6.0+; SwiftGFM pinned exactly to 1.1.0. Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.

@@ -57,11 +57,18 @@ public enum NativeMarkdownRenderer {
         _ document: PreparedMarkdownDocument,
         style: NativeMarkdownStyle = .editorial
     ) -> NativeMarkdownDocument {
-        let blocks = document.blocks.map {
-            prepare(BlockDisplayProjection($0, configuration: document.configuration), style: style)
-        }
-        return .init(revision: document.revision, source: document.source,
-                     diagnostics: document.diagnostics,
+        prepare(PreparedDisplayDocument(document), style: style)
+    }
+
+    /// L3 preparation consumes the portable cached projection directly.
+    /// No parse or portable reprojection when the explicit style changes.
+    public static func prepare(
+        _ display: PreparedDisplayDocument,
+        style: NativeMarkdownStyle = .editorial
+    ) -> NativeMarkdownDocument {
+        let blocks = display.blocks.map { prepare($0, style: style) }
+        return .init(revision: display.revision, source: display.document.source,
+                     diagnostics: display.document.diagnostics,
                      placements: placements(blocks, policy: style.spacingPolicy))
     }
 

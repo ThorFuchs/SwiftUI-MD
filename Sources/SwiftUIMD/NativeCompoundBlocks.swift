@@ -3,7 +3,7 @@ import SwiftUI
 import SwiftUIMDCore
 
 /// Explicit compound styles; the complete Document Style projection is later.
-public struct NativeCompoundStyle {
+public struct NativeCompoundStyle: Equatable {
     public var quoteRail: Color
     public var quoteBackground: Color
     public var markerForeground: Color

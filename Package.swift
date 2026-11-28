@@ -24,7 +24,7 @@ products += [
     .executable(name: "SwiftUIMDSpecimen", targets: ["SwiftUIMDSpecimen"]),
 ]
 targets += [
-    .target(name: "SwiftUIMD", dependencies: ["SwiftUIMDCore"]),
+    .target(name: "SwiftUIMD", dependencies: ["SwiftUIMDCore", .product(name: "SwiftGFM", package: "Swift-GFM")]),
     .executableTarget(name: "SwiftUIMDSpecimen", dependencies: ["SwiftUIMD", "SwiftUIMDCore"]),
     .testTarget(name: "SwiftUIMDTests", dependencies: ["SwiftUIMD", "SwiftUIMDCore"]),
 ]

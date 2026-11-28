@@ -3,7 +3,7 @@ import SwiftUI
 import SwiftUIMDCore
 
 /// Explicit H1–H6 typography; document styles are resolved by the host.
-public struct NativeHeadingStyles {
+public struct NativeHeadingStyles: Equatable {
     public let h1: NativeInlineStyle
     public let h2: NativeInlineStyle
     public let h3: NativeInlineStyle
@@ -46,7 +46,7 @@ public struct NativeHeadingStyles {
     }
 }
 
-public struct NativeBlockSpacings: Sendable {
+public struct NativeBlockSpacings: Sendable, Equatable {
     public let paragraph: BlockSpacing
     public let heading: BlockSpacing
     public let code: BlockSpacing
@@ -81,7 +81,7 @@ public struct NativeBlockSpacings: Sendable {
 }
 
 /// Bounded native style, not the full View Markdown style model.
-public struct NativeMarkdownStyle {
+public struct NativeMarkdownStyle: Equatable {
     public var paragraph: NativeInlineStyle
     public var headings: NativeHeadingStyles
     public var codeFont: Font
