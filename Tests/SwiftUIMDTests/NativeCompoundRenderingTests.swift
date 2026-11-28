@@ -24,7 +24,14 @@ import CoreGraphics
     let first = try #require(list.items.first)
     let nested = try #require(first.placements.first { if case .list = $0.block.content { true } else { false } })
     guard case .list(let tasks) = nested.block.content else { return }
-    #expect(tasks.items.map(\.checked) == [true, false])
+    // Match the pinned parser's ordinary-item classification in this
+    // quoted/nested witness, preserving the task-looking literal text.
+    #expect(tasks.items.map(\.checked) == [nil, nil])
+    let literals = tasks.items.compactMap { item -> String? in
+        guard case .paragraph(let text)? = item.placements.first?.block.content else { return nil }
+        return String(text.attributedString.characters)
+    }
+    #expect(literals == ["[x] done", "[ ] todo"])
     #expect(tasks.items.allSatisfy { $0.id.revision == doc.revision })
     #expect(native.revision == doc.revision)
     #expect(Array(native.source.utf8) == Array(source.utf8))

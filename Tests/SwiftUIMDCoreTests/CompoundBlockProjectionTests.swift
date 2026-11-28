@@ -44,8 +44,40 @@ private func projectBlocks(_ source: String) throws -> (PreparedMarkdownDocument
     let item = try #require(list.items.first)
     let nested = try #require(item.blocks.first { if case .list = $0.content { true } else { false } })
     guard case .list(let tasks) = nested.content else { return }
-    #expect(tasks.items.map(\.checked) == [true, false])
+    // RED at the pinned producer boundary: in this particular quoted/nested
+    // form cmark emits ordinary items. Prove that independently, do not infer
+    // checkboxes from text, and preserve the original literal markers.
+    let engine = MarkdownEngine(configuration: doc.configuration)
+    let parsed = try engine.parse(source)
+    var typedTasks: [Bool] = []
+    parsed.walk { node in
+        if case .taskListItem(_, let checked) = node.kind { typedTasks.append(checked) }
+        return .visitChildren
+    }
+    #expect(typedTasks.isEmpty)
+    let html = try engine.render(source)
+    #expect(!html.contains("type=\"checkbox\""))
+    #expect(html.contains("[x] done"))
+    #expect(html.contains("[ ] todo"))
+    #expect(tasks.items.map(\.checked) == [nil, nil])
+    let literals = tasks.items.compactMap { item -> String? in
+        guard case .paragraph(let text)? = item.blocks.first?.content else { return nil }
+        return text.plainText
+    }
+    #expect(literals == ["[x] done", "[ ] todo"])
     #expect(tasks.items.map(\.marker.text) == ["•", "•"])
+
+    // Differential control: the same nesting outside the quote is recognized
+    // by the producer and must remain a real typed task list in our projection.
+    let unquoted = "8. first\n   - [x] done\n   - [ ] todo\n9. second\n"
+    let (_, control) = try projectBlocks(unquoted)
+    guard case .list(let parent) = try #require(control.first).content,
+          case .list(let nestedControl)? = parent.items.first?.blocks.first(where: {
+              if case .list = $0.content { true } else { false }
+          })?.content else {
+        Issue.record("Missing unquoted nested list control"); return
+    }
+    #expect(nestedControl.items.map(\.checked) == [true, false])
     #expect(inner.count == 1)
     #expect(tasks.items.allSatisfy { $0.id.revision == doc.revision })
     #expect(Array(doc.source.utf8) == Array(source.utf8))
