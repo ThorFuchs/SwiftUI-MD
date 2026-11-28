@@ -2,7 +2,7 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status:** NR07A transitional rich artwork candidate, stacked on the locally macOS-qualified NR06 foundation. Not a release.
+**Status:** NR07B.2 source-driven math candidate on the locally qualified NR07A foundation. Not a release; temporary exact-revision SwiftGFM dependency.
 
 ## Portable preparation
 
@@ -47,7 +47,7 @@ Native Text reserves space and a custom TextRenderer paints the artwork at the r
 
 ## Optional rich artwork (NR07A)
 
-`Adapters/SwiftUIMDRich` is an explicit Apple-only, Swift 6.4 local package. It pins Swift-KaTeX 0.2.1 and Swift-Mermaid 0.1.5, using their local offscreen WebKit hosts to prepare PDFs. The root remains WebKit-free. `NativeRichMarkdownView(markdown:provider:)` renders actual `math` and `mermaid` fences via native PDF drawing. Pending/failed blocks retain source. Explicit inline PDF conversion uses NR06 metrics; automatic dollar math requires typed SwiftGFM recognition.
+`Adapters/SwiftUIMDRich` is an explicit Apple-only, Swift 6.4 local package. It pins Swift-KaTeX 0.2.1 and Swift-Mermaid 0.1.5, using their local offscreen WebKit hosts to prepare PDFs. The root remains WebKit-free. `NativeRichMarkdownView(markdown:provider:)` renders actual `math` and `mermaid` fences via native PDF drawing. Pending/failed blocks retain source. NR07B.2 opts into typed dollar math in NativeRichMarkdownView; inline formulas use the NR06 baseline-aware TextRenderer. Ordinary MarkdownView and MarkdownPreparer default to disabled math recognition. Pending/failed formulas retain delimited source. No extra Markdown parser.
 
 See the [adapter README](Adapters/SwiftUIMDRich/README.md).
 
@@ -64,6 +64,7 @@ swift run SwiftUIMDSpecimen
 - [Preparation lifecycle contract](Docs/NR05-PREPARATION-LIFECYCLE.md)
 - [Attachment layout contract](Docs/NR06-NATIVE-ATTACHMENTS.md)
 - [Transitional rich artwork](Docs/NR07A-TRANSITIONAL-RICH-ARTIFACTS.md)
+- [Source-driven math contract](Docs/NR07B2-SOURCE-DRIVEN-MATH.md)
 - [Wave plan](Docs/ROADMAP.md)
 
-Swift tools 6.4+ (Swift 6 language mode); SwiftGFM pinned exactly to 1.1.0. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the minimum-OS runtime matrix is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
+Swift tools 6.4+ (Swift 6 language mode); SwiftGFM candidate pinned exactly to revision `a0bb812c82225fe2e2d08c3bc2927e1b9f8f7d9b` for this isolated draft; published release/pin decision remains open. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the minimum-OS runtime matrix is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.

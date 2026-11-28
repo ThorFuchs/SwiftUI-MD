@@ -12,6 +12,12 @@ public struct NativeCodeBlock {
     public let background: Color
 }
 
+public struct NativeMathBlock {
+    public let formula: PreparedFormula
+    public let source: RichArtifactSource
+    public let fallback: NativeInlineText
+}
+
 public struct NativeDeferredBlock {
     public let preview: DeferredBlockPreview
     public let foreground: Color
@@ -24,6 +30,7 @@ public struct NativeMarkdownBlock: Identifiable {
         case paragraph(NativeInlineText)
         case heading(level: Int, text: NativeInlineText)
         case code(NativeCodeBlock)
+        case mathDisplay(NativeMathBlock)
         case thematicBreak(Color)
         case quote(NativeQuoteBlock)
         case list(NativeListBlock)
@@ -92,6 +99,14 @@ public enum NativeMarkdownRenderer {
             content = .code(.init(literal: code.literal, info: code.info,
                                   richSource: RichArtifactSource(code: code), font: style.codeFont,
                                   foreground: style.codeForeground, background: style.codeBackground))
+            spacing = style.spacings.code
+        case .mathDisplay(let formula):
+            var fallback = AttributedString(formula.fallback)
+            fallback.swiftUI.font = style.codeFont
+            fallback.swiftUI.foregroundColor = style.fallbackForeground
+            content = .mathDisplay(.init(formula: formula,
+                source: .init(kind: .mathDisplay, source: formula.literal),
+                fallback: .init(attributedString: fallback)))
             spacing = style.spacings.code
         case .thematicBreak:
             content = .thematicBreak(style.ruleForeground)

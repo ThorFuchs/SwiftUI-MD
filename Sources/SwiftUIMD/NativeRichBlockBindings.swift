@@ -14,6 +14,10 @@ extension NativeMarkdownDocument {
         var result: [NativeRichOccurrence] = []
         while let block = pending.popLast() {
             switch block.content {
+            case .paragraph(let text), .heading(_, let text):
+                result.append(contentsOf: text.mathPlan?.occurrences ?? [])
+            case .mathDisplay(let math):
+                result.append(.init(id: block.id, source: math.source))
             case .code(let code):
                 if let source = code.richSource { result.append(.init(id: block.id, source: source)) }
             case .quote(let quote):
@@ -83,5 +87,37 @@ struct NativeRichCodeView: View {
         } else {
             CodeBlockView(code: code)
         }
+    }
+}
+
+/// Display formulas retain their own semantic identity, never disguised as
+/// image or code nodes. Unbound, pending and failed values stay readable.
+struct NativeRichMathBlockView: View {
+    let id: PreparedNodeID
+    let math: NativeMathBlock
+    @Environment(\.nativeRichBindings) private var bindings
+
+    var body: some View {
+        if let resolution = bindings[id], resolution.source == math.source {
+            switch resolution {
+            case .ready(let art):
+                NativeRichPDFView(artwork: art)
+                    .frame(maxWidth: .infinity)
+            case .failed(_, let diagnostic):
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: String(diagnostic.prefix(500)))
+                        .font(.caption).foregroundStyle(.secondary)
+                    fallback
+                }
+            }
+        } else {
+            fallback
+        }
+    }
+
+    private var fallback: some View {
+        MarkdownInlineView(content: math.fallback)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .center)
     }
 }

@@ -11,3 +11,5 @@
 - Owner decision: Swift tools 6.4+ is the development baseline (Swift 6 language mode); keep deployment targets separate and as low as verified API requirements allow. Do not raise platform minima merely because a newer toolchain is required. See Docs/PLATFORM-POLICY.md. The nested optional adapter boundary is for dependency isolation, not compiler-version compatibility.
 
 - NR07A owner-approved temporary exception: the nested opt-in SwiftUIMDRich package may use the pinned Swift-KaTeX/Swift-Mermaid offscreen WebKit producers. The root package, visible native document renderer and semantic IR remain WebKit/HTML-free. No automatic dollar-math inference or upstream repin. Keep the adapter qualification separate.
+
+- NR07B.2 owner-authorized consumer draft may use only exact SwiftGFM producer revision a0bb812c82225fe2e2d08c3bc2927e1b9f8f7d9b after successful producer workflow gates. No published-version selection, producer merge, production repin or release authorized. Typed semantic leaves only; include recognition mode in source cache identity. No HTML marker inference or second math grammar. Full native Math Engine remains separately gated.

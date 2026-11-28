@@ -27,6 +27,7 @@ public struct BlockDisplayProjection: Sendable, Identifiable {
         case paragraph(InlineTextProjection)
         case heading(level: Int, text: InlineTextProjection)
         case code(PreparedCode)
+        case mathDisplay(PreparedFormula)
         case thematicBreak
         case quote([BlockDisplayProjection])
         case list(ListDisplayProjection)
@@ -48,6 +49,8 @@ public struct BlockDisplayProjection: Sendable, Identifiable {
             content = .heading(level: level, text: .init(inline, configuration: configuration))
         case .code(let code):
             content = .code(code)
+        case .mathDisplay(let formula):
+            content = .mathDisplay(formula)
         case .thematicBreak:
             content = .thematicBreak
         case .quote(let blocks):
@@ -95,6 +98,8 @@ public struct BlockDisplayProjection: Sendable, Identifiable {
             }.joined(separator: "\n")
         case .code(let code):
             return code.literal
+        case .mathDisplay(let formula):
+            return formula.fallback
         case .thematicBreak:
             return "—"
         case .opaque(.html(let value)):

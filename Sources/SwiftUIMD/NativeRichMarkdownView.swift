@@ -18,7 +18,14 @@ final class NativeRichDocumentSession {
     private var active: RichDocumentIdentity?
     private var revision: UUID?
     private var results: [PreparedNodeID: NativeRichResolution] = [:]
+    private var inlinePresentation: NativeInlineMathPresentation?
+    @ObservationIgnored private var inlineTexts: [UUID: NativeInlineText] = [:]
     @ObservationIgnored private var generation = UUID()
+
+    func inlineBindings(for key: RichDocumentIdentity, revision requestedRevision: UUID) -> NativeInlineMathPresentation? {
+        guard active == key, revision == requestedRevision else { return nil }
+        return inlinePresentation
+    }
 
     func bindings(for key: RichDocumentIdentity, revision requestedRevision: UUID) -> [PreparedNodeID: NativeRichResolution] {
         guard active == key, revision == requestedRevision else { return [:] }
@@ -32,11 +39,16 @@ final class NativeRichDocumentSession {
         active = key
         revision = nil
         results = [:]
+        inlineTexts = [:]
+        inlinePresentation = nil
         await native.load(key.markdown)
         guard generation == token, !Task.isCancelled,
               case .ready(let document) = native.phase(for: key.markdown) else { return }
         revision = document.revision
         var retainedBytes = 0
+        let plansByOccurrence = Dictionary(uniqueKeysWithValues: document.richInlinePlans.flatMap { plan in
+            plan.occurrences.map { ($0.id, plan) }
+        })
 
         // A sequential, bounded producer batch. Ordinary native content
         // remains visible throughout, including the literal fallback.
@@ -55,8 +67,23 @@ final class NativeRichDocumentSession {
                     results[occurrence.id] = .failed(occurrence.source, "Document artwork budget exceeded.")
                     continue
                 }
+                if request.content.kind == .mathInline {
+                    guard art.inlineMetrics != nil, let plan = plansByOccurrence[occurrence.id],
+                          let run = plan.projection.runs.first(where: { $0.id == occurrence.id }),
+                          let formula = run.formula, !formula.fallback.isEmpty,
+                          formula.fallback.utf8.count <= 4096 else {
+                        throw RichArtifactError.invalidInlineMetrics
+                    }
+                }
                 retainedBytes += art.pdf.count
                 results[occurrence.id] = .ready(art)
+                // No suspension after the generation check. Rebuild only the
+                // affected native inline sequence, not the document or AST.
+                if let plan = plansByOccurrence[occurrence.id],
+                   let resolved = plan.resolve(results) {
+                    inlineTexts[plan.identity] = resolved
+                    inlinePresentation = NativeInlineMathPresentation(texts: inlineTexts)
+                }
             } catch {
                 guard generation == token, !Task.isCancelled, !(error is CancellationError) else { return }
                 results[occurrence.id] = .failed(occurrence.source, String(String(describing: error).prefix(500)))
@@ -80,8 +107,10 @@ public struct NativeRichMarkdownView: View {
     public init(markdown: String, provider: any NativeRichArtifactProvider,
                 configuration: MarkdownConfiguration = .gfm,
                 style: NativeMarkdownStyle = .editorial, mathPointSize: Double = 18,
-                layout: MarkdownLayoutMode = .eager) {
-        self.request = .init(source: .init(markdown, configuration: configuration), style: style)
+                layout: MarkdownLayoutMode = .eager,
+                mathRecognition: MarkdownMathRecognition = .enabled) {
+        self.request = .init(source: .init(markdown, configuration: configuration,
+                                            mathRecognition: mathRecognition), style: style)
         self.provider = provider
         self.mathPointSize = mathPointSize.isFinite ? mathPointSize : 0
         self.layout = layout
@@ -99,10 +128,18 @@ public struct NativeRichMarkdownView: View {
                 VStack(alignment: .leading) {
                     Text("Markdown preparation failed")
                     Text(verbatim: reason).font(.caption)
+                    // A strict math-profile refusal must not make the source
+                    // disappear or trigger an implicit second grammar.
+                    let preview = String(request.source.source.prefix(4096))
+                    Text(verbatim: preview).font(.system(.body, design: .monospaced))
+                    if request.source.source.count > preview.count {
+                        Text("Source preview truncated; original request retained.").font(.caption)
+                    }
                 }
             case .ready(let document):
                 MarkdownView(document: document, layout: layout)
                     .nativeRichArtifacts(session.bindings(for: key, revision: document.revision))
+                    .nativeRichInlineMath(session.inlineBindings(for: key, revision: document.revision))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

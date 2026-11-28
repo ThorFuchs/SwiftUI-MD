@@ -27,9 +27,10 @@ public struct MarkdownView: View {
     /// Convenience path; only source/profile/style changes trigger a task.
     /// The native session and its bounded caches survive view reevaluation.
     public init(markdown: String, configuration: MarkdownConfiguration = .gfm,
-                style: NativeMarkdownStyle = .editorial, layout: MarkdownLayoutMode = .eager) {
+                style: NativeMarkdownStyle = .editorial, layout: MarkdownLayoutMode = .eager,
+                mathRecognition: MarkdownMathRecognition = .disabled) {
         self.document = nil
-        self.request = .init(source: .init(markdown, configuration: configuration), style: style)
+        self.request = .init(source: .init(markdown, configuration: configuration, mathRecognition: mathRecognition), style: style)
         self.layout = layout
     }
 
@@ -109,6 +110,8 @@ public struct MarkdownBlockView: View {
                 HeadingView(level: level, text: text)
             case .code(let code):
                 NativeRichCodeView(id: block.id, code: code)
+            case .mathDisplay(let math):
+                NativeRichMathBlockView(id: block.id, math: math)
             case .thematicBreak(let ink):
                 ThematicBreakView(ink: ink)
             case .quote(let quote):

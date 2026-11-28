@@ -22,7 +22,7 @@ struct Reader: View {
 }
 ```
 
-Only actual AST fences with exact trimmed info `math` or `mermaid` activate a provider. Pending, failed and over-budget content retains literal code. No automatic dollar math; explicit inline requests return measured artwork that maps to NR06's attachment contract. No image resource fetching.
+Only actual AST fences with exact trimmed info `math` or `mermaid` activate a provider. Pending, failed and over-budget content retains literal code. The NR07B.2 opt-in rich document view also recognizes typed single-dollar inline and double-dollar display math, using SwiftGFM's shared recognition profile. Ordinary parsing defaults to disabled. Typed math failures retain delimited fallback; no math in tables/code/image descriptions. No silent second parse. No image resource fetching.
 
 From the repository root on macOS with Swift 6.4:
 ```bash

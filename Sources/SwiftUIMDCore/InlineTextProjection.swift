@@ -7,7 +7,7 @@ import SwiftGFM
 public struct InlineDisplayRun: Sendable, Identifiable {
     public enum Role: Sendable, Equatable {
         case text, code, softBreak, hardBreak
-        case imageFallback, rawHTML, customFallback, footnoteFallback
+        case imageFallback, mathInline, rawHTML, customFallback, footnoteFallback
     }
 
     public let id: PreparedNodeID
@@ -16,10 +16,16 @@ public struct InlineDisplayRun: Sendable, Identifiable {
     public let role: Role
     public let traits: InlineTraits
     public let link: LinkReference?
+    public let formula: PreparedFormula?
+
+    public var richSource: RichArtifactSource? {
+        guard let formula, role == .mathInline else { return nil }
+        return .init(kind: .mathInline, source: formula.literal)
+    }
 
     public var isFallback: Bool {
         switch role {
-        case .imageFallback, .rawHTML, .customFallback, .footnoteFallback: true
+        case .imageFallback, .mathInline, .rawHTML, .customFallback, .footnoteFallback: true
         case .text, .code, .softBreak, .hardBreak: false
         }
     }
@@ -39,6 +45,7 @@ public struct InlineTextProjection: Sendable {
         self.runs = content.map { item in
             let role: InlineDisplayRun.Role
             let text: String
+            var formula: PreparedFormula?
             switch item.content {
             case .text(let value):
                 role = .text
@@ -46,6 +53,10 @@ public struct InlineTextProjection: Sendable {
             case .code(let value):
                 role = .code
                 text = value
+            case .mathInline(let value):
+                role = .mathInline
+                text = value.fallback
+                formula = value
             case .softBreak:
                 role = .softBreak
                 text = softBreak
@@ -68,7 +79,7 @@ public struct InlineTextProjection: Sendable {
             }
             return InlineDisplayRun(
                 id: item.id, sourceRange: item.sourceRange, text: text,
-                role: role, traits: item.traits, link: item.link
+                role: role, traits: item.traits, link: item.link, formula: formula
             )
         }
     }
@@ -82,6 +93,8 @@ public struct InlineTextProjection: Sendable {
             switch item.content {
             case .text(let text), .code(let text):
                 result += text
+            case .mathInline(let value):
+                result += value.fallback
             case .softBreak, .hardBreak:
                 result += " "
             case .image(let image):

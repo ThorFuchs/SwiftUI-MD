@@ -8,11 +8,33 @@ public struct PreparedNodeID: Sendable, Hashable {
     public let path: [Int]
 }
 
+/// Explicit parser profile, separate from ordinary GFM configuration.
+public enum MarkdownMathRecognition: Sendable, Equatable {
+    case disabled, enabled
+}
+
+/// Captured by SwiftGFM before Markdown inline interpretation. The literal
+/// and fallback retain producer spelling; the index is document-local.
+/// PreparedNodeID remains the separate revision-scoped occurrence identity.
+public struct PreparedFormula: Sendable {
+    public let index: Int
+    public let literal: String
+    public let fallback: String
+
+    init(_ occurrence: MarkdownMathOccurrence) {
+        index = occurrence.index
+        literal = occurrence.literal
+        fallback = occurrence.source
+    }
+}
+
 /// A read-only render projection; the original source remains available.
 public struct PreparedMarkdownDocument: Sendable {
     public let revision: UUID
     public let source: String
     public let configuration: MarkdownConfiguration
+    public let mathRecognition: MarkdownMathRecognition
+    public let containsTablesWithoutMath: Bool
     public let blocks: [PreparedBlock]
     public let diagnostics: [RenderDiagnostic]
 }
@@ -37,6 +59,7 @@ public struct PreparedBlock: Sendable, Identifiable {
         case list(PreparedList)
         case table(PreparedTable)
         case code(PreparedCode)
+        case mathDisplay(PreparedFormula)
         case thematicBreak
         case opaque(OpaqueContent)
         case footnoteDefinition(literal: String, blocks: [PreparedBlock])
@@ -119,6 +142,7 @@ public struct PreparedInline: Sendable, Identifiable {
         case softBreak
         case hardBreak
         case code(String)
+        case mathInline(PreparedFormula)
         case image(PreparedImage)
         case opaque(OpaqueContent)
         case footnoteReference(literal: String)

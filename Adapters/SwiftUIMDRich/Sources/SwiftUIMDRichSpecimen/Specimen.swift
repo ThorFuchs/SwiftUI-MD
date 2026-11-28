@@ -35,7 +35,15 @@ struct RichSpecimen: App {
     \int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}
     ```
 
-    Inline dollar math remains literal until the typed parser gate: $x^2$.
+    Inline mathematics now uses the typed parser: $E=mc^2$, then $\\frac{x^2+1}{y-1}$ and again $\\frac{x^2+1}{y-1}$.
+
+    > A nested quotation with $\\sqrt{2}$.
+
+    $$
+    \\sum_{k=1}^{n} k = \\frac{n(n+1)}{2}
+    $$
+
+    Prices such as $12 and $34, escaped dollars \\$literal\\$, and `$code$` remain ordinary text.
 
     ```swift
     // Ordinary code remains literal.
@@ -53,7 +61,7 @@ struct RichSpecimen: App {
                 }.padding()
                 ScrollView {
                     NativeRichMarkdownView(
-                        markdown: edited ? Self.source.replacingOccurrences(of: "e^{-x^2}", with: "e^{-2x^2}") : Self.source,
+                        markdown: edited ? Self.source.replacingOccurrences(of: "e^{-x^2}", with: "e^{-2x^2}").replacingOccurrences(of: "E=mc^2", with: "a^2+b^2=c^2") : Self.source,
                         provider: provider)
                         .frame(width: width, alignment: .leading)
                         .padding(24)

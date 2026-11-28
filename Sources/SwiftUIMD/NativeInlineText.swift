@@ -36,10 +36,13 @@ public struct NativeInlineStyle: Equatable {
 public struct NativeInlineText {
     public let attributedString: AttributedString
     let attachmentPresentation: PreparedAttachmentPresentation?
+    let mathPlan: NativeInlineMathPlan?
 
-    init(attributedString: AttributedString, attachmentPresentation: PreparedAttachmentPresentation? = nil) {
+    init(attributedString: AttributedString, attachmentPresentation: PreparedAttachmentPresentation? = nil,
+         mathPlan: NativeInlineMathPlan? = nil) {
         self.attributedString = attributedString
         self.attachmentPresentation = attachmentPresentation
+        self.mathPlan = mathPlan
     }
 
     public var attachmentCount: Int { attachmentPresentation?.attachments.count ?? 0 }
@@ -58,13 +61,13 @@ public enum NativeInlineTextRenderer {
         for run in projection.runs {
             result.append(styled(run, style: style))
         }
-        return NativeInlineText(attributedString: result)
+        return NativeInlineText(attributedString: result,
+            mathPlan: NativeInlineMathPlan(projection: projection, style: style))
     }
 
     /// Bind explicitly prepared art to occurrences in this exact projection.
-    /// NR06 admits image-fallback slots only, as a typed existing hook.
+    /// Only NR06 image slots and actual typed NR07B inline math are admitted.
     /// Missing bindings stay text; unknown or invalid bindings are rejected.
-    /// A later semantic math producer can extend the admitted role contract.
     public static func prepare(
         _ projection: InlineTextProjection,
         style: NativeInlineStyle = .init(),
@@ -87,7 +90,7 @@ public enum NativeInlineTextRenderer {
                 accessibility += run.text
                 continue
             }
-            guard run.role == .imageFallback else {
+            guard run.role == .imageFallback || (run.role == .mathInline && run.formula != nil) else {
                 throw InlineAttachmentBindingError.unsupportedRole(run.id)
             }
             guard matched.insert(run.id).inserted else {
@@ -149,19 +152,21 @@ public enum NativeInlineTextRenderer {
 /// selection, resource loading or parsing in body.
 public struct MarkdownInlineView: View {
     public let content: NativeInlineText
+    @Environment(\.nativeInlineMathPresentation) private var mathPresentation
 
     public init(content: NativeInlineText) {
         self.content = content
     }
 
     public var body: some View {
-        if let prepared = content.attachmentPresentation {
+        let resolved = mathPresentation?.resolvedText(for: content) ?? content
+        if let prepared = resolved.attachmentPresentation {
             prepared.text
                 .textRenderer(InlineAttachmentTextRenderer(attachments: prepared.attachments))
                 .accessibilityLabel(Text(verbatim: prepared.accessibleText))
                 .textSelection(.disabled)
         } else {
-            Text(content.attributedString)
+            Text(resolved.attributedString)
                 .textSelection(.disabled)
         }
     }

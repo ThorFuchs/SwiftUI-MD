@@ -39,8 +39,8 @@ jobs:
               pins = json.load(f)['pins']
           matches = [p for p in pins if p['identity'] == 'swift-gfm']
           assert len(matches) == 1, matches
-          assert matches[0]['state']['version'] == '1.1.0', matches
-          assert matches[0]['state']['revision'] == '9a4176be3bda0953f4ddb91ec63de77d1ad230fa', matches
+          assert matches[0]['state'].get('version') is None, matches
+          assert matches[0]['state']['revision'] == 'a0bb812c82225fe2e2d08c3bc2927e1b9f8f7d9b', matches
           print(matches[0])
           PY
       - name: Portable and platform-native tests
@@ -54,6 +54,6 @@ jobs:
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v4
         with:
-          name: nr07a-native-layout
+          name: nr07b2-native-layout
           path: ${{ runner.temp }}/swiftuimd-evidence/
           if-no-files-found: error

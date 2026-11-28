@@ -22,7 +22,8 @@ public struct MarkdownPreparer: Sendable {
     /// any stricter caller-supplied resource limits.
     public func prepare(
         _ source: String,
-        configuration: MarkdownConfiguration = .gfm
+        configuration: MarkdownConfiguration = .gfm,
+        mathRecognition: MarkdownMathRecognition = .disabled
     ) throws -> PreparedMarkdownDocument {
         guard source.utf8.count <= Self.maximumInputBytes else {
             throw MarkdownPreparationError.inputLimit
@@ -35,7 +36,12 @@ public struct MarkdownPreparer: Sendable {
             maximumASTNodes: min(limits.maximumASTNodes ?? Self.maximumNodes, Self.maximumNodes),
             maximumASTDepth: min(limits.maximumASTDepth ?? Self.maximumDepth, Self.maximumDepth)
         )
-        let parsed = try MarkdownEngine(configuration: configuration).parse(source)
+        let engine = MarkdownEngine(configuration: configuration)
+        let parsed: MarkdownDocument
+        switch mathRecognition {
+        case .disabled: parsed = try engine.parse(source)
+        case .enabled: parsed = try engine.parseRecognizingMath(source)
+        }
         return try prepare(parsed: parsed)
     }
 
@@ -65,6 +71,8 @@ public struct MarkdownPreparer: Sendable {
             revision: projection.revision,
             source: parsed.source,
             configuration: parsed.configuration,
+            mathRecognition: parsed.mathRecognitionEnabled ? .enabled : .disabled,
+            containsTablesWithoutMath: parsed.containsTablesWithoutMath,
             blocks: blocks,
             diagnostics: projection.diagnostics
         )
@@ -101,6 +109,15 @@ private struct Projection {
         }
         func inline(_ content: PreparedInline.Content) -> ProjectedNode {
             .inline([.init(id: id, sourceRange: range, traits: context.traits, link: context.link, content: content)])
+        }
+        // The typed producer view is the authority; never interpret a custom
+        // node's enter text, HTML marker, source range or dollar substring.
+        switch node.semanticKind {
+        case .inlineMath(let formula):
+            return inline(.mathInline(.init(formula)))
+        case .displayMath(let formula):
+            return block(.mathDisplay(.init(formula)))
+        case .markdown: break
         }
         // Exhaustive over the pinned upstream node catalogue. Adding an AST
         // case is an intentional compile-time review, not a silent fallback.

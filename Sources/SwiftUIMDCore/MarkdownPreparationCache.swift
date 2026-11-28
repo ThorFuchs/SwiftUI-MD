@@ -9,15 +9,19 @@ public struct MarkdownSourceRequest: Sendable, Equatable {
     public let source: String
     public let configuration: MarkdownConfiguration
     public let utf8Count: Int
+    public let mathRecognition: MarkdownMathRecognition
 
-    public init(_ source: String, configuration: MarkdownConfiguration = .gfm) {
+    public init(_ source: String, configuration: MarkdownConfiguration = .gfm,
+                mathRecognition: MarkdownMathRecognition = .disabled) {
         self.source = source
         self.configuration = configuration
+        self.mathRecognition = mathRecognition
         self.utf8Count = source.utf8.count
     }
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.configuration == rhs.configuration &&
+        lhs.mathRecognition == rhs.mathRecognition &&
         lhs.utf8Count == rhs.utf8Count &&
         lhs.source.utf8.elementsEqual(rhs.source.utf8)
     }
@@ -104,7 +108,8 @@ public actor MarkdownPreparationCache {
             throw MarkdownPreparationError.inputLimit
         }
         parseAttempts += 1
-        let document = try MarkdownPreparer().prepare(request.source, configuration: request.configuration)
+        let document = try MarkdownPreparer().prepare(request.source, configuration: request.configuration,
+                                                      mathRecognition: request.mathRecognition)
         try Task.checkCancellation()
         let display = PreparedDisplayDocument(document)
         displayProjections += 1
