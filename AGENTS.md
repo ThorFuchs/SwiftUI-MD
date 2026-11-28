@@ -1,0 +1,9 @@
+# SwiftUI-MD engineering contract
+
+- One scoped wave, one branch, reviewable PR. No merge, publication, upstream repin, broad refactor or View Markdown integration without owner authorization.
+- Document-first: native read-only rendering is independent of editor state. No WebKit/DOM UI, rendered-character selection engine or filesystem/network resource authority. Block selection and native editable source selection belong to the host editor. Preserve accessibility and explicit link routing.
+- SwiftGFM owns GFM semantics; do not introduce another parser, reparse individual blocks for normal display, infer editable byte ranges from backend columns or use XML/HTML as the native IR. Prepared values are immutable and revision-scoped. Unsupported content is visible and source is conserved; do not silently drop it or claim a rendering capability merely because an IR case exists.
+- Separate portable preparation from SwiftUI projection, style and resource providers. No parser/expensive compilation in view body. No app-specific dependencies. Keep bounded work and explicit revision/identity checks.
+- Native math provider is our Swift Math Engine after exact interface qualification; geometry, ascent/descent and drawing artifact are independent of recognition of Markdown math syntax.
+- Textual 0.5.0 is a design reference only. No source copying or dependency adoption. Apache-2.0 repository.
+- Run actual tests with pinned dependencies; report environment, exact commit and limitations. Portable pass is not native rendering acceptance. No speculative pass labels. New architecture or feature expansion requires a scoped decision.

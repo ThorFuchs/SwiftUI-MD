@@ -1,0 +1,35 @@
+name: NR01 portable core
+on:
+  push:
+    branches: [main, 'wave/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version
+      - name: Resolve exact SwiftGFM revision
+        run: |
+          swift package resolve
+          python3 - <<'PY'
+          import json
+          with open('Package.resolved', encoding='utf-8') as f:
+              pins = json.load(f)['pins']
+          matches = [p for p in pins if p['identity'] == 'swift-gfm']
+          assert len(matches) == 1, matches
+          assert matches[0]['state']['version'] == '1.1.0', matches
+          assert matches[0]['state']['revision'] == '9a4176be3bda0953f4ddb91ec63de77d1ad230fa', matches
+          print(matches[0])
+          PY
+      - name: Portable semantic projection tests
+        run: swift test
