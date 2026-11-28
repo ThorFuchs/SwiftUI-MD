@@ -24,6 +24,9 @@ public struct NativeMarkdownBlock: Identifiable {
         case heading(level: Int, text: NativeInlineText)
         case code(NativeCodeBlock)
         case thematicBreak(Color)
+        case quote(NativeQuoteBlock)
+        case list(NativeListBlock)
+        case table(NativeTableBlock)
         case deferred(NativeDeferredBlock)
     }
 
@@ -57,10 +60,9 @@ public enum NativeMarkdownRenderer {
         let blocks = document.blocks.map {
             prepare(BlockDisplayProjection($0, configuration: document.configuration), style: style)
         }
-        let gaps = style.spacingPolicy.gapsBefore(blocks.map(\.spacing))
         return .init(revision: document.revision, source: document.source,
                      diagnostics: document.diagnostics,
-                     placements: zip(blocks, gaps).map { .init(block: $0.0, gapBefore: $0.1) })
+                     placements: placements(blocks, policy: style.spacingPolicy))
     }
 
     /// Standalone preparation for container-level host composition.
@@ -85,11 +87,51 @@ public enum NativeMarkdownRenderer {
         case .thematicBreak:
             content = .thematicBreak(style.ruleForeground)
             spacing = style.spacings.rule
+        case .quote(let children):
+            let blocks = children.map { prepare($0, style: style) }
+            content = .quote(.init(placements: placements(blocks, policy: style.spacingPolicy),
+                                   rail: style.compounds.quoteRail,
+                                   background: style.compounds.quoteBackground))
+            spacing = style.spacings.quote
+        case .list(let list):
+            let items = list.items.enumerated().map { index, item in
+                let blocks = item.blocks.map { prepare($0, style: style) }
+                return NativeListItem(id: item.id, marker: item.marker, checked: item.checked,
+                                      placements: placements(blocks, policy: style.spacingPolicy,
+                                                             compact: list.tight),
+                                      gapBefore: index == 0 ? 0 : (list.tight ? 4 : 12))
+            }
+            content = .list(.init(tight: list.tight, items: items, markerFont: style.paragraph.font,
+                                  markerForeground: style.compounds.markerForeground,
+                                  taskForeground: style.compounds.taskForeground))
+            spacing = style.spacings.list
+        case .table(let table):
+            let appearance = style.compounds
+            let rows = table.rows.enumerated().map { index, row in
+                NativeTableRow(id: row.id, isHeader: row.isHeader,
+                    background: row.isHeader ? appearance.tableHeaderBackground :
+                        (index.isMultiple(of: 2) ? appearance.tableAlternateBackground : appearance.tableBodyBackground),
+                    cells: row.cells.map { cell in
+                        NativeTableCell(id: cell.id, column: cell.column, alignment: cell.alignment,
+                            text: NativeInlineTextRenderer.prepare(cell.content,
+                                style: row.isHeader ? appearance.tableHeader : appearance.tableBody))
+                    })
+            }
+            content = .table(.init(alignments: table.alignments, rows: rows, border: appearance.tableBorder))
+            spacing = style.spacings.table
         case .deferred(let preview):
             content = .deferred(.init(preview: preview, foreground: style.fallbackForeground,
                                       background: style.fallbackBackground))
             spacing = style.spacings.deferred
         }
         return .init(id: projection.id, content: content, spacing: spacing)
+    }
+
+    private static func placements(_ blocks: [NativeMarkdownBlock], policy: BlockSpacingPolicy,
+                                   compact: Bool = false) -> [NativeBlockPlacement] {
+        let gaps = policy.gapsBefore(blocks.map(\.spacing))
+        return zip(blocks, gaps).map {
+            .init(block: $0.0, gapBefore: compact ? min($0.1, 4) : $0.1)
+        }
     }
 }

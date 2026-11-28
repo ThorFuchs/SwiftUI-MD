@@ -4,13 +4,10 @@ import SwiftGFM
 /// An explicit limitation, not a substitute implementation of a rich block.
 public struct DeferredBlockPreview: Sendable, Equatable {
     public enum Kind: Sendable, Equatable {
-        case quote, list, table, rawHTML, custom, footnote
+        case rawHTML, custom, footnote
 
         public var label: String {
             switch self {
-            case .quote: "Quote"
-            case .list: "List"
-            case .table: "Table"
             case .rawHTML: "Raw HTML"
             case .custom: "Custom block"
             case .footnote: "Footnote"
@@ -31,6 +28,9 @@ public struct BlockDisplayProjection: Sendable, Identifiable {
         case heading(level: Int, text: InlineTextProjection)
         case code(PreparedCode)
         case thematicBreak
+        case quote([BlockDisplayProjection])
+        case list(ListDisplayProjection)
+        case table(TableDisplayProjection)
         case deferred(DeferredBlockPreview)
     }
 
@@ -50,12 +50,12 @@ public struct BlockDisplayProjection: Sendable, Identifiable {
             content = .code(code)
         case .thematicBreak:
             content = .thematicBreak
-        case .quote:
-            content = .deferred(.init(kind: .quote, text: Self.preview(block, configuration)))
-        case .list:
-            content = .deferred(.init(kind: .list, text: Self.preview(block, configuration)))
-        case .table:
-            content = .deferred(.init(kind: .table, text: Self.preview(block, configuration)))
+        case .quote(let blocks):
+            content = .quote(blocks.map { Self($0, configuration: configuration) })
+        case .list(let list):
+            content = .list(.init(list, configuration: configuration))
+        case .table(let table):
+            content = .table(.init(table, configuration: configuration))
         case .opaque(.html):
             content = .deferred(.init(kind: .rawHTML, text: Self.preview(block, configuration)))
         case .opaque(.custom):

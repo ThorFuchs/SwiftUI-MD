@@ -61,7 +61,29 @@ private struct Specimen {
 
     An image request remains visible: ![sample diagram](/diagram.png). Raw inline markup stays inert: <b>not HTML</b>.
 
-    > Native quote layout follows in NR04. The content is retained here as an explicit text preview.
+    > **A native quotation** preserves the complete child sequence.
+    >
+    > > Nested quotation with *emphasis* and `inline code`.
+
+    ## Lists and tasks
+
+    8. First item
+       - A nested bullet
+       - [x] Native text
+       - [ ] Attachment rendering
+    9. Another item with a long description that wraps in the reading column.
+    10. Final item
+
+    ## Native table
+
+    | Component | Status | Count |
+    | :--- | :---: | ---: |
+    | Parser | **Ready** | 27 |
+    | Native text | *Ready* | 21 |
+    | Grid | `Native` | 3 |
+    | Empty cell | | 0 |
+
+    A wide table can be scrolled horizontally when necessary.
 
     [docs]: https://example.org/manual
     """
@@ -86,7 +108,7 @@ private struct SpecimenView: View {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Document Specimen").font(.headline)
-                    Text("NR03 · Native blocks · Prepared IR").font(.caption).foregroundStyle(.secondary)
+                    Text("NR04 · Native compound blocks · Prepared IR").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Picker("Style", selection: $editorial) {

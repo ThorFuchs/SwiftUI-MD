@@ -37,23 +37,27 @@ import Testing
     #expect(inline.plainText == "line break")
 }
 
-@Test func deferredBlocksAreExplicitAndRetainMeaningfulText() throws {
+@Test func compoundBlocksReplaceDeferredPreviewsAndRawHTMLRemainsInert() throws {
     let source = "> quoted **text**\n\n- [x] task\n  - nested\n\n| a | b |\n| - | - |\n| c | d |\n\n<div>raw</div>\n"
     let document = try MarkdownPreparer().prepare(source)
     let projections = document.blocks.map { BlockDisplayProjection($0, configuration: document.configuration) }
-    let previews = projections.compactMap { p -> DeferredBlockPreview? in
-        if case .deferred(let value) = p.content { return value }
-        return nil
+    #expect(projections.count == 4)
+    guard projections.count == 4,
+          case .quote(let quote) = projections[0].content,
+          case .list(let list) = projections[1].content,
+          case .table(let table) = projections[2].content,
+          case .deferred(let raw) = projections[3].content else {
+        Issue.record("Expected three native compound projections and an inert fallback"); return
     }
-    #expect(previews.map(\.kind) == [.quote, .list, .table, .rawHTML])
-    #expect(previews.count == 4)
-    guard previews.count == 4 else { return }
-    #expect(previews[0].text.contains("quoted text"))
-    #expect(previews[1].text.contains("[Task: checked] task"))
-    #expect(previews[1].text.contains("nested"))
-    #expect(previews[2].text.contains("a | b"))
-    #expect(previews[2].text.contains("c | d"))
-    #expect(previews[3].text.contains("<div>raw</div>"))
+    guard case .paragraph(let text) = try #require(quote.first).content else {
+        Issue.record("Missing quote paragraph"); return
+    }
+    #expect(text.plainText == "quoted text")
+    #expect(list.items.first?.checked == true)
+    #expect(list.items.first?.blocks.contains { if case .list = $0.content { true } else { false } } == true)
+    #expect(table.rows.map { $0.cells.map { $0.content.plainText } } == [["a", "b"], ["c", "d"]])
+    #expect(raw.kind == .rawHTML)
+    #expect(raw.text.contains("<div>raw</div>"))
     #expect(Array(document.source.utf8) == Array(source.utf8))
 }
 

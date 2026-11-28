@@ -52,14 +52,23 @@ public struct NativeBlockSpacings: Sendable {
     public let code: BlockSpacing
     public let rule: BlockSpacing
     public let deferred: BlockSpacing
+    public let quote: BlockSpacing
+    public let list: BlockSpacing
+    public let table: BlockSpacing
 
     public init(paragraph: BlockSpacing, heading: BlockSpacing, code: BlockSpacing,
-                rule: BlockSpacing, deferred: BlockSpacing) {
+                rule: BlockSpacing, deferred: BlockSpacing,
+                quote: BlockSpacing = .init(before: 8, after: 12)!,
+                list: BlockSpacing = .init(before: 4, after: 12)!,
+                table: BlockSpacing = .init(before: 12, after: 16)!) {
         self.paragraph = paragraph
         self.heading = heading
         self.code = code
         self.rule = rule
         self.deferred = deferred
+        self.quote = quote
+        self.list = list
+        self.table = table
     }
 
     public static let standard = Self(
@@ -71,7 +80,7 @@ public struct NativeBlockSpacings: Sendable {
     )
 }
 
-/// Bounded NR03 style, not the full View Markdown style model.
+/// Bounded native style, not the full View Markdown style model.
 public struct NativeMarkdownStyle {
     public var paragraph: NativeInlineStyle
     public var headings: NativeHeadingStyles
@@ -83,6 +92,7 @@ public struct NativeMarkdownStyle {
     public var fallbackBackground: Color
     public var spacings: NativeBlockSpacings
     public var spacingPolicy: BlockSpacingPolicy
+    public var compounds: NativeCompoundStyle
 
     public init(
         paragraph: NativeInlineStyle = .init(font: .system(size: 19, design: .serif),
@@ -95,7 +105,8 @@ public struct NativeMarkdownStyle {
         fallbackForeground: Color = .secondary,
         fallbackBackground: Color = Color.secondary.opacity(0.08),
         spacings: NativeBlockSpacings = .standard,
-        spacingPolicy: BlockSpacingPolicy = .collapsed
+        spacingPolicy: BlockSpacingPolicy = .collapsed,
+        compounds: NativeCompoundStyle = .init()
     ) {
         self.paragraph = paragraph
         self.headings = headings
@@ -107,6 +118,7 @@ public struct NativeMarkdownStyle {
         self.fallbackBackground = fallbackBackground
         self.spacings = spacings
         self.spacingPolicy = spacingPolicy
+        self.compounds = compounds
     }
 
     public static var editorial: Self { .init() }

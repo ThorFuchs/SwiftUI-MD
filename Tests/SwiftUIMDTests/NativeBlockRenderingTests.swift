@@ -22,7 +22,7 @@ import CoreGraphics
           case .paragraph(let paragraph) = native.blocks[1].content,
           case .code(let code) = native.blocks[2].content,
           case .thematicBreak = native.blocks[3].content,
-          case .deferred(let deferred) = native.blocks[4].content else {
+          case .quote(let quote) = native.blocks[4].content else {
         Issue.record("Native block dispatch mismatch"); return
     }
     #expect(level == 1)
@@ -30,8 +30,11 @@ import CoreGraphics
     #expect(String(paragraph.attributedString.characters) == "A paragraph.")
     #expect(code.literal == "let x = 1\n")
     #expect(code.info == "swift")
-    #expect(deferred.preview.kind == .quote)
-    #expect(deferred.preview.text == "quote")
+    #expect(quote.placements.count == 1)
+    guard case .paragraph(let quoteText) = try #require(quote.placements.first).block.content else {
+        Issue.record("Missing native quote paragraph"); return
+    }
+    #expect(String(quoteText.attributedString.characters) == "quote")
     let standalone = NativeMarkdownRenderer.prepare(BlockDisplayProjection(
         document.blocks[0], configuration: document.configuration))
     #expect(standalone.id == native.blocks[0].id)
@@ -98,7 +101,7 @@ import CoreGraphics
 
     ### Beyond the first slice
 
-    > This quote has an explicit text preview until native quote layout is qualified.
+    > This quote is rendered using the native block sequence.
 
     The original source remains available.
     """
