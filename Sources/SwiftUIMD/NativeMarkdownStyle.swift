@@ -46,7 +46,7 @@ public struct NativeHeadingStyles {
     }
 }
 
-public struct NativeBlockSpacings {
+public struct NativeBlockSpacings: Sendable {
     public let paragraph: BlockSpacing
     public let heading: BlockSpacing
     public let code: BlockSpacing
