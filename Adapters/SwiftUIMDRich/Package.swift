@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import PackageDescription
 
-// Deliberately separate manifest: the portable root retains Swift 6.0 and
-// never resolves or links either Apple-only WebKit provider.
+// Deliberately separate manifest: both packages require Swift tools 6.4.
+// The portable root never resolves or links either Apple-only WebKit provider.
 let package = Package(
     name: "SwiftUIMDRich",
     platforms: [.macOS(.v15), .iOS(.v18)],

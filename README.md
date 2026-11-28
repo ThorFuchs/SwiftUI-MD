@@ -66,4 +66,4 @@ swift run SwiftUIMDSpecimen
 - [Transitional rich artwork](Docs/NR07A-TRANSITIONAL-RICH-ARTIFACTS.md)
 - [Wave plan](Docs/ROADMAP.md)
 
-Swift 6.0+; SwiftGFM pinned exactly to 1.1.0. Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
+Swift tools 6.4+ (Swift 6 language mode); SwiftGFM pinned exactly to 1.1.0. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the minimum-OS runtime matrix is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.

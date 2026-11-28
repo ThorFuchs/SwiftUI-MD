@@ -21,6 +21,13 @@ jobs:
       - name: Toolchain and exact source
         run: |
           swift --version
+          python3 - <<'PY'
+          import re, subprocess
+          version = subprocess.check_output(['swift', '--version'], text=True)
+          m = re.search(r'Swift version (\d+)\.(\d+)', version)
+          if m is None or tuple(map(int, m.groups())) < (6, 4):
+              raise SystemExit('HOLD: runner needs Swift tools 6.4 or later; do not raise deployment targets')
+          PY
           git rev-parse HEAD
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
       - name: Resolve exact SwiftGFM revision

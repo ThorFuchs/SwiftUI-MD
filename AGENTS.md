@@ -8,4 +8,6 @@
 - Textual 0.5.0 is a design reference only. No source copying or dependency adoption. Apache-2.0 repository.
 - Run actual tests with pinned dependencies; report environment, exact commit and limitations. Portable pass is not native rendering acceptance. No speculative pass labels. New architecture or feature expansion requires a scoped decision.
 
+- Owner decision: Swift tools 6.4+ is the development baseline (Swift 6 language mode); keep deployment targets separate and as low as verified API requirements allow. Do not raise platform minima merely because a newer toolchain is required. See Docs/PLATFORM-POLICY.md. The nested optional adapter boundary is for dependency isolation, not compiler-version compatibility.
+
 - NR07A owner-approved temporary exception: the nested opt-in SwiftUIMDRich package may use the pinned Swift-KaTeX/Swift-Mermaid offscreen WebKit producers. The root package, visible native document renderer and semantic IR remain WebKit/HTML-free. No automatic dollar-math inference or upstream repin. Keep the adapter qualification separate.

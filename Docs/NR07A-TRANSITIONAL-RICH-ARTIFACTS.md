@@ -6,7 +6,7 @@ Owner authorized interim Swift-KaTeX and Swift-Mermaid integration while native 
 
 - Swift-KaTeX 0.2.1, exact revision `0a4b542ae56954bc0ab21c85fe3c3949428cf497`: KaTeXRenderer.render -> PDF, size, measured top baseline; bundled KaTeX 0.19.1.
 - Swift-Mermaid 0.1.5, exact revision `7b5d315c8c3232808f190e85b31b1513508cbe9a`: MermaidRenderer.render -> PDF, SVG, size and bottom baseline; bundled Mermaid 12.3.0.
-- Both use Swift tools 6.4, Apple platforms and hidden WKWebView, not standalone JavaScriptCore. Bundled resources, nonpersistent storage and HTTP(S) blocking; no general sandbox or hard memory guarantee. No visible per-block WebView or SVG/HTML interpretation. Root manifest remains Swift 6.0; nested local adapter pins releases separately.
+- Both use Swift tools 6.4, Apple platforms and hidden WKWebView, not standalone JavaScriptCore. Bundled resources, nonpersistent storage and HTTP(S) blocking; no general sandbox or hard memory guarantee. No visible per-block WebView or SVG/HTML interpretation. Both manifests now require Swift tools 6.4+ by owner decision; nested local adapter pins releases separately for dependency isolation. Declared macOS 15/iOS 18 floors unchanged; see PLATFORM-POLICY.md.
 - Native Math Engine main `a0fc4882d5b866b83f9884cc4d637986a5a5fcec` has FormulaMetrics and DisplayList contracts but not an installed complete native pipeline. No draft dependency. SwiftGFM 1.1.0 dollar math is an opt-in HTML stream, not typed AST nodes. No second grammar or image-slot masquerading in production.
 
 ## Consumer contract

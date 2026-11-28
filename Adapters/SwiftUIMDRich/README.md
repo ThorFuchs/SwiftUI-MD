@@ -1,6 +1,6 @@
 # SwiftUIMDRich — transitional rich artwork
 
-Opt-in local SwiftPM adapter in the SwiftUI-MD checkout. Requires Swift 6.4 and an Apple SDK/WebKit content process. Root package keeps its existing toolchain and no KaTeX, Mermaid or WebKit dependency.
+Opt-in local SwiftPM adapter in the SwiftUI-MD checkout. Requires Swift 6.4 and an Apple SDK/WebKit content process. Root package also requires Swift tools 6.4+, but retains no KaTeX, Mermaid or WebKit dependency. Both packages declare macOS 15/iOS 18 deployment floors; runtime minimum-OS qualification is open.
 
 Exact releases: Swift-KaTeX 0.2.1 (KaTeX 0.19.1), Swift-Mermaid 0.1.5 (Mermaid 12.3.0). Both use local offscreen WebKit hosts. The actual document uses native SwiftUI Text, Grid and Canvas, not visible WebViews. PDF artifacts are prepared asynchronously outside body. Bundled packages' local-resource/content-rule/trust policies apply; not a general sandbox or hard resource guarantee.
 
