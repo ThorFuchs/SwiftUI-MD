@@ -2,7 +2,7 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status:** NR07B.2 source-driven math candidate on the locally qualified NR07A foundation. Not a release; temporary exact-revision SwiftGFM dependency.
+**Status:** NR07D transitional qualification candidate on the locally qualified NR07B.2 foundation. Native Math Engine switch (NR07C) deferred. Not a release; temporary exact-revision SwiftGFM dependency.
 
 ## Portable preparation
 
