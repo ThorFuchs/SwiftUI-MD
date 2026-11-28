@@ -2,7 +2,7 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status:** NR05 source-driven preparation lifecycle candidate on the qualified NR04 foundation. Not a release.
+**Status:** NR06 native inline attachment candidate on the qualified NR05 foundation. Not a release.
 
 ## Portable preparation
 
@@ -39,6 +39,12 @@ MarkdownView(document: presentation)
 
 The host owns outer paper/padding and scroll. For the explicit prepared-document path, reprepare on changed revision or style; it does not use the view-owned cache. The public document property is now optional (nil for a source-driven view). Standalone consumers can use `BlockDisplayProjection`, `NativeMarkdownRenderer.prepare(projection, style:)`, and `MarkdownBlockView(block:)`. `MarkdownInlineView` remains available. Links/images remain inert. Raw markup and unsupported blocks get visible fallback. Tables use native SwiftUI Grid, with horizontal scrolling when the intrinsic grid does not fit. List markers share a native Grid column. No rich fence execution or renderer-owned document selection.
 
+## Prepared inline attachments
+
+NR06 adds a bounded, explicit inline API. A host supplies `InlineAttachmentMetrics` (width, ascent, descent in points), a prepared SwiftUI `Image` artwork and a label via `NativeInlineAttachment`. Bind to exact `PreparedNodeID` occurrences using `NativeInlineTextRenderer.prepare(projection, style: ..., attachments: ...)`; display the result with `MarkdownInlineView`. Only typed image-fallback slots are admitted in this wave; missing bindings remain literal fallbacks. No image fetching or Markdown math recognition. The automatic document view still uses inert fallback; provider integration follows NR07/NR08.
+
+Native Text reserves space and a custom TextRenderer paints the artwork at the resolved line baseline. No separate overlay views, geometry feedback, or source reparsing.
+
 On macOS:
 ```sh
 swift run SwiftUIMDSpecimen
@@ -50,6 +56,7 @@ swift run SwiftUIMDSpecimen
 - [Standard block contract](Docs/NR03-NATIVE-BLOCK-RENDERING.md)
 - [Compound block contract](Docs/NR04-NATIVE-COMPOUND-BLOCKS.md)
 - [Preparation lifecycle contract](Docs/NR05-PREPARATION-LIFECYCLE.md)
+- [Attachment layout contract](Docs/NR06-NATIVE-ATTACHMENTS.md)
 - [Wave plan](Docs/ROADMAP.md)
 
 Swift 6.0+; SwiftGFM pinned exactly to 1.1.0. Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
