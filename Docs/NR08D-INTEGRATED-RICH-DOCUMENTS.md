@@ -30,7 +30,8 @@ resolve exactly these four external identities.
   Unknown code, missing images and refused formula remain visible.
 - Real LegacyRichProvider and CodeHighlightPreparation, driven through
   the production rich, code and image sessions, share the existing native
-  document. Publish image-only, then math+image, then highlight. Verify
+  document. Prepare an image-only snapshot, then math+image, then highlight
+  for that same loaded document. Verify
   both providers' attachments coexist, nested code and math remain intact,
   the original task/table structure is conserved and link metadata does
   not activate a URL.

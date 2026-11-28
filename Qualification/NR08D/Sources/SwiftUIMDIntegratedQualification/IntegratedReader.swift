@@ -22,15 +22,15 @@ public enum IntegratedReadingFixture {
 
     > A quote with $\sqrt{2}$.
     >
-    > FENCEpython
+    > ```python
     > def answer():
     >     return 42
-    > FENCE
+    > ```
 
-    FENCEswift
+    ```swift
     let answer = 42
     let text = "café é 👩‍💻"
-    FENCE
+    ```
 
     - [x] Done
     - [ ] Pending
@@ -39,17 +39,17 @@ public enum IntegratedReadingFixture {
     | --- | ---: |
     | Answer | 42 |
 
-    FENCEmermaid
+    ```mermaid
     graph LR
       A[Markdown source] --> B[Portable preparation]
       B --> C[Native rendering]
-    FENCE
+    ```
 
     Unknown $\thisCommandDoesNotExistNR08D$ and valid $x^2$.
 
-    FENCEnr08d-unknown
+    ```nr08d-unknown
     This source remains literal.
-    FENCE
+    ```
 
     ![Missing resource](https://example.org/not-admitted.png)
 

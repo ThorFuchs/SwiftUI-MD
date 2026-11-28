@@ -15,7 +15,7 @@ struct IntegratedSpecimen: App {
     @State private var issue: String?
     @State private var dark = false
     @State private var system = false
-    @State private var lazy = false
+    @State private var lazyBlocks = false
     @State private var images = true
     @State private var highlighting = true
     @State private var natural = false
@@ -45,7 +45,7 @@ struct IntegratedSpecimen: App {
                 HStack {
                     Toggle("Dark", isOn: $dark)
                     Toggle("System style", isOn: $system)
-                    Toggle("Lazy blocks", isOn: $lazy)
+                    Toggle("Lazy blocks", isOn: $lazyBlocks)
                     Toggle("Edit source", isOn: $edited)
                 }
                 HStack {
@@ -61,7 +61,7 @@ struct IntegratedSpecimen: App {
                     IntegratedReader(source: source, rich: rich, analyzer: analyzer,
                         resources: images ? catalog : nil,
                         style: system ? .system : .editorial,
-                        layout: lazy ? .lazy : .eager,
+                        layout: lazyBlocks ? .lazy : .eager,
                         diagrams: natural ? .naturalWidth : .fit,
                         highlighting: highlighting)
                         .frame(width: width, alignment: .leading)
