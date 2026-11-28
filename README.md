@@ -2,7 +2,7 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status:** NR07 transitional functional gate independently accepted on macOS and iOS Simulator SDK; NR07C deferred. NR08C host-admitted images and diagram layout candidate, stacked on NR08A/B; combined qualification pending. Not a release; temporary exact-revision SwiftGFM dependency.
+**Status:** NR07 transitional functional gate independently accepted on macOS and iOS Simulator SDK; NR07C deferred. NR08D integrated rich-document qualification candidate, stacked on NR08C and NR08A/B; combined qualification pending. Not a release; temporary exact-revision SwiftGFM dependency.
 
 ## Portable preparation
 
@@ -128,3 +128,12 @@ PDFs default to fit; naturalWidth keeps intrinsic dimensions and uses native
 horizontal overflow scrolling. Table-cell images, animated images, SVG,
 resource fetching and interactive zoom are not part of this slice. See
 [NR08C contract](Docs/NR08C-IMAGES-AND-DIAGRAMS.md).
+
+## Integrated rich-document consumer (NR08D)
+
+The qualification-only local package at `Qualification/NR08D` consumes both existing optional adapters in one SwiftUI document. It includes an authored fixture, an integrated specimen with live controls, and real-provider session/visual regression tests. It is not a new production package or dependency. See [NR08D contract](Docs/NR08D-INTEGRATED-RICH-DOCUMENTS.md).
+
+```sh
+swift run --package-path Qualification/NR08D SwiftUIMDIntegratedSpecimen
+swift test --package-path Qualification/NR08D
+```

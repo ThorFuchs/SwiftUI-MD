@@ -61,10 +61,29 @@ jobs:
       - name: Build native specimen
         if: runner.os == 'macOS'
         run: swift build --product SwiftUIMDSpecimen
+      - name: Resolve integrated qualification consumer
+        if: runner.os == 'macOS'
+        run: |
+          swift package --package-path Qualification/NR08D resolve
+          PYTHONDONTWRITEBYTECODE=1 python3 Scripts/verify-nr08d-evidence.py pins integrated
+      - name: Integrated real-provider tests
+        if: runner.os == 'macOS'
+        env:
+          SWIFTUIMD_INTEGRATED_EVIDENCE_DIR: ${{ runner.temp }}/swiftuimd-evidence/integrated
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -o pipefail
+          swift test --package-path Qualification/NR08D 2>&1 | tee "$RUNNER_TEMP/nr08d-integrated-tests.log"
+          python3 Scripts/verify-nr08d-evidence.py tests integrated "$RUNNER_TEMP/nr08d-integrated-tests.log"
+          python3 Scripts/verify-nr08d-evidence.py integrated-receipt "$SWIFTUIMD_INTEGRATED_EVIDENCE_DIR"
+          python3 Scripts/verify-nr08d-evidence.py pins integrated
+      - name: Build integrated specimen
+        if: runner.os == 'macOS'
+        run: swift build --package-path Qualification/NR08D --product SwiftUIMDIntegratedSpecimen
       - name: Retain native layout evidence
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v4
         with:
-          name: nr08c-native-layout
+          name: nr08d-native-layout
           path: ${{ runner.temp }}/swiftuimd-evidence/
           if-no-files-found: error
