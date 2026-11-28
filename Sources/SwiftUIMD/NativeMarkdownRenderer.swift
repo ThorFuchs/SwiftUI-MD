@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import SwiftUI
+import SwiftUIMDCore
+
+public struct NativeCodeBlock {
+    public let literal: String
+    public let info: String
+    public let font: Font
+    public let foreground: Color
+    public let background: Color
+}
+
+public struct NativeDeferredBlock {
+    public let preview: DeferredBlockPreview
+    public let foreground: Color
+    public let background: Color
+}
+
+/// Style-resolved block value. No views or parser state are retained.
+public struct NativeMarkdownBlock: Identifiable {
+    public enum Content {
+        case paragraph(NativeInlineText)
+        case heading(level: Int, text: NativeInlineText)
+        case code(NativeCodeBlock)
+        case thematicBreak(Color)
+        case deferred(NativeDeferredBlock)
+    }
+
+    public let id: PreparedNodeID
+    public let content: Content
+    public let spacing: BlockSpacing
+}
+
+public struct NativeBlockPlacement: Identifiable {
+    public var id: PreparedNodeID { block.id }
+    public let block: NativeMarkdownBlock
+    public let gapBefore: Double
+}
+
+/// Immutable native presentation of a prepared document and explicit style.
+public struct NativeMarkdownDocument {
+    public let revision: UUID
+    public let source: String
+    public let diagnostics: [RenderDiagnostic]
+    public let placements: [NativeBlockPlacement]
+    public var blocks: [NativeMarkdownBlock] { placements.map(\.block) }
+}
+
+@MainActor
+public enum NativeMarkdownRenderer {
+    /// Call outside SwiftUI body; reprepare on a new revision or style.
+    public static func prepare(
+        _ document: PreparedMarkdownDocument,
+        style: NativeMarkdownStyle = .editorial
+    ) -> NativeMarkdownDocument {
+        let blocks = document.blocks.map {
+            prepare(BlockDisplayProjection($0, configuration: document.configuration), style: style)
+        }
+        let gaps = style.spacingPolicy.gapsBefore(blocks.map(\.spacing))
+        return .init(revision: document.revision, source: document.source,
+                     diagnostics: document.diagnostics,
+                     placements: zip(blocks, gaps).map { .init(block: $0.0, gapBefore: $0.1) })
+    }
+
+    /// Standalone preparation for container-level host composition.
+    public static func prepare(
+        _ projection: BlockDisplayProjection,
+        style: NativeMarkdownStyle = .editorial
+    ) -> NativeMarkdownBlock {
+        let content: NativeMarkdownBlock.Content
+        let spacing: BlockSpacing
+        switch projection.content {
+        case .paragraph(let inline):
+            content = .paragraph(NativeInlineTextRenderer.prepare(inline, style: style.paragraph))
+            spacing = style.spacings.paragraph
+        case .heading(let level, let inline):
+            content = .heading(level: level, text: NativeInlineTextRenderer.prepare(
+                inline, style: style.headings.style(for: level)))
+            spacing = style.spacings.heading
+        case .code(let code):
+            content = .code(.init(literal: code.literal, info: code.info, font: style.codeFont,
+                                  foreground: style.codeForeground, background: style.codeBackground))
+            spacing = style.spacings.code
+        case .thematicBreak:
+            content = .thematicBreak(style.ruleForeground)
+            spacing = style.spacings.rule
+        case .deferred(let preview):
+            content = .deferred(.init(preview: preview, foreground: style.fallbackForeground,
+                                      background: style.fallbackBackground))
+            spacing = style.spacings.deferred
+        }
+        return .init(id: projection.id, content: content, spacing: spacing)
+    }
+}

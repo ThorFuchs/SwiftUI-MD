@@ -9,12 +9,12 @@ struct SwiftUIMDSpecimenApp: App {
     private let result: Result<Specimen, Error>
 
     init() {
-        // Parse and prepare once, before any body evaluation.
+        // A single whole-document parse; both styles are prepared once.
         result = Result { try Specimen() }
     }
 
     var body: some Scene {
-        WindowGroup("SwiftUI-MD · Inline Specimen") {
+        WindowGroup("SwiftUI-MD · Document Specimen") {
             switch result {
             case .success(let specimen):
                 SpecimenView(specimen: specimen)
@@ -30,7 +30,11 @@ struct SwiftUIMDSpecimenApp: App {
 @MainActor
 private struct Specimen {
     static let source = """
-    The **document** is the primary abstraction, not the *editor*. A **strong and *emphasized*** sequence and ~~obsolete text~~ belong to the same native paragraph.
+    # A native reading surface
+
+    The **document** is the primary abstraction, not the *editor*. A **strong and *emphasized*** sequence and ~~obsolete text~~ belong to one native paragraph.
+
+    ## Prepare once, render anywhere
 
     Inline code such as `let document = prepare(source)` is literal. Escaped stars: \\*literal\\*. An [inert reference][docs] does not open a URL.
 
@@ -38,37 +42,37 @@ private struct Specimen {
     line break wraps naturally. A hard break follows here.\\
     This begins a new line. Unicode: café, é, λ, Ελληνικά, العربية, 👩‍💻.
 
-    An image request remains visible: ![sample diagram](/diagram.png). Raw markup stays inert: <b>not HTML</b>.
+    ```swift
+    let document = try MarkdownPreparer().prepare(source)
+    let presentation = NativeMarkdownRenderer.prepare(document)
+    ```
+
+    ---
+
+    ### Semantic block views
+
+    The document has explicit sibling spacing. Both appearances are prepared; resizing only reflows the native views.
+
+    #### Heading level four
+
+    ##### Heading level five
+
+    ###### Heading level six
+
+    An image request remains visible: ![sample diagram](/diagram.png). Raw inline markup stays inert: <b>not HTML</b>.
+
+    > Native quote layout follows in NR04. The content is retained here as an explicit text preview.
 
     [docs]: https://example.org/manual
     """
 
-    let editorial: [Entry]
-    let system: [Entry]
-
-    struct Entry: Identifiable {
-        let id: PreparedNodeID
-        let text: NativeInlineText
-    }
+    let editorial: NativeMarkdownDocument
+    let system: NativeMarkdownDocument
 
     init() throws {
         let document = try MarkdownPreparer().prepare(Self.source)
-        let pairs = document.blocks.compactMap { block -> (PreparedNodeID, InlineTextProjection)? in
-            guard case .paragraph(let runs) = block.content else { return nil }
-            return (block.id, InlineTextProjection(runs, configuration: document.configuration))
-        }
-        editorial = pairs.map { id, projection in
-            Entry(id: id, text: NativeInlineTextRenderer.prepare(projection, style: .init(
-                font: .system(size: 21, design: .serif),
-                codeFont: .system(size: 18, design: .monospaced),
-                codeForeground: .indigo
-            )))
-        }
-        system = pairs.map { id, projection in
-            Entry(id: id, text: NativeInlineTextRenderer.prepare(projection, style: .init(
-                font: .system(size: 19), codeFont: .system(size: 17, design: .monospaced)
-            )))
-        }
+        editorial = NativeMarkdownRenderer.prepare(document, style: .editorial)
+        system = NativeMarkdownRenderer.prepare(document, style: .system)
     }
 }
 
@@ -81,8 +85,8 @@ private struct SpecimenView: View {
         VStack(spacing: 0) {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Inline Specimen").font(.headline)
-                    Text("NR02 · Native Text · Prepared IR").font(.caption).foregroundStyle(.secondary)
+                    Text("Document Specimen").font(.headline)
+                    Text("NR03 · Native blocks · Prepared IR").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Picker("Style", selection: $editorial) {
@@ -99,23 +103,11 @@ private struct SpecimenView: View {
             .padding(16)
             Divider()
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    Text("A native reading surface")
-                        .font(.system(size: 32, weight: .semibold, design: .serif))
-                        .accessibilityAddTraits(.isHeader)
-                    ForEach(editorial ? specimen.editorial : specimen.system) { entry in
-                        MarkdownInlineView(content: entry.text)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    Divider()
-                    Text("Links and images are intentionally inert. Width and style controls reuse prepared values.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(width: width, alignment: .leading)
-                .padding(30)
-                .background(.background, in: RoundedRectangle(cornerRadius: 12))
-                .padding(20)
+                MarkdownView(document: editorial ? specimen.editorial : specimen.system)
+                    .frame(width: width, alignment: .leading)
+                    .padding(30)
+                    .background(.background, in: RoundedRectangle(cornerRadius: 12))
+                    .padding(20)
             }
             .background(.quaternary.opacity(0.35))
         }
