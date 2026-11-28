@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 import SwiftUIMDCore
 
-/// Only formula-containing native text retains this preparation plan.
+/// Only formula- or image-containing native text retains this preparation plan.
 /// The presentation ID also distinguishes separate native style variants of
 /// one semantic revision. It is not a persistent occurrence or artifact ID.
 struct NativeInlineMathPlan {
@@ -12,7 +12,7 @@ struct NativeInlineMathPlan {
     let style: NativeInlineStyle
 
     init?(projection: InlineTextProjection, style: NativeInlineStyle) {
-        guard projection.runs.contains(where: { $0.richSource != nil }) else { return nil }
+        guard projection.runs.contains(where: { $0.richSource != nil || $0.image != nil }) else { return nil }
         self.projection = projection
         self.style = style
     }
@@ -42,6 +42,7 @@ struct NativeInlineMathPlan {
 /// select a value; they never parse or rebuild a Text from an artifact map.
 @MainActor
 public final class NativeInlineMathPresentation {
+    let identity = UUID()
     private let texts: [UUID: NativeInlineText]
 
     init(texts: [UUID: NativeInlineText]) {

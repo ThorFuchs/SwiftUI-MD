@@ -23,7 +23,9 @@ let package = Package(
             .product(name: "KaTeX", package: "Swift-KaTeX"),
             .product(name: "Mermaid", package: "Swift-Mermaid"),
         ]),
-        .executableTarget(name: "SwiftUIMDRichSpecimen", dependencies: ["SwiftUIMDRich", .product(name: "SwiftUIMD", package: "SwiftUI-MD")]),
+        .executableTarget(name: "SwiftUIMDRichSpecimen", dependencies: ["SwiftUIMDRich",
+            .product(name: "SwiftUIMD", package: "SwiftUI-MD"),
+            .product(name: "SwiftUIMDCore", package: "SwiftUI-MD")]),
         .testTarget(name: "SwiftUIMDRichTests", dependencies: [
             "SwiftUIMDRich", .product(name: "SwiftUIMD", package: "SwiftUI-MD"),
             .product(name: "SwiftUIMDCore", package: "SwiftUI-MD"),

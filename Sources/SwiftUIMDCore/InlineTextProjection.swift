@@ -17,6 +17,7 @@ public struct InlineDisplayRun: Sendable, Identifiable {
     public let traits: InlineTraits
     public let link: LinkReference?
     public let formula: PreparedFormula?
+    public let image: PreparedImageReference?
 
     public var richSource: RichArtifactSource? {
         guard let formula, role == .mathInline else { return nil }
@@ -46,6 +47,7 @@ public struct InlineTextProjection: Sendable {
             let role: InlineDisplayRun.Role
             let text: String
             var formula: PreparedFormula?
+            var imageReference: PreparedImageReference?
             switch item.content {
             case .text(let value):
                 role = .text
@@ -66,6 +68,7 @@ public struct InlineTextProjection: Sendable {
             case .image(let image):
                 role = .imageFallback
                 let alt = Self.altText(image.alt)
+                imageReference = .init(destination: image.destination, title: image.title, altText: alt)
                 text = alt.isEmpty ? "[Image]" : "[Image: \(alt)]"
             case .opaque(.html(let value)):
                 role = .rawHTML
@@ -79,7 +82,7 @@ public struct InlineTextProjection: Sendable {
             }
             return InlineDisplayRun(
                 id: item.id, sourceRange: item.sourceRange, text: text,
-                role: role, traits: item.traits, link: item.link, formula: formula
+                role: role, traits: item.traits, link: item.link, formula: formula, image: imageReference
             )
         }
     }

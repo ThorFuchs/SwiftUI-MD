@@ -153,13 +153,15 @@ public enum NativeInlineTextRenderer {
 public struct MarkdownInlineView: View {
     public let content: NativeInlineText
     @Environment(\.nativeInlineMathPresentation) private var mathPresentation
+    @Environment(\.nativePreparedImages) private var imagePresentation
 
     public init(content: NativeInlineText) {
         self.content = content
     }
 
     public var body: some View {
-        let resolved = mathPresentation?.resolvedText(for: content) ?? content
+        let resolved = imagePresentation?.inlineText(for: content)
+            ?? mathPresentation?.resolvedText(for: content) ?? content
         if let prepared = resolved.attachmentPresentation {
             prepared.text
                 .textRenderer(InlineAttachmentTextRenderer(attachments: prepared.attachments))

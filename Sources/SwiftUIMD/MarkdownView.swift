@@ -60,6 +60,13 @@ struct PreparedMarkdownContent: View {
     let codeSession: NativeCodeHighlightSession
 
     var body: some View {
+        NativeImageResolvedContent(document: document) {
+            highlightedContent
+        }
+    }
+
+    @ViewBuilder
+    private var highlightedContent: some View {
         if let options = codeHighlighting {
             NativeCodeHighlightedContent(document: document, options: options, session: codeSession,
                 content: MarkdownDocumentContent(document: document, layout: layout))

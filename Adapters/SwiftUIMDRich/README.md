@@ -32,3 +32,7 @@ swift run --package-path Adapters/SwiftUIMDRich SwiftUIMDRichSpecimen
 ```
 
 This nested package is for local development/qualification, not direct remote subdirectory installation by URL. Final packaging follows release review.
+
+## NR08C media specimen
+
+The existing specimen now generates one host-owned PNG in memory, explicitly admits it in a catalog for the current source, and offers Images and Natural diagrams toggles. An unadmitted remote-looking image remains literal, without a fetch. Native mathematical attachments and the existing PDF provider remain unchanged. Natural diagram width is a layout preference, not a producer input.

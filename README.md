@@ -2,7 +2,7 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status:** NR07 transitional functional gate independently accepted on macOS and iOS Simulator SDK; NR07C deferred. NR08A/B optional native code highlighting candidate; combined qualification pending. Not a release; temporary exact-revision SwiftGFM dependency.
+**Status:** NR07 transitional functional gate independently accepted on macOS and iOS Simulator SDK; NR07C deferred. NR08C host-admitted images and diagram layout candidate, stacked on NR08A/B; combined qualification pending. Not a release; temporary exact-revision SwiftGFM dependency.
 
 ## Portable preparation
 
@@ -37,7 +37,7 @@ let presentation = NativeMarkdownRenderer.prepare(document, style: .editorial)
 MarkdownView(document: presentation)
 ```
 
-The host owns outer paper/padding and scroll. For the explicit prepared-document path, reprepare on changed revision or style; it does not use the view-owned cache. The public document property is now optional (nil for a source-driven view). Standalone consumers can use `BlockDisplayProjection`, `NativeMarkdownRenderer.prepare(projection, style:)`, and `MarkdownBlockView(block:)`. `MarkdownInlineView` remains available. Links/images remain inert. Raw markup and unsupported blocks get visible fallback. Tables use native SwiftUI Grid, with horizontal scrolling when the intrinsic grid does not fit. List markers share a native Grid column. No rich fence execution or renderer-owned document selection.
+The host owns outer paper/padding and scroll. For the explicit prepared-document path, reprepare on changed revision or style; it does not use the view-owned cache. The public document property is now optional (nil for a source-driven view). Standalone consumers can use `BlockDisplayProjection`, `NativeMarkdownRenderer.prepare(projection, style:)`, and `MarkdownBlockView(block:)`. `MarkdownInlineView` remains available. Links remain inert; unadmitted images retain literal fallback. Raw markup and unsupported blocks get visible fallback. Tables use native SwiftUI Grid, with horizontal scrolling when the intrinsic grid does not fit. List markers share a native Grid column. No rich fence execution or renderer-owned document selection.
 
 ## Prepared inline attachments
 
@@ -99,3 +99,32 @@ Completed analysis is reused on theme/style changes; width is a layout
 input only. No analysis in body. The root and existing rich adapter
 manifests remain unchanged. See the [NR08B contract](Docs/NR08B-NATIVE-CODE-RENDERING.md).
 
+
+## Optional host-admitted images and diagrams (NR08C)
+
+Supply decoded PNG/JPEG artwork from bytes explicitly admitted by the host.
+The catalog is bound to the exact Markdown source and opaque, parser-provided
+image destination keys. No built-in URL/file/network loading. For example,
+prepare these values outside view body:
+
+```swift
+import SwiftUIMD
+import SwiftUIMDCore
+
+let artwork = try NativeRasterImage(data: admittedPNGBytes)
+let key = MarkdownImageResourceKey("assets/cover.png")!
+let resources = NativeImageResources(source: source, images: [key: artwork])
+// In the host view:
+MarkdownView(markdown: source)
+    .nativeImageResources(resources)
+    .nativeDiagramLayout(.naturalWidth)
+```
+
+The same modifiers work on NativeRichMarkdownView. Single unlinked image
+paragraphs fit the available width without enlargement; inline images use
+NR06's measured TextRenderer attachment. Missing/refused images stay literal;
+image and math attachments compose in one native text sequence. Mermaid vector
+PDFs default to fit; naturalWidth keeps intrinsic dimensions and uses native
+horizontal overflow scrolling. Table-cell images, animated images, SVG,
+resource fetching and interactive zoom are not part of this slice. See
+[NR08C contract](Docs/NR08C-IMAGES-AND-DIAGRAMS.md).

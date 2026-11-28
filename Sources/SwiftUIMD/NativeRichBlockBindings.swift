@@ -70,13 +70,19 @@ struct NativeRichCodeView: View {
     let id: PreparedNodeID
     let code: NativeCodeBlock
     @Environment(\.nativeRichBindings) private var bindings
+    @Environment(\.nativeDiagramLayout) private var diagramLayout
 
     var body: some View {
         if let source = code.richSource, let resolution = bindings[id], resolution.source == source {
             switch resolution {
             case .ready(let art):
-                NativeRichPDFView(artwork: art)
-                    .frame(maxWidth: .infinity)
+                if source.kind == .mermaid {
+                    NativeDiagramView(artwork: art, layout: diagramLayout)
+                        .frame(maxWidth: .infinity)
+                } else {
+                    NativeRichPDFView(artwork: art)
+                        .frame(maxWidth: .infinity)
+                }
             case .failed(_, let diagnostic):
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: String(diagnostic.prefix(500)))
