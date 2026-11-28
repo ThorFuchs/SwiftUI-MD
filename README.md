@@ -2,7 +2,7 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status:** NR07 transitional functional gate independently accepted on macOS and iOS Simulator SDK; NR07C deferred. NR08A optional code analysis candidate. Not a release; temporary exact-revision SwiftGFM dependency.
+**Status:** NR07 transitional functional gate independently accepted on macOS and iOS Simulator SDK; NR07C deferred. NR08A/B optional native code highlighting candidate; combined qualification pending. Not a release; temporary exact-revision SwiftGFM dependency.
 
 ## Portable preparation
 
@@ -69,6 +69,33 @@ swift run SwiftUIMDSpecimen
 
 Swift tools 6.4+ (Swift 6 language mode); SwiftGFM candidate pinned exactly to revision `a0bb812c82225fe2e2d08c3bc2927e1b9f8f7d9b` for this isolated draft; published release/pin decision remains open. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the minimum-OS runtime matrix is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
 
-## Optional code analysis (NR08A)
+## Optional native syntax highlighting (NR08A/B)
 
-The local [SwiftUIMDHighlight adapter](Adapters/SwiftUIMDHighlight/README.md) prepares portable, exact-text runs using Swift-Highlight 1.1.0. It is not yet connected to automatic native code-block rendering. Root and rich adapter dependencies remain unchanged.
+The local [SwiftUIMDHighlight adapter](Adapters/SwiftUIMDHighlight/README.md)
+uses Swift-Highlight 1.1.0. Keep the analyzer instance in host state:
+
+```swift
+import SwiftUI
+import SwiftUIMD
+import SwiftUIMDHighlight
+
+@MainActor
+struct Reader: View {
+    let source: String
+    @State private var analyzer = CodeHighlightPreparation()
+
+    var body: some View {
+        ScrollView {
+            MarkdownView(markdown: source, codeHighlighting: .init(provider: analyzer))
+        }
+    }
+}
+```
+
+The same optional parameter is available on NativeRichMarkdownView. Omit
+it to retain the original literal code path. NativeCodeTheme is independent
+of analysis and supplies explicit foreground/background and scope styles.
+Completed analysis is reused on theme/style changes; width is a layout
+input only. No analysis in body. The root and existing rich adapter
+manifests remain unchanged. See the [NR08B contract](Docs/NR08B-NATIVE-CODE-RENDERING.md).
+

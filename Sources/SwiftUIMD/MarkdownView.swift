@@ -11,34 +11,60 @@ public enum MarkdownLayoutMode: Sendable, Equatable {
     case eager, lazy
 }
 
+@MainActor
 public struct MarkdownView: View {
     /// Non-nil for the explicit prepared-document initializer. Source-driven
     /// views manage their changing presentation inside a persistent session.
     public let document: NativeMarkdownDocument?
     private let request: NativeMarkdownRequest?
     private let layout: MarkdownLayoutMode
+    private let codeHighlighting: NativeCodeHighlightOptions?
+    @State private var codeSession = NativeCodeHighlightSession()
 
-    public init(document: NativeMarkdownDocument, layout: MarkdownLayoutMode = .eager) {
+    public init(document: NativeMarkdownDocument, layout: MarkdownLayoutMode = .eager,
+                codeHighlighting: NativeCodeHighlightOptions? = nil) {
         self.document = document
         self.request = nil
         self.layout = layout
+        self.codeHighlighting = codeHighlighting
     }
 
     /// Convenience path; only source/profile/style changes trigger a task.
     /// The native session and its bounded caches survive view reevaluation.
     public init(markdown: String, configuration: MarkdownConfiguration = .gfm,
                 style: NativeMarkdownStyle = .editorial, layout: MarkdownLayoutMode = .eager,
-                mathRecognition: MarkdownMathRecognition = .disabled) {
+                mathRecognition: MarkdownMathRecognition = .disabled,
+                codeHighlighting: NativeCodeHighlightOptions? = nil) {
         self.document = nil
         self.request = .init(source: .init(markdown, configuration: configuration, mathRecognition: mathRecognition), style: style)
         self.layout = layout
+        self.codeHighlighting = codeHighlighting
     }
 
     public var body: some View {
         if let document {
-            MarkdownDocumentContent(document: document, layout: layout)
+            PreparedMarkdownContent(document: document, layout: layout, codeHighlighting: codeHighlighting,
+                                    codeSession: codeSession)
         } else if let request {
-            SourceMarkdownContent(request: request, layout: layout)
+            SourceMarkdownContent(request: request, layout: layout, codeHighlighting: codeHighlighting,
+                                  codeSession: codeSession)
+        }
+    }
+}
+
+@MainActor
+struct PreparedMarkdownContent: View {
+    let document: NativeMarkdownDocument
+    let layout: MarkdownLayoutMode
+    let codeHighlighting: NativeCodeHighlightOptions?
+    let codeSession: NativeCodeHighlightSession
+
+    var body: some View {
+        if let options = codeHighlighting {
+            NativeCodeHighlightedContent(document: document, options: options, session: codeSession,
+                content: MarkdownDocumentContent(document: document, layout: layout))
+        } else {
+            MarkdownDocumentContent(document: document, layout: layout)
         }
     }
 }
@@ -70,6 +96,8 @@ private struct MarkdownDocumentContent: View {
 private struct SourceMarkdownContent: View {
     let request: NativeMarkdownRequest
     let layout: MarkdownLayoutMode
+    let codeHighlighting: NativeCodeHighlightOptions?
+    let codeSession: NativeCodeHighlightSession
     @State private var session = MarkdownPresentationSession()
 
     var body: some View {
@@ -79,7 +107,8 @@ private struct SourceMarkdownContent: View {
                 ProgressView("Preparing Markdown…")
                     .frame(maxWidth: .infinity, alignment: .leading)
             case .ready(let document):
-                MarkdownDocumentContent(document: document, layout: layout)
+                PreparedMarkdownContent(document: document, layout: layout, codeHighlighting: codeHighlighting,
+                                        codeSession: codeSession)
             case .failed(let description):
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Markdown preparation failed", systemImage: "exclamationmark.triangle")

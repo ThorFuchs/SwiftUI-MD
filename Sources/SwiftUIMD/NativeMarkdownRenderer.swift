@@ -4,6 +4,8 @@ import SwiftUI
 import SwiftUIMDCore
 
 public struct NativeCodeBlock {
+    let highlightIdentity = UUID()
+    let preparedCode: PreparedCode
     public let literal: String
     public let info: String
     public let richSource: RichArtifactSource?
@@ -51,6 +53,8 @@ public struct NativeBlockPlacement: Identifiable {
 
 /// Immutable native presentation of a prepared document and explicit style.
 public struct NativeMarkdownDocument {
+    let highlightIdentity = UUID()
+    let preparedDisplay: PreparedDisplayDocument
     public let revision: UUID
     public let source: String
     public let diagnostics: [RenderDiagnostic]
@@ -75,7 +79,7 @@ public enum NativeMarkdownRenderer {
         style: NativeMarkdownStyle = .editorial
     ) -> NativeMarkdownDocument {
         let blocks = display.blocks.map { prepare($0, style: style) }
-        return .init(revision: display.revision, source: display.document.source,
+        return .init(preparedDisplay: display, revision: display.revision, source: display.document.source,
                      diagnostics: display.document.diagnostics,
                      placements: placements(blocks, policy: style.spacingPolicy))
     }
@@ -96,7 +100,7 @@ public enum NativeMarkdownRenderer {
                 inline, style: style.headings.style(for: level)))
             spacing = style.spacings.heading
         case .code(let code):
-            content = .code(.init(literal: code.literal, info: code.info,
+            content = .code(.init(preparedCode: code, literal: code.literal, info: code.info,
                                   richSource: RichArtifactSource(code: code), font: style.codeFont,
                                   foreground: style.codeForeground, background: style.codeBackground))
             spacing = style.spacings.code

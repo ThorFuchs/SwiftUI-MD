@@ -101,6 +101,8 @@ public struct NativeRichMarkdownView: View {
     private let provider: any NativeRichArtifactProvider
     private let mathPointSize: Double
     private let layout: MarkdownLayoutMode
+    private let codeHighlighting: NativeCodeHighlightOptions?
+    @State private var codeSession = NativeCodeHighlightSession()
     @Environment(\.colorScheme) private var colorScheme
     @State private var session = NativeRichDocumentSession()
 
@@ -108,12 +110,14 @@ public struct NativeRichMarkdownView: View {
                 configuration: MarkdownConfiguration = .gfm,
                 style: NativeMarkdownStyle = .editorial, mathPointSize: Double = 18,
                 layout: MarkdownLayoutMode = .eager,
-                mathRecognition: MarkdownMathRecognition = .enabled) {
+                mathRecognition: MarkdownMathRecognition = .enabled,
+                codeHighlighting: NativeCodeHighlightOptions? = nil) {
         self.request = .init(source: .init(markdown, configuration: configuration,
                                             mathRecognition: mathRecognition), style: style)
         self.provider = provider
         self.mathPointSize = mathPointSize.isFinite ? mathPointSize : 0
         self.layout = layout
+        self.codeHighlighting = codeHighlighting
     }
 
     public var body: some View {
@@ -137,7 +141,8 @@ public struct NativeRichMarkdownView: View {
                     }
                 }
             case .ready(let document):
-                MarkdownView(document: document, layout: layout)
+                PreparedMarkdownContent(document: document, layout: layout, codeHighlighting: codeHighlighting,
+                                        codeSession: codeSession)
                     .nativeRichArtifacts(session.bindings(for: key, revision: document.revision))
                     .nativeRichInlineMath(session.inlineBindings(for: key, revision: document.revision))
             }

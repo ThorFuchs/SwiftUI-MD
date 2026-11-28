@@ -3,54 +3,10 @@ import Foundation
 import SwiftHighlight
 import SwiftUIMDCore
 
-/// One contiguous exact-text run. Empty scopes represent ordinary code.
-/// Nonempty scopes preserve the producer's outer-to-inner scope order.
-public struct PreparedCodeRun: Sendable {
-    public let text: String
-    public let scopes: [String]
-}
-
-/// No normalization, auto-detection or execution. The source is the literal
-/// code block from the prepared Markdown document, not an inferred source slice.
-public struct PreparedCodeHighlight: Sendable {
-    public let id: PreparedNodeID
-    public let source: String
-    public let language: String
-    public let runs: [PreparedCodeRun]
-
-    public func matches(_ code: PreparedCode) -> Bool {
-        source.utf8.elementsEqual(code.literal.utf8)
-            && CodeHighlightPreparation.language(for: code) == language
-    }
-}
-
-public enum CodeHighlightDisposition: Sendable {
-    case ready(PreparedCodeHighlight)
-    case unsupportedLanguage(String)
-    case inputBudgetExceeded
-    case outputBudgetExceeded
-    case rejected
-}
-
-/// Immutable, revision-scoped results. A missing binding leaves ordinary
-/// literal code unchanged. The host decides when analysis is requested.
-public struct PreparedCodeHighlights: Sendable {
-    public let revision: UUID
-    public let results: [PreparedNodeID: CodeHighlightDisposition]
-    public let attempts: Int
-    public let analyzedBytes: Int
-
-    public func highlight(for id: PreparedNodeID, code: PreparedCode) -> PreparedCodeHighlight? {
-        guard id.revision == revision, case .ready(let result)? = results[id],
-              result.id == id, result.matches(code) else { return nil }
-        return result
-    }
-}
-
 /// Bounded whole-block SwiftHighlight analysis, separate from parse and
 /// appearance. An instance owns its grammar registry; no work in view body.
 /// Cancellation is cooperative; ICU regex execution has no hard deadline.
-public actor CodeHighlightPreparation {
+public actor CodeHighlightPreparation: CodeHighlightProvider {
     public static let maximumBlocks = 32
     public static let maximumBlockBytes = 16 * 1024
     public static let maximumBatchBytes = 128 * 1024
@@ -64,19 +20,10 @@ public actor CodeHighlightPreparation {
     /// Only actual typed code fences with a single explicit language token.
     /// Rich formula/diagram fences and ordinary indented code are excluded.
     public nonisolated static func language(for code: PreparedCode) -> String? {
-        guard code.fence != nil, RichArtifactSource(code: code) == nil else { return nil }
-        let info = code.info.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !info.isEmpty, info.utf8.count <= 64,
-              info.utf8.allSatisfy({ byte in
-                  (65...90).contains(byte) || (97...122).contains(byte) ||
-                  (48...57).contains(byte) || [45, 43, 35, 95, 46].contains(byte)
-              }) else { return nil }
-        let language = info.lowercased()
-        guard language != "math", language != "mermaid" else { return nil }
-        return language
+        CodeHighlightLanguage.explicit(for: code)
     }
 
-    public func prepare(_ document: PreparedDisplayDocument) throws -> PreparedCodeHighlights {
+    public func prepare(_ document: PreparedDisplayDocument) async throws -> PreparedCodeHighlights {
         try Task.checkCancellation()
         var pending = Array(document.blocks.reversed())
         var results: [PreparedNodeID: CodeHighlightDisposition] = [:]
