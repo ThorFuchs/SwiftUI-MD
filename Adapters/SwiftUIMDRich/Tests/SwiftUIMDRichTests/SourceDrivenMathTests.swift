@@ -63,6 +63,9 @@ private func snapshotHasInk(_ image: CGImage) throws -> Bool {
     #expect(doc.source == source)
     #expect(occurrences.map(\.source.kind) == [.mathInline, .mathInline, .mathDisplay, .mathInline, .mermaid])
     #expect(Set(occurrences.map(\.id)).count == 5)
+    guard occurrences.count == 5, doc.blocks.count >= 4 else {
+        Issue.record("Expected complete mixed-document fixture"); return
+    }
     #expect(occurrences[0].source == occurrences[1].source)
     var bindings: [PreparedNodeID: NativeRichResolution] = [:]
     for occurrence in occurrences {
@@ -96,8 +99,10 @@ private func snapshotHasInk(_ image: CGImage) throws -> Bool {
     #expect(try snapshotHasInk(wide))
     #expect(try snapshotHasInk(narrow))
     #expect(try snapshotHasInk(math))
+    let mathPixels = try #require(math.dataProvider?.data)
+    let plainPixels = try #require(plain.dataProvider?.data)
     #expect(math.height != plain.height || math.width != plain.width ||
-            math.dataProvider?.data != plain.dataProvider?.data)
+            !CFEqual(mathPixels, plainPixels))
     let stats = await cache.statistics()
     #expect(stats.parseAttempts == 1)
     #expect(stats.displayProjections == 1)
