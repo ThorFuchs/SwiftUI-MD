@@ -43,7 +43,7 @@ private func geometrySelection(profile: GC.ThemeRoleProfile = .markdownV2,
                 layout: .init(before: rem(0.25), after: px(6)))
             case .checkedMarker, .uncheckedMarker: return .init(role: role, foreground: ink,
                 size: px(16), surface: .solid(paper))
-            case .table: return .init(role: role, layout: .init(measure: rem(30), before: px(2)))
+            case .table: return .init(role: role, layout: .init(before: px(2), measure: rem(30)))
             default: return .init(role: role)
             }
         }

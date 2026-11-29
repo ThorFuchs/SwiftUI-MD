@@ -75,3 +75,23 @@ links and prepared attachment geometry. Alignment and indentation,
 remaining local layout and full compound placement will be implemented
 in subsequent scoped RED/GREEN steps. No automatic app integration,
 dependency repin, donor change, merge, or release.
+
+
+## B.5a RED1 compile HOLD / RED2 repair
+
+Exact RED1 3ef6b359d81a314c8d0991545e8948d2f998c2f1, tree
+d164a5083c7fb06900b469145197ad26348118ee, direct accepted B.4b GREEN parent.
+Linux job 141537764661, Swift 6.4.3: toolchain and dependency resolution
+passed; test compilation failed before any method started.
+SemanticGeometryProjectionTests.swift:46:83: argument 'before' must
+precede argument 'measure'. Hosted Apple job 141537764444 held at
+Swift 6.1.2 toolchain preflight. No compiled RED or regression inference.
+
+RED2 changes only the named-argument order in the table fixture to
+match the canonical ResolvedRoleLayout initializer. Both values,
+all four method identities, every assertion and production scaffold
+remain identical. No prior tests, inventory checker, dependencies,
+donor sources or native renderer changed. Require exact RED2 Linux
+execution: 79 starts, 75 prior passes, precisely four expected
+scaffold assertion failures, no unaccounted methods. A compiler
+failure is HOLD, not RED. GREEN still gated on observed RED.
