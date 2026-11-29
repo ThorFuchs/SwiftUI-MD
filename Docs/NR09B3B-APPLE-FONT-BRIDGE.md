@@ -60,3 +60,29 @@ Hosted Apple currently cannot compile. GREEN must implement and run
 both portable and Apple witnesses; actual layout PNGs and receipts
 are required before native acceptance. NR09B-C01 remains open;
 no merge, release, donor change, pins change or app integration.
+
+
+## RED1 return review / RED2 compile repair
+
+Exact RED1 992ea0d840703f93d3196d8861e810eee55ebac8,
+tree 445137172a7978e66b9eb755ef3db16b8b269910.
+Independent outer archive SHA-256:
+984d4ce06a93eab258c980726beb0d90368d4ef6fa3d872569c64969127f8f11.
+All 19 manifest payloads match, no unlisted files. MacBook arm64,
+macOS 27.3, Xcode 27.2 build 27B48, Swift 6.4.2. Exact source,
+donor identity and pre/post pins PASS, 8 donor methods started and
+passed. Root test build failed before any test ran: four throwing
+prepare calls inside require macro expansion and one recursive nested
+require in the new native test file. Root disposition HOLD, correctly
+rejected by inventory checker. No native regression or native RED
+acceptance inferred. Two untracked generated Package.resolved files only.
+
+Linux RED1 job 141375945859 (Swift 6.4.3) compiled and ran 67 methods:
+64 preceding passes and precisely three expected new font-plan failures.
+Portable RED accepted; no additional tests inferred from skipped steps.
+
+RED2 separates throwing calls from optional assertions and extracts
+the nested metrics requirement. No assertion, fixture, method identity,
+production scaffold, dependency, donor, checker or qualification
+script behavior changed. Rerun exact-source qualification on Apple;
+do not advance to GREEN until expected compiled native RED is observed.

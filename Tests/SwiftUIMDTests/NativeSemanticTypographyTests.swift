@@ -125,8 +125,9 @@ private enum NativeTypographyFixtureError: Error { case missingParagraph }
     let source = "**outer *first* end** and *outer **second** end* [read](/manual) \u{60}code\u{60}"
     let (doc, projection, context) = try nativeTypographyInput(source)
     let selection = try nativeTypographySelection(percent: 125)
-    let rendered = try #require(NativeSemanticTypographyRenderer.prepare(projection,
-        context: context, selection: selection))
+    let candidate = try NativeSemanticTypographyRenderer.prepare(projection,
+        context: context, selection: selection)
+    let rendered = try #require(candidate)
     #expect(rendered.selection == selection && rendered.revision == doc.revision)
     #expect(Set(rendered.fonts.keys) == Set(projection.runs.map(\.id)))
     #expect(Array(String(rendered.text.attributedString.characters).utf8) == Array(projection.plainText.utf8))
@@ -156,24 +157,28 @@ private enum NativeTypographyFixtureError: Error { case missingParagraph }
     let (_, projection, context) = try nativeTypographyInput(source)
     let (_, foreign, foreignContext) = try nativeTypographyInput(source)
     let selection = try nativeTypographySelection()
-    let first = try #require(NativeSemanticTypographyRenderer.prepare(projection,
-        context: context, selection: selection))
+    let candidate = try NativeSemanticTypographyRenderer.prepare(projection,
+        context: context, selection: selection)
+    let first = try #require(candidate)
+    let metrics = try #require(InlineAttachmentMetrics(width: 24, ascent: 16, descent: 4))
     let art = try #require(NativeInlineAttachment(
-        metrics: try #require(InlineAttachmentMetrics(width: 24, ascent: 16, descent: 4)),
+        metrics: metrics,
         artwork: Image(size: CGSize(width: 24, height: 20)) { context in
             context.fill(Path(CGRect(x: 0, y: 0, width: 24, height: 20)), with: .color(.red))
         }, accessibilityLabel: "art"))
     let rich = projection.runs.filter { $0.role == .mathInline || $0.role == .imageFallback }
     #expect(rich.count == 2)
     let bindings = Dictionary(uniqueKeysWithValues: rich.map { ($0.id, art) })
-    let bound = try #require(NativeSemanticTypographyRenderer.prepare(projection,
-        context: context, selection: selection, attachments: bindings))
+    let boundCandidate = try NativeSemanticTypographyRenderer.prepare(projection,
+        context: context, selection: selection, attachments: bindings)
+    let bound = try #require(boundCandidate)
     #expect(bound.text.attachmentCount == 2)
     #expect(bound.text.accessibleText == "A bold art B art C")
     #expect(first.text.attributedString == bound.text.attributedString)
     #expect(Set(first.fonts.keys) == Set(bound.fonts.keys))
-    #expect(try NativeSemanticTypographyRenderer.prepare(projection,
-        context: foreignContext, selection: selection) == nil)
+    let foreignCandidate = try NativeSemanticTypographyRenderer.prepare(projection,
+        context: foreignContext, selection: selection)
+    #expect(foreignCandidate == nil)
     let old = try #require(foreign.runs.first { $0.role == .imageFallback })
     #expect(throws: InlineAttachmentBindingError.unknownOccurrence(old.id)) {
         try NativeSemanticTypographyRenderer.prepare(projection, context: context,
@@ -188,9 +193,10 @@ private enum NativeTypographyFixtureError: Error { case missingParagraph }
     let (_, projection, context) = try nativeTypographyInput(
         "Native typography **has weight** and *has emphasis*. The same document wraps naturally at two widths.")
     let selection = try nativeTypographySelection(percent: 125)
-    let prepared = try #require(NativeSemanticTypographyRenderer.prepare(projection,
+    let candidate = try NativeSemanticTypographyRenderer.prepare(projection,
         context: context, selection: selection,
-        style: .init(foreground: .black, codeForeground: .black)))
+        style: .init(foreground: .black, codeForeground: .black))
+    let prepared = try #require(candidate)
     func render(_ width: CGFloat) throws -> CGImage {
         let renderer = ImageRenderer(content: MarkdownInlineView(content: prepared.text)
             .fixedSize(horizontal: false, vertical: true)
