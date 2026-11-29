@@ -1,0 +1,62 @@
+# NR09B.3b — native font bridge (RED)
+
+Exact portable-accepted B.3a basis 23cf821f11322f0242158d8e2e1ce678a26803d2,
+tree 80c93d68e37d9e34f38abd7cad08c668dcb8bdc8. Linux job 141372907527
+passed 64 root + 4 highlight + 8 actual donor methods. Hosted Apple
+preflight HOLD, no B.1–B.3a Apple regression inferred.
+
+## Proposed point/roster policy
+
+Use one native logical point per already-scaled logical CSS pixel for
+this reading UI. This is an explicit native mapping, not 96dpi/72pt
+physical equivalence, CSS computed parity, backing scale or Dynamic Type.
+No further textPercent or per-ancestor scaling. Retain requested
+absolute 400/500/600/700/900 and slant independently of actual face.
+
+Use the six named canonical families (Georgia, Helvetica Neue, Menlo,
+Avenir Next, Times New Roman, Arial) and the closed generic designs:
+systemSans/sansSerif -> system sans, serif -> system serif,
+monospace -> system monospaced. Named fallback respectively follows
+the exact donor CSS serif/sans-serif/monospace family sequence. Generic
+designs are Apple approximations, not identical cross-renderer faces.
+Portable plan consumes explicit installed family inventory, no I/O.
+Native resolver verifies actual installed named face family independently
+before handing it to SwiftUI, retains actual PostScript name when
+verified, otherwise falls back with an explicit diagnostic. Do not
+claim exact physical weight/slant merely from a requested trait.
+
+## First opt-in native boundary
+
+Resolve each displayed occurrence from its revision-scoped ordered
+context and full admitted selection outside view body. Apply the font
+to native attributed segments without reapplying InlineTraits bold or
+italic. Preserve legacy color/decoration policy until B.4. Reserved
+or outside-profile semantic roles do not acquire editable typography;
+legacy fallback appearances for rich/opaque placeholders remain
+explicit. Rich attachments use existing occurrence admission and
+shared native contiguous text assembly, never an alternate parser.
+No implicit font download, font file access, URL activation or resource
+grant. Expose per-occurrence font resolution receipts; retain complete
+selection and revision. Refuse foreign context and existing invalid
+attachment binding. B.6/B.7 must integrate into full prepared-document
+lifecycle (including automatic math/image rebinding), not just standalone
+inline preparation.
+
+## RED
+
+Three new portable font-plan methods and five macOS-native methods:
+closed roster/fallback, generic design, size/weight/slant; actual
+generic and named-family bridge, ordered attributed fonts, explicit
+attachment rebinding and real ImageRenderer width/ink. All new APIs
+are deliberate nil-returning scaffolds, no native renderer changes.
+Existing 64 portable, 45 native, 8 donor and all adapter methods
+unchanged. Expect 64 prior portable passes + 3 new failures; on supported
+Apple host additionally 45 prior native passes + 5 new failures.
+A compiler/toolchain error is HOLD, not RED. Do not count a stubbed
+portable prerequisite as proof of physical font behavior.
+Use Scripts/qualify-nr09b3b-red.sh EXPECTED_SHA on macOS for a
+checksummed exact-source RED return with named method reconciliation.
+Hosted Apple currently cannot compile. GREEN must implement and run
+both portable and Apple witnesses; actual layout PNGs and receipts
+are required before native acceptance. NR09B-C01 remains open;
+no merge, release, donor change, pins change or app integration.
