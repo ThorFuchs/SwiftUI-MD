@@ -155,3 +155,34 @@ three new failures. Current historical GREEN inventory checker remains
 inventory and require nine new PNGs plus measured receipts; inspect
 real images independently. No merge, release, donor change, repin or
 ViewMarkdown integration; NR09B-C01 remains open.
+
+
+## B.4b RED1 review / RED2 compiler-budget repair
+
+Owner RED1 archive SHA-256
+9a5d983f209d8ddfd708804625a60ce7a54361d08625264b58155b403ec81460.
+Independent receipt and all 22 internal manifest payload hashes match;
+no duplicate, unlisted or nonregular payloads. Exact
+5a55e022384b2cdc6f51fec7f7d43dd12a8d6925, tree
+54773f6db4a8085c8badb17e804e5ac470eb4355, direct B.4a GREEN parent.
+MacBook arm64, macOS 27.3 (26C5035r), Swift 6.4.2, Xcode 27.2
+(27B48). Helper paths, toolchain, donor generator, checker self-test,
+root/witness resolve and pre/post pins, tracked-source check all PASS.
+10 exact donor methods PASS. Root compiler error at
+NativeSemanticPaintTests.swift:223:16: expression type-check budget.
+Zero root test starts. Root exit 1, RED inventory exit 1 (missing
+test process), previous native witness exit 1 (missing family receipt),
+overall qualification exit 1 / NR09B4B_HOLD. No Apple RED inferred.
+Only two generated untracked Package.resolved files.
+
+Linux RED1 job 141458905288 independently observed 75 starts,
+72 prior passes, exactly three new scaffold assertion failures,
+Swift 6.4.3, build 25.49s, test 0.499s. Portable RED accepted.
+
+RED2 replaces the single compiler-heavy pixel filter with explicitly
+typed channel differences, alpha and an integer count in a loop.
+For every pixel this preserves exactly the same three inclusive RGB
+tolerance comparisons and alpha >= 250 condition; no test assertion,
+fixture, threshold, method identity, production scaffold, dependency,
+donor or qualification script changes. Actual Apple compile and named
+RED reconciliation required before GREEN implementation.

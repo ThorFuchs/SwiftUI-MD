@@ -220,10 +220,19 @@ private struct PaintPixels {
     }
     func countNear(_ rgb: UInt32, tolerance: Int = 8) -> Int {
         let r = Int((rgb >> 16) & 255), g = Int((rgb >> 8) & 255), b = Int(rgb & 255)
-        return stride(from: 0, to: data.count, by: 4).filter {
-            abs(Int(data[$0]) - r) <= tolerance && abs(Int(data[$0+1]) - g) <= tolerance &&
-                abs(Int(data[$0+2]) - b) <= tolerance && data[$0+3] >= 250
-        }.count
+        var count = 0
+        for i in stride(from: 0, to: data.count, by: 4) {
+            let redDifference: Int = abs(Int(data[i]) - r)
+            let greenDifference: Int = abs(Int(data[i + 1]) - g)
+            let blueDifference: Int = abs(Int(data[i + 2]) - b)
+            let alpha: UInt8 = data[i + 3]
+            if redDifference > tolerance { continue }
+            if greenDifference > tolerance { continue }
+            if blueDifference > tolerance { continue }
+            if alpha < 250 { continue }
+            count += 1
+        }
+        return count
     }
 }
 
