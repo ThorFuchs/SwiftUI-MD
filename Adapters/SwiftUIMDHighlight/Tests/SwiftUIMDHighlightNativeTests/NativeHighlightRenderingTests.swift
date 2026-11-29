@@ -22,7 +22,16 @@ private func capture<V: View>(_ view: V, width: CGFloat, dark: Bool) throws -> C
     return try #require(renderer.cgImage)
 }
 
-private func keywordInk(_ image: CGImage) throws -> Int {
+// A broad red-dominance test also counts the yellow/orange pixels of
+// color emoji in otherwise unstyled native Text. Match the actual
+// light (magenta-red) and dark (coral-red) keyword palette hues instead.
+// The old witness remains in the fixture, including its exact Unicode.
+private func matchesKeywordPalette(_ r: Int, _ g: Int, _ b: Int, dark: Bool) -> Bool {
+    guard r > 90, r > g + 30, r > b + 20 else { return false }
+    return dark ? abs(g - b) <= 25 : b > g + 12
+}
+
+private func keywordInk(_ image: CGImage, dark: Bool = false) throws -> Int {
     let w = image.width, h = image.height
     guard w > 0, h > 0, w <= 4096, h <= 4096 else { return 0 }
     var bytes = [UInt8](repeating: 0, count: w * h * 4)
@@ -34,7 +43,7 @@ private func keywordInk(_ image: CGImage) throws -> Int {
         let pixels = buffer.bindMemory(to: UInt8.self)
         return stride(from: 0, to: pixels.count, by: 4).reduce(into: 0) { count, i in
             let r = Int(pixels[i]), g = Int(pixels[i + 1]), b = Int(pixels[i + 2])
-            if r > 90 && r > g + 30 && r > b + 20 { count += 1 }
+            if matchesKeywordPalette(r, g, b, dark: dark) { count += 1 }
         }
     }
 }
@@ -91,10 +100,30 @@ private func keywordInk(_ image: CGImage) throws -> Int {
     let narrow = try capture(MarkdownBlockView(block: first).nativeCodeHighlights(light),
                              width: 190, dark: false)
     let lightInk = try keywordInk(lightBlock)
-    let darkInk = try keywordInk(darkBlock)
+    let darkInk = try keywordInk(darkBlock, dark: true)
+    let plainInk = try keywordInk(plain)
+    // Exact palette anchors and actual warm-color samples from the previous
+    // plain-text emoji regression are positive/negative classifier controls.
+    #expect(matchesKeywordPalette(164, 14, 52, dark: false))
+    #expect(matchesKeywordPalette(255, 123, 114, dark: true))
+    for (r, g, b) in [(228, 194, 121), (187, 130, 30), (250, 215, 120), (128, 128, 128)] {
+        #expect(!matchesKeywordPalette(r, g, b, dark: false))
+        #expect(!matchesKeywordPalette(r, g, b, dark: true))
+    }
     #expect(lightInk > 5)
     #expect(darkInk > 5)
-    #expect(try keywordInk(plain) == 0)
+    #expect(plainInk == 0)
+    #expect(try keywordInk(narrow) > 5)
+    // Independently require actual keyword-colored text runs, not just
+    // a colored pixel somewhere in the Unicode-containing screenshot.
+    #expect(lightCode.attributedString.runs.contains { run in
+        run.swiftUI.foregroundColor == NativeCodeTheme.light.scopes["keyword"]?.color &&
+        String(lightCode.attributedString[run.range].characters).contains("let")
+    })
+    #expect(darkCode.attributedString.runs.contains { run in
+        run.swiftUI.foregroundColor == NativeCodeTheme.dark.scopes["keyword"]?.color &&
+        String(darkCode.attributedString[run.range].characters).contains("let")
+    })
     #expect(narrow.height > lightBlock.height)
     let mixed = try capture(MarkdownView(document: doc).nativeCodeHighlights(light), width: 520, dark: false)
     #expect(try keywordInk(mixed) > lightInk)
@@ -111,6 +140,7 @@ private func keywordInk(_ image: CGImage) throws -> Int {
             try png.write(to: dir.appendingPathComponent(name + ".png"))
         }
         let receipt = "attempts=\(analysis.attempts)\npreparedBlocks=\(light.count)\nparses=\(stats.parseAttempts)\n" +
+            "keywordClassifier=palette-hue-v2\nplainKeywordPixels=\(plainInk)\n" +
             "lightKeywordPixels=\(lightInk)\ndarkKeywordPixels=\(darkInk)\n" +
             "wide=\(lightBlock.width)x\(lightBlock.height)\nnarrow=\(narrow.width)x\(narrow.height)\n"
         try Data(receipt.utf8).write(to: dir.appendingPathComponent("nr08b-highlight-receipt.txt"))
