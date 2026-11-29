@@ -55,6 +55,17 @@ jobs:
         env:
           SWIFTUIMD_HIGHLIGHT_EVIDENCE_DIR: ${{ runner.temp }}/swiftuimd-evidence/highlight
         run: swift test --package-path Adapters/SwiftUIMDHighlight
+      - name: Verify canonical semantic style transfer
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -o pipefail
+          python3 Scripts/generate-nr09a-style-contract.py --check
+          swift package --package-path Qualification/NR09A resolve
+          python3 Scripts/verify-nr09a-evidence.py pins witness
+          swift test --package-path Qualification/NR09A 2>&1 | tee "$RUNNER_TEMP/nr09a-witness-tests.log"
+          python3 Scripts/verify-nr09a-evidence.py tests witness "$RUNNER_TEMP/nr09a-witness-tests.log"
+          python3 Scripts/verify-nr09a-evidence.py pins witness
       - name: Build highlight specimen
         if: runner.os == 'macOS'
         run: swift build --package-path Adapters/SwiftUIMDHighlight --product SwiftUIMDHighlightSpecimen

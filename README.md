@@ -2,7 +2,7 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status:** NR07 transitional functional gate independently accepted on macOS and iOS Simulator SDK; NR07C deferred. NR08D integrated rich-document qualification candidate, stacked on NR08C and NR08A/B; combined qualification pending. Not a release; temporary exact-revision SwiftGFM dependency.
+**Status:** NR08 functional gate independently accepted on macOS, iOS Simulator SDK and portable Linux x86_64; NR07C deferred. NR09A canonical resolved semantic style transfer candidate. Not a release; temporary exact-revision SwiftGFM dependency.
 
 ## Portable preparation
 
@@ -137,3 +137,7 @@ The qualification-only local package at `Qualification/NR08D` consumes both exis
 swift run --package-path Qualification/NR08D SwiftUIMDIntegratedSpecimen
 swift test --package-path Qualification/NR08D
 ```
+
+## Canonical semantic style intake (NR09A)
+
+View Markdown remains the owner of `ResolvedDocumentTheme` and resource resolution. `SemanticStyleSnapshot(encodedTheme:)` admits its versioned resolved JSON values, without app dependencies, CSS, arbitrary fonts or a second theme resolver. `SemanticStyleSelection` keeps window-local mode and reading adjustments separate. Native projection is NR09B, not yet claimed. See [NR09A contract](Docs/NR09A-SEMANTIC-STYLE-CONTRACT.md).
