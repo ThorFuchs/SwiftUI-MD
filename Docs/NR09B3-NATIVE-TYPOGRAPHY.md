@@ -62,3 +62,30 @@ the opt-in path is qualified. Actual Apple SwiftUI attributed runs,
 native ink/wrap measurements and unchanged prior regression required.
 Do not conflate requested weight with available physical font face.
 NR09B-C01 remains open; NR09C/D and release are separate.
+
+
+## B.3a GREEN candidate (portable only)
+
+Observed RED at c2dbcdcb664963704951d65738d7826d058905d5, tree
+46e8ccd6cbc88a77b973d132600ecac2665d810b, Linux job 141370740358:
+64 starts, 58 preceding passes, 6 new expected assertion failures;
+34.33s compile and 1.521s test process. Hosted macOS preflight HOLD.
+
+Use a shared SemanticTextContextCascade for explicit owners and computed
+typography: each step records local declaration provenance and direct
+parent inheritance separately. Inherited computed weight is carried,
+not recomputed. Task overlay chooses the declaration before computing
+relative weight; no synthetic nested list item. Body baseline normal
+and header-cell nil default bold are explicit donor-derived policies.
+No legacy rendering code, dependency or admitted wire changes.
+Point conversion remains B.3b.
+
+All six RED methods and 58 preceding root methods remain unchanged.
+One new independent actual-donor method verifies emitted baseline,
+scale and relative weight declarations in both profiles/modes, plus a
+same-element double-bolder task control (a naive nested application
+would produce 900 instead of 700). It does not measure WebKit.
+Exact inventories now 64 portable / 45 existing Apple root / 8 donor.
+Actual results pending; no GREEN acceptance until execution.
+NR09B-C01 remains open. Native availability, fallback, point policy,
+rich rebinding and real attributed text are subsequent B.3b gates.

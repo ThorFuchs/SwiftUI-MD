@@ -13,12 +13,67 @@ public struct SemanticTypographyValue: Equatable, Sendable {
     public let slant: SemanticStyleContract.StyleFontSlant
 }
 
-/// NR09B.3a RED boundary. Deliberately does not produce a value yet.
-/// Subsequent GREEN must resolve the actual admitted context, not add
-/// native theme defaults or use the legacy InlineTraits as a cascade.
+/// Computed logical typography for one ordered semantic context. The
+/// canonical snapshot has already admitted both modes and required body
+/// values. This projection does not install fonts or build native views.
+/// Only the body-root/paper path boundary is validated here; callers use
+/// actual paths from SemanticRoleContextIndex for document occurrences.
 public enum SemanticTypographyProjection {
+    private typealias Contract = SemanticStyleContract
+
     public static func resolve(selection: SemanticStyleSelection,
         rolePath: [SemanticStyleContract.DocumentStyleRole]) -> SemanticTypographyValue? {
-        nil
+        guard rolePath.first == .body,
+              !rolePath.dropFirst().contains(.body),
+              !rolePath.contains(.paper) else { return nil }
+
+        let cascade = SemanticTextContextCascade(selection: selection)
+        guard let body = cascade.styles[.body],
+              var font = body.font, var size = body.size else { return nil }
+
+        // Canonical MarkdownStyleBaseline baseWeight/baseSlant from the
+        // pinned donor; :root is normal before applying the body style.
+        var weight = 400
+        var slant: Contract.StyleFontSlant = .normal
+        cascade.forEachStep(in: rolePath) { step in
+            func localStyle(_ property: Contract.DocumentStyleProperty)
+                -> Contract.ResolvedSemanticStyle? {
+                // The effective value is already computed on the parent.
+                // Never apply an inherited relative weight a second time.
+                guard !step.inheritedFromParent.contains(property),
+                      let role = step.owners[property] else { return nil }
+                return cascade.styles[role]
+            }
+
+            if let value = localStyle(.font)?.font { font = value }
+            if let value = localStyle(.size)?.size { size = value }
+            if let value = localStyle(.slant)?.text.slant { slant = value }
+            if let value = localStyle(.weight)?.text.weight {
+                weight = absoluteWeight(value, inherited: weight)
+            } else if step.role == .tableHeader,
+                      cascade.styles[.tableHeader] != nil {
+                // The donor emits 700 for an admitted header cell with
+                // nil weight. This is a baseline, not explicit provenance.
+                weight = 700
+            }
+        }
+
+        let logicalPixels = size.value * (size.unit == .rem ? Contract.rootFontPixels : 1)
+        let scale = Double(selection.adjustments.textPercent) / 100
+        return .init(font: font, logicalFontPixels: logicalPixels * scale,
+                     weight: weight, slant: slant)
+    }
+
+    private static func absoluteWeight(_ value: Contract.StyleFontWeight, inherited: Int) -> Int {
+        switch value {
+        case .normal: 400
+        case .medium: 500
+        case .semibold: 600
+        case .bold: 700
+        case .bolder:
+            if inherited < 350 { 400 }
+            else if inherited < 550 { 700 }
+            else { 900 }
+        }
     }
 }

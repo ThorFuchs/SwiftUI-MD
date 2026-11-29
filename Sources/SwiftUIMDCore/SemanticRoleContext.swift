@@ -108,6 +108,62 @@ public struct SemanticRoleContextIndex: Sendable {
     }
 }
 
+/// A shared property-level cascade step. Local declarations belong to
+/// this element; direct paragraph overrides inherit the parent's already
+/// computed value. Keeping those categories separate is essential for
+/// relative font weight, where reapplying a parent declaration is wrong.
+struct SemanticTextContextCascade {
+    typealias Role = SemanticStyleContract.DocumentStyleRole
+    typealias Property = SemanticStyleContract.DocumentStyleProperty
+    typealias Style = SemanticStyleContract.ResolvedSemanticStyle
+
+    struct Step {
+        let role: Role
+        let owners: [Property: Role]
+        let inheritedFromParent: Set<Property>
+    }
+
+    let styles: [Role: Style]
+
+    init(selection: SemanticStyleSelection) {
+        styles = Dictionary(uniqueKeysWithValues: selection.resolvedMode.styles
+            .filter { $0.role.isEditableInCurrentProfile }
+            .map { ($0.role, $0) })
+    }
+
+    private func local(_ role: Role) -> [Property: Role] {
+        guard let style = styles[role] else { return [:] }
+        let specified = style.specifiedProperties
+        let properties: [Property] = [.font, .foreground, .size, .weight, .slant]
+        return Dictionary(uniqueKeysWithValues: properties.compactMap { property in
+            specified.contains(property) ? (property, role) : nil
+        })
+    }
+
+    func forEachStep(in rolePath: [Role], _ visit: (Step) -> Void) {
+        var immediate: [Property: Role] = [:]
+        var previous: Role?
+        for role in rolePath {
+            var declarations = local(role)
+            if role == .taskListItem {
+                // Same-element overlay, not another nesting level.
+                // Structural task role exists even in v1.
+                declarations = local(.listItem).merging(declarations) { _, task in task }
+            }
+            var inherited: Set<Property> = []
+            if role == .paragraph,
+               previous == .quote || previous == .listItem || previous == .taskListItem {
+                // Direct parent overrides only its own explicit properties.
+                inherited = Set(immediate.keys)
+                declarations.merge(immediate) { _, parent in parent }
+            }
+            visit(.init(role: role, owners: declarations, inheritedFromParent: inherited))
+            immediate = declarations
+            previous = role
+        }
+    }
+}
+
 /// Provenance of explicit inheritable text declarations, not computed
 /// native typography. Nil means no explicit owner in the admitted context.
 /// Relative weights, decoration painting, defaults and geometry are separate.
@@ -121,39 +177,10 @@ public struct SemanticTextContextDeclarations: Sendable {
 
     public init(selection: SemanticStyleSelection,
                 rolePath: [SemanticStyleContract.DocumentStyleRole]) {
-        let styles = Dictionary(uniqueKeysWithValues:
-            selection.resolvedMode.styles.filter { $0.role.isEditableInCurrentProfile }
-                .map { ($0.role, $0) })
-        let properties: [Property] = [.font, .foreground, .size, .weight, .slant]
-
-        func local(_ role: Role) -> [Property: Role] {
-            guard let style = styles[role] else { return [:] }
-            let specified = style.specifiedProperties
-            return Dictionary(uniqueKeysWithValues: properties.compactMap { property in
-                specified.contains(property) ? (property, role) : nil
-            })
-        }
-
+        let cascade = SemanticTextContextCascade(selection: selection)
         var effective: [Property: Role] = [:]
-        var immediate: [Property: Role] = [:]
-        var previous: Role?
-        for role in rolePath {
-            var declarations = local(role)
-            if role == .taskListItem {
-                // Structural task role exists even in v1. Overlay its
-                // admitted explicit values on the ordinary list-item base.
-                declarations = local(.listItem).merging(declarations) { _, task in task }
-            }
-            if role == .paragraph,
-               previous == .quote || previous == .listItem || previous == .taskListItem {
-                // Direct quote/list/task parent takes precedence only for
-                // its own explicit declarations. A grandparent is not a
-                // direct override. Inline descendants can override again.
-                declarations.merge(immediate) { _, parent in parent }
-            }
-            effective.merge(declarations) { _, closer in closer }
-            immediate = declarations
-            previous = role
+        cascade.forEachStep(in: rolePath) { step in
+            effective.merge(step.owners) { _, closer in closer }
         }
         owners = effective
     }
