@@ -150,3 +150,40 @@ New early helper-path validation checks all literal script references
 and the existing checker self-test is a gate before dependency
 resolution. No production source, test, pin or donor changes.
 Rerun exact GREEN2 qualification on supported Apple toolchain.
+
+
+## GREEN2 Apple return / GREEN3 narrow font-request repair
+
+Owner GREEN2 archive SHA-256
+b8b0928275c11b5fbafde5affdc0a5fc3b32d3dd8d7255a9b1432f313cd19fff;
+independently recomputed, matches supplied sidecar. 55/55 manifest
+payloads match, no unlisted payloads. Exact
+f27c2ba1eb4063debc92b094d0429ca40fd60ddb, tree
+702f72e5ca17ddae9a9e220e26a2512e87ce2a3f, parent GREEN1.
+MacBook arm64 macOS 27.3 (26C5035r), Xcode 27.2 (27B48),
+Swift 6.4.2. Build complete 21.30s. 67 portable passes; 52 native
+starts / 51 passes / one failure; 8 donor passes. All 127 method
+identities accounted for, 126 passes. Root test and root inventory
+exit 1; overall qualification exit 1. All other recorded steps
+exit 0, including named-family and layout evidence; two generated
+untracked lockfiles only. All 21 PNGs decoded. Named Core Text
+family receipt 6/6; wide 664x83, narrow 214x229; independent image
+inspection confirms visible glyphs and wrapping (7044/7099 pixels
+below 160 in all RGB channels, alpha above 200). No glyph-face,
+physical font-weight or cross-renderer parity claim.
+
+Only failing assertion:
+nr09bNativeFontResolutionUsesGenericDesignAndReportsFallback,
+NativeSemanticTypographyTests.swift:31,
+resolved.font == Font.system(size: 25, weight: .bold).italic().
+The implementation explicitly passed design: .default instead of
+omitting the design argument. The observed inequality establishes
+a SwiftUI Font value mismatch, not a measured glyph difference.
+GREEN3 uses the exact ordinary system-font request already required
+by the existing witness for systemSans (including sans fallback),
+and retains explicit serif and monospaced designs, weight/slant,
+all diagnostics, named-family resolution and assembly. This is a
+narrow production correction, not a weakened test. Actual Apple
+confirmation still required; no inferred GREEN. All test methods,
+dependencies, donor, qualification scripts and prior scope unchanged.
+NR09B.4 remains gated on successful Apple return; NR09B-C01 remains open.

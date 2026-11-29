@@ -62,13 +62,6 @@ public enum NativeSemanticFontResolver {
             }
             diagnostics.append(.namedFamilySubstituted)
         }
-        let design: Font.Design
-        switch plan.fallbackFamily {
-        case .systemSans: design = .default
-        case .systemSerif: design = .serif
-        case .systemMonospaced: design = .monospaced
-        case .named: return nil
-        }
         let weight: Font.Weight
         switch plan.requested.weight {
         case 400: weight = .regular
@@ -78,7 +71,17 @@ public enum NativeSemanticFontResolver {
         case 900: weight = .black
         default: return nil
         }
-        var font = Font.system(size: CGFloat(plan.pointSize), weight: weight, design: design)
+        // Use SwiftUI's ordinary system-font request for sans, rather
+        // than explicitly supplying .default as a design override.
+        // Preserve the explicit serif and monospaced designs.
+        let size = CGFloat(plan.pointSize)
+        var font: Font
+        switch plan.fallbackFamily {
+        case .systemSans: font = .system(size: size, weight: weight)
+        case .systemSerif: font = .system(size: size, weight: weight, design: .serif)
+        case .systemMonospaced: font = .system(size: size, weight: weight, design: .monospaced)
+        case .named: return nil
+        }
         if plan.requested.slant == .italic { font = font.italic() }
         return .init(plan: plan, font: font, actualFamily: nil, actualPostScriptName: nil, diagnostics: diagnostics)
     }
