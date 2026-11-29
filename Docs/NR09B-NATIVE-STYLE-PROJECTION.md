@@ -69,3 +69,37 @@ logs. Actual results pending. No native projection, merge or release.
 No app dependency, token/default resolver duplication, implicit font or
 resource authority, CSS/Typst execution in native rendering, donor
 mutation, merge, publication or ViewMarkdown integration. NR07C parked.
+
+
+## Context GREEN candidate
+
+Implement only the first context/provenance slice. The ordered path is
+stored once during typed AST traversal and copied into each display run;
+the existing OptionSet/link/source/rich fields stay intact. The display
+index does not fabricate marker IDs or index non-displayed alt/opaque
+descendants. Explicit rich fences use the existing RichArtifactSource
+admission and retain their code fallback role. Both the context index
+and the declaration projection are opt-in, outside the parser and view
+body. No geometry or appearance projection yet.
+
+Portable RED was observed on Linux Swift 6.4.3, job 141361481912,
+58 starts, 51 prior passes, 7 new failures / 47 expected assertions.
+Mac hosted preflight remained HOLD. Do not claim GREEN until current
+candidate runs and native regression independently qualify.
+
+Known donor discrepancy (NR09B-C01): the accepted native context contract
+uses the ordinary list-item declaration as a base for task items, with
+explicit task values overriding it. The pinned donor CSS emits
+font-family/font-size/font-weight/color/font-style: inherit for absent
+task declarations on the same element (higher-specificity task selector).
+That can reset the list-item declaration rather than inherit its base.
+This slice preserves the accepted native contract and adds an actual
+donor CSS emission witness that makes this discrepancy observable.
+Do not silently modify the canonical donor, pretend nil task CSS
+emission matches the native overlay, or claim computed WebKit parity.
+Reconcile as a product/contract decision before NR09D parity acceptance.
+
+The NR09A five donor methods remain unchanged; add two separate
+actual-donor methods in the same isolated qualification graph.
+Use verify-nr09b-context.py for the updated inventories; the historical
+NR09A checker remains exact for its historical candidate.

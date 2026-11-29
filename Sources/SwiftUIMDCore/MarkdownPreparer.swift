@@ -81,6 +81,7 @@ public struct MarkdownPreparer: Sendable {
 
 private struct InlineContext {
     var traits: InlineTraits = []
+    var roles: [SemanticStyleContract.DocumentStyleRole] = []
     var link: LinkReference?
 }
 
@@ -108,7 +109,19 @@ private struct Projection {
             .block(.init(id: id, sourceRange: range, content: content))
         }
         func inline(_ content: PreparedInline.Content) -> ProjectedNode {
-            .inline([.init(id: id, sourceRange: range, traits: context.traits, link: context.link, content: content)])
+            let leaf: SemanticStyleContract.DocumentStyleRole?
+            switch content {
+            case .text, .softBreak, .hardBreak: leaf = nil
+            case .code: leaf = .inlineCode
+            case .mathInline: leaf = .inlineMath
+            case .image: leaf = .image
+            case .opaque: leaf = .unsupportedContent
+            case .footnoteReference: leaf = .footnoteReference
+            }
+            var roles = context.roles
+            if let leaf { roles.append(leaf) }
+            return .inline([.init(id: id, sourceRange: range, traits: context.traits,
+                                  semanticRolePath: roles, link: context.link, content: content)])
         }
         // The typed producer view is the authority; never interpret a custom
         // node's enter text, HTML marker, source range or dollar substring.
@@ -174,15 +187,22 @@ private struct Projection {
         case .emphasis, .strong, .strikethrough:
             var nested = context
             switch node.kind {
-            case .emphasis: nested.traits.insert(.emphasis)
-            case .strong: nested.traits.insert(.strong)
-            case .strikethrough: nested.traits.insert(.strikethrough)
+            case .emphasis:
+                nested.traits.insert(.emphasis)
+                nested.roles.append(.emphasis)
+            case .strong:
+                nested.traits.insert(.strong)
+                nested.roles.append(.strong)
+            case .strikethrough:
+                nested.traits.insert(.strikethrough)
+                nested.roles.append(.strikethrough)
             default: throw invalid(path, "inline trait")
             }
             return .inline(try inlines(node, path: path, context: nested))
         case .link(let destination, let title):
             var nested = context
             nested.link = .init(destination: destination, title: title)
+            nested.roles.append(.link)
             return .inline(try inlines(node, path: path, context: nested))
         case .image(let destination, let title):
             let alt = try inlines(node, path: path, context: .init())

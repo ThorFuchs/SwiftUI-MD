@@ -46,7 +46,10 @@ jobs:
       - name: Portable and platform-native tests
         env:
           SWIFTUIMD_NATIVE_EVIDENCE_DIR: ${{ runner.temp }}/swiftuimd-evidence
-        run: swift test
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee "$RUNNER_TEMP/nr09b-root-tests.log"
+          PYTHONDONTWRITEBYTECODE=1 python3 Scripts/verify-nr09b-context.py root "$RUNNER_TEMP/nr09b-root-tests.log"
       - name: Resolve optional highlight adapter
         run: |
           swift package --package-path Adapters/SwiftUIMDHighlight resolve
@@ -64,7 +67,7 @@ jobs:
           swift package --package-path Qualification/NR09A resolve
           python3 Scripts/verify-nr09a-evidence.py pins witness
           swift test --package-path Qualification/NR09A 2>&1 | tee "$RUNNER_TEMP/nr09a-witness-tests.log"
-          python3 Scripts/verify-nr09a-evidence.py tests witness "$RUNNER_TEMP/nr09a-witness-tests.log"
+          python3 Scripts/verify-nr09b-context.py witness "$RUNNER_TEMP/nr09a-witness-tests.log"
           python3 Scripts/verify-nr09a-evidence.py pins witness
       - name: Build highlight specimen
         if: runner.os == 'macOS'

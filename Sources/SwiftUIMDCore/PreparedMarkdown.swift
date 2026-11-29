@@ -151,6 +151,9 @@ public struct PreparedInline: Sendable, Identifiable {
     public let id: PreparedNodeID
     public let sourceRange: MarkdownSourceRange?
     public let traits: InlineTraits
+    /// Actual outer-to-inner typed inline ancestry, including a semantic
+    /// leaf role where applicable. Traits remain a compatibility summary.
+    public let semanticRolePath: [SemanticStyleContract.DocumentStyleRole]
     public let link: LinkReference?
     public let content: Content
 }

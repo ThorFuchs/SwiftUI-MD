@@ -15,6 +15,8 @@ public struct InlineDisplayRun: Sendable, Identifiable {
     public let text: String
     public let role: Role
     public let traits: InlineTraits
+    /// Exact semantic ancestry from the corresponding prepared leaf.
+    public let semanticRolePath: [SemanticStyleContract.DocumentStyleRole]
     public let link: LinkReference?
     public let formula: PreparedFormula?
     public let image: PreparedImageReference?
@@ -82,7 +84,8 @@ public struct InlineTextProjection: Sendable {
             }
             return InlineDisplayRun(
                 id: item.id, sourceRange: item.sourceRange, text: text,
-                role: role, traits: item.traits, link: item.link, formula: formula, image: imageReference
+                role: role, traits: item.traits, semanticRolePath: item.semanticRolePath,
+                link: item.link, formula: formula, image: imageReference
             )
         }
     }
