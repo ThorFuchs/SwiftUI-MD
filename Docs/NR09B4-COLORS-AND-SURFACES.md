@@ -186,3 +186,51 @@ tolerance comparisons and alpha >= 250 condition; no test assertion,
 fixture, threshold, method identity, production scaffold, dependency,
 donor or qualification script changes. Actual Apple compile and named
 RED reconciliation required before GREEN implementation.
+
+
+## B.4b RED2 portable observed / owner-reported Apple / GREEN candidate
+
+Exact RED2 d5383bda88f2db2a9089bca43614f2288761dd86, tree
+91bea791a11359889aec82db7a4649ea71de0bc4. Linux job 141467052213:
+Swift 6.4.3, compile 37.44s; 75 starts, 72 prior passes and all three
+expected scaffold failures, 0.631s, no unaccounted starts. Portable
+RED2 independently accepted. Hosted Apple preflight HOLD. Owner
+reported successful corrected Apple run and explicitly directed
+continuation. RED2 Apple archive/sidecar not yet provided; exact
+native method reconciliation and checksummed RED2 receipt remain
+unverified, not a formal independent native RED acceptance.
+Proceed with GREEN candidate under that owner authorization; record
+the qualification exception, do not infer native test counts.
+
+GREEN:
+- Implement portable angle axis, finite/positive geometry and canonical
+  angle guards. Use actual rectangular projection span; reject
+  nonrepresentable/degenerate results. Decoration accumulates admitted
+  underline source occurrences and structural strike, no second
+  color cascade and no implicit UA default.
+- Extract the already-qualified font resolution helper without changing
+  font requests, fallbacks or public typography path. Both explicit
+  renderers use shared contiguous-text/attachment assembly exactly once.
+  Paint applies the logical foreground with explicit native sRGB and
+  local run underline/strike, with flattening disclosed. Solid inline
+  code fill via attributed background; inline gradient retained as
+  unsupported with no replacement color. Preserve legacy rich/opaque
+  and v1 code behavior, including font and foreground. Never attach
+  a block/row/cell surface to ordinary inline text. No link activation.
+- Local surface view uses Color for solid/paper and Canvas gradient
+  shading with actual point coordinates, preserving stops and angle.
+  Transparent no-ink; inactive cases refuse. Direct standalone public
+  input rechecks RGB/angle domain. No row stripe placement, exact
+  cross-renderer interpolation/decoration or full document lifecycle
+  claim. Existing legacy APIs unchanged.
+- All 142 RED2 methods retained. One additional actual donor declaration
+  witness covers explicit none/underline, absent link decoration and
+  v2 structural strike across modes/profiles; does not claim computed
+  WebKit behavior. Exact inventories 75 portable, 57 native, 11 donor.
+- GREEN script based on the successful B.3b script, using current exact
+  inventories and prior typography receipts, plus nine required native
+  paint PNGs and text/surface execution receipts. Helper paths verified
+  against candidate tree. Actual compilation, execution, visual review,
+  and independent native acceptance still pending.
+No donor edits, repin, merge, release or app integration. NR09B-C01
+and all declared deferred paint/geometry/compound limitations remain.

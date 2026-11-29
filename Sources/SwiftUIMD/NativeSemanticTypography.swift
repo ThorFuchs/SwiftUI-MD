@@ -148,6 +148,21 @@ public enum NativeSemanticTypographyRenderer {
         style: NativeInlineStyle = .init(),
         attachments: [PreparedNodeID: NativeInlineAttachment] = [:]
     ) throws -> NativeSemanticTypographyPreparation? {
+        guard let fonts = try resolveFonts(projection, context: context, selection: selection,
+                                           style: style, attachments: attachments) else { return nil }
+        let text = try NativeInlineTextRenderer.assemble(projection, attachments: attachments) { run in
+            NativeInlineTextRenderer.styled(run, style: style, fontOverride: fonts[run.id]?.font)
+        }
+        return .init(text: text, fonts: fonts, selection: selection, revision: context.revision)
+    }
+
+    /// Shared exact B.3b font resolution, used by both opt-in paths.
+    /// Does not assemble text, activate links or load attachments.
+    static func resolveFonts(_ projection: InlineTextProjection,
+        context: SemanticRoleContextIndex, selection: SemanticStyleSelection,
+        style: NativeInlineStyle,
+        attachments: [PreparedNodeID: NativeInlineAttachment]
+    ) throws -> [PreparedNodeID: NativeSemanticFontResolution]? {
         guard attachments.count <= 128 else { throw InlineAttachmentBindingError.tooManyOccurrences }
         let installed = NativeSemanticFontResolver.installedFamilies()
         var typographyByPath: [[SemanticStyleContract.DocumentStyleRole]: SemanticTypographyValue] = [:]
@@ -184,9 +199,6 @@ public enum NativeSemanticTypographyRenderer {
                 fonts[run.id] = resolved
             }
         }
-        let text = try NativeInlineTextRenderer.assemble(projection, attachments: attachments) { run in
-            NativeInlineTextRenderer.styled(run, style: style, fontOverride: fonts[run.id]?.font)
-        }
-        return .init(text: text, fonts: fonts, selection: selection, revision: context.revision)
+        return fonts
     }
 }

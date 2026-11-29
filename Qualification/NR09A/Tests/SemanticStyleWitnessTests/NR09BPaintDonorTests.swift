@@ -150,3 +150,50 @@ private func paintCSSRule(_ css: String, _ selector: String) throws -> String {
         #expect(cellForeground.sourceRole == .tableBodyCell && cellForeground.color.hex == actual.ink.hex)
     }
 }
+
+
+@Test func nr09bActualDonorDecorationDeclarationsConserveExplicitNoneAndStructuralStrike() throws {
+    for profile in [ThemeRoleProfile.markdownV1, .markdownV2] {
+        let base = paintDonorTheme(profile)
+        func decorated(_ mode: ResolvedThemeMode) -> ResolvedThemeMode {
+            let styles = mode.styles.map { style -> ResolvedSemanticStyle in
+                var text = style.text
+                switch style.role {
+                case .strong: text.decoration = .some(.none)
+                case .emphasis: text.decoration = .underline
+                default: break
+                }
+                return .init(role: style.role, font: style.font, foreground: style.foreground,
+                    size: style.size, surface: style.surface, text: text, layout: style.layout, marker: style.marker)
+            }
+            return .init(mode: mode.mode, paper: mode.paper, ink: mode.ink, accent: mode.accent,
+                muted: mode.muted, rule: mode.rule, code: mode.code, layout: mode.layout, styles: styles)
+        }
+        let theme = ResolvedDocumentTheme(identity: base.identity, profile: profile,
+            light: decorated(base.light), dark: decorated(base.dark), diagnostics: base.diagnostics)
+        let snapshot = try SemanticStyleSnapshot(encodedTheme: JSONEncoder().encode(theme))
+        for mode in [ResolvedThemeColorMode.light, .dark] {
+            let css = try ReaderThemeCSSProjector.project(theme, mode: mode).stylesheet
+            let strong = try paintCSSRule(css, "main strong")
+            let emphasis = try paintCSSRule(css, "main em")
+            let link = try paintCSSRule(css, "main a")
+            #expect(strong.contains("text-decoration-line: none;"))
+            #expect(emphasis.contains("text-decoration-line: underline;"))
+            #expect(!link.contains("text-decoration-line:"))
+            if profile == .markdownV2 {
+                let strike = try paintCSSRule(css, "main :is(del, s)")
+                #expect(strike.contains("text-decoration-line: line-through;"))
+            }
+            let mappedMode = try #require(Paint.ResolvedThemeColorMode(rawValue: mode.rawValue))
+            let selection = try SemanticStyleSelection(snapshot: snapshot, mode: mappedMode)
+            let nested = try #require(SemanticDecorationProjection.resolve(selection: selection,
+                rolePath: [.body, .paragraph, .emphasis, .strong, .emphasis, .strikethrough]))
+            let bareLink = try #require(SemanticDecorationProjection.resolve(selection: selection,
+                rolePath: [.body, .paragraph, .link]))
+            #expect(nested.underlineSources == [.emphasis, .emphasis] && nested.strike)
+            #expect(bareLink.underlineSources.isEmpty && !bareLink.strike)
+            // CSS emission, not computed WebKit decoration propagation:
+            // nil link uses no implicit native UA or contrast preference.
+        }
+    }
+}
