@@ -142,3 +142,96 @@ private func foreground(_ selection: SemanticStyleSelection, _ path: [PaintRole]
     #expect(SemanticPaintProjection.foreground(selection: v2, rolePath: [.body, .paper]) == nil)
     #expect(SemanticPaintProjection.foreground(selection: v2, rolePath: [.body, .body]) == nil)
 }
+
+
+// B.4b independent decoration input from the already admitted fixture.
+// Re-encode a distinct resolved style value, not a mutation of the source.
+private func decorationSelection(profile: PaintContract.ThemeRoleProfile = .markdownV2,
+    linkUnderline: Bool = true) throws -> SemanticStyleSelection {
+    let source = try paintSelection(profile: profile).snapshot.theme
+    func decorated(_ mode: PaintContract.ResolvedThemeMode) -> PaintContract.ResolvedThemeMode {
+        let styles = mode.styles.map { style -> PaintContract.ResolvedSemanticStyle in
+            var text = style.text
+            switch style.role {
+            case .link: text.decoration = linkUnderline ? .underline : .some(.none)
+            case .strong: text.decoration = .some(.none)
+            case .emphasis: text.decoration = .underline
+            default: break
+            }
+            return .init(role: style.role, font: style.font, foreground: style.foreground,
+                size: style.size, surface: style.surface, text: text, layout: style.layout,
+                marker: style.marker)
+        }
+        return .init(mode: mode.mode, paper: mode.paper, ink: mode.ink, accent: mode.accent,
+            muted: mode.muted, rule: mode.rule, code: mode.code, layout: mode.layout, styles: styles)
+    }
+    let theme = PaintContract.ResolvedDocumentTheme(identity: source.identity, profile: profile,
+        light: decorated(source.light), dark: decorated(source.dark), diagnostics: source.diagnostics)
+    return try SemanticStyleSelection(snapshot: .init(encodedTheme: JSONEncoder().encode(theme)), mode: .light)
+}
+
+@Test func nr09bNativePaintDecorationRetainsAncestorCoverageAndStructuralStrike() throws {
+    for profile in [PaintContract.ThemeRoleProfile.markdownV1, .markdownV2] {
+        let selection = try decorationSelection(profile: profile)
+        func project(_ path: [PaintRole]) throws -> SemanticInlineDecoration {
+            try #require(SemanticDecorationProjection.resolve(selection: selection, rolePath: path))
+        }
+        let link = try project([.body, .paragraph, .link, .strong])
+        let nested = try project([.body, .paragraph, .emphasis, .strong, .emphasis, .strikethrough])
+        let plain = try project([.body, .paragraph, .strong])
+        let strike = try project([.body, .paragraph, .strikethrough])
+        #expect(link.underlineSources == [.link] && !link.strike)
+        #expect(nested.underlineSources == [.emphasis, .emphasis] && nested.strike)
+        #expect(plain.underlineSources.isEmpty && !plain.strike)
+        #expect(strike.underlineSources.isEmpty && strike.strike)
+        #expect(SemanticDecorationProjection.resolve(selection: selection, rolePath: [.body, .paper]) == nil)
+        #expect(SemanticDecorationProjection.resolve(selection: selection, rolePath: [.paragraph]) == nil)
+        #expect(SemanticDecorationProjection.resolve(selection: selection, rolePath: [.body, .body]) == nil)
+        let none = try decorationSelection(profile: profile, linkUnderline: false)
+        let unadorned = try #require(SemanticDecorationProjection.resolve(selection: none,
+            rolePath: [.body, .paragraph, .link]))
+        #expect(unadorned.underlineSources.isEmpty)
+        let nilLink = try paintSelection(profile: profile)
+        let defaultLink = try #require(SemanticDecorationProjection.resolve(selection: nilLink,
+            rolePath: [.body, .paragraph, .link]))
+        #expect(defaultLink.underlineSources.isEmpty)
+    }
+}
+
+private func requireAxis(_ width: Double, _ height: Double, _ degrees: Double) throws -> SemanticGradientAxis {
+    try #require(SemanticGradientAxis.resolve(width: width, height: height, degrees: degrees))
+}
+
+@Test func nr09bNativePaintGradientAxisPreservesCardinalDirectionAndPeriodicity() throws {
+    let right = try requireAxis(200, 100, 0)
+    let down = try requireAxis(200, 100, 90)
+    let left = try requireAxis(200, 100, 180)
+    let up = try requireAxis(200, 100, -90)
+    #expect(abs(right.startX) < 1e-9 && abs(right.startY - 50) < 1e-9)
+    #expect(abs(right.endX - 200) < 1e-9 && abs(right.endY - 50) < 1e-9)
+    #expect(abs(down.startX - 100) < 1e-9 && abs(down.startY) < 1e-9)
+    #expect(abs(down.endX - 100) < 1e-9 && abs(down.endY - 100) < 1e-9)
+    #expect(abs(left.startX - 200) < 1e-9 && abs(left.endX) < 1e-9)
+    #expect(abs(up.startY - 100) < 1e-9 && abs(up.endY) < 1e-9)
+    let full = try requireAxis(200, 100, 360)
+    #expect(abs(full.startX - right.startX) < 1e-9 && abs(full.endY - right.endY) < 1e-9)
+}
+
+@Test func nr09bNativePaintGradientAxisUsesActualAspectRatioAndRejectsInvalidGeometry() throws {
+    let diagonal = try requireAxis(200, 100, 45)
+    let reverseY = try requireAxis(200, 100, -45)
+    let tall = try requireAxis(100, 200, 45)
+    #expect(abs(diagonal.startX - 25) < 1e-9 && abs(diagonal.startY + 25) < 1e-9)
+    #expect(abs(diagonal.endX - 175) < 1e-9 && abs(diagonal.endY - 125) < 1e-9)
+    #expect(abs(reverseY.startX - 25) < 1e-9 && abs(reverseY.startY - 125) < 1e-9)
+    #expect(abs(reverseY.endX - 175) < 1e-9 && abs(reverseY.endY + 25) < 1e-9)
+    #expect(abs(tall.startX + 25) < 1e-9 && abs(tall.startY - 25) < 1e-9)
+    #expect(abs(tall.endX - 125) < 1e-9 && abs(tall.endY - 175) < 1e-9)
+    for bad in [0.0, -1.0, Double.infinity, Double.nan] {
+        #expect(SemanticGradientAxis.resolve(width: bad, height: 100, degrees: 0) == nil)
+        #expect(SemanticGradientAxis.resolve(width: 100, height: bad, degrees: 0) == nil)
+    }
+    for bad in [-361.0, 361.0, Double.infinity, Double.nan] {
+        #expect(SemanticGradientAxis.resolve(width: 100, height: 100, degrees: bad) == nil)
+    }
+}

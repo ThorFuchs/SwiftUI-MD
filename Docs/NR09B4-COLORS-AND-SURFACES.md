@@ -91,3 +91,67 @@ value while the donor emits 55 CSS degrees. Not computed WebKit parity.
 Updated exact inventories: 72 portable, 52 Apple-only, 10 donor.
 GREEN execution pending. B.4b native paint remains a separate gate.
 NR09B-C01 and full lifecycle/compound integration remain open.
+
+
+## B.4a portable acceptance / B.4b RED candidate
+
+Exact B.4a GREEN 3a735df1a6252998dac80a9dc2c60f93f670e736, tree
+c7f2954629098a6faa1111da60c7e890d9639f58. Linux job 141453083463:
+Swift 6.4.3, 72 exact root passes (all five previous RED methods),
+4 highlight and 10 exact canonical donor passes; 86 executions.
+Generator and pins PASS. Hosted Apple remains Swift 6.1.2 HOLD.
+B.4a portable accepted, current Apple regression independently open.
+
+B.4b is opt-in native paint, separate from automatic document integration.
+Add three portable RED witnesses (decoration coverage, cardinal and
+aspect-ratio gradient axes) and five native RED witnesses (colors/fonts/
+decoration, explicit inline surfaces and legacy fallbacks, attachment
+conservation/foreign context refusal, actual surfaces and text pixels).
+Deliberate nil-returning boundaries are not implemented paint.
+No previous test method, production renderer, pin or donor changed;
+three additional core methods appended to existing paint test file.
+
+Semantics:
+- Project opaque RGB explicitly in native sRGB, no contrast or appearance
+  adaptation beyond the admitted selection. Use the qualified font
+  projection and shared contiguous-text/attachment assembly. Do not
+  reapply commutative font traits. No link attribute or automatic rebind.
+- Decoration is ancestor paint coverage, not last-declaration inheritance:
+  explicit none introduces no line but does not erase an ancestor's
+  underline. Repeated underlines retain sources. Nil link introduces no
+  implicit UA underline in this native contract. Strikethrough remains
+  structural in v1/v2. Run-local single underline/strike is an explicitly
+  diagnosed approximation of ancestor color and continuity; no CSS
+  prefers-contrast media behavior or WebKit default claimed.
+- Local inline code solid fill uses SwiftUI's backgroundColor attribute.
+  Padding/radius is deferred (diagnostic), gradients are retained as
+  requested values but explicitly unsupported in inline text. Do not
+  substitute the first stop or grant a new editable property. V1 code
+  and reserved rich/opaque leaf paint remain legacy with diagnostics.
+- A local standalone surface supports paper, palette default, explicit
+  solid and two-stop gradients; transparent is a no-ink view. Refuse
+  outsideProfile/reserved/notApplicable. No implied table stripe or
+  row/cell compositing, which remain B.6.
+- Axis uses actual width/height in logical coordinates: direction
+  (cos(theta), sin(theta)), y down, 0 right, 90 down. Half projection
+  span = (abs(dx)*width+abs(dy)*height)/2, endpoints around the center.
+  Non-square rectangles preserve angle; endpoints may leave the bounds.
+  Reject nonfinite/nonpositive geometry and angles outside [-360,360].
+  This is the proposed native policy, not a physical renderer parity
+  claim. Actual pixel checks include solid, both horizontal directions,
+  wide/tall and a noncardinal gradient. Native interpolation fidelity
+  and block/container integration are not inferred from axis values.
+- Explicit attachment binds remain the existing bounded admission.
+  Preserve fallback text, resolved fonts, source bytes and revision.
+
+Expected Apple RED: 72 prior portable + 52 prior native + 10 donor
+passes, three new core and five new native failures (142 starts).
+A compiler/toolchain failure is HOLD. Run the exact-source
+Scripts/qualify-nr09b4b-red.sh EXPECTED_SHA; it checks named RED
+inventory, helper existence, prior B.3b native evidence and pins, and
+produces checksummed archive. Expected Linux RED 72 prior passes,
+three new failures. Current historical GREEN inventory checker remains
+72/52/10 until GREEN. Later GREEN must retain all witnesses, extend
+inventory and require nine new PNGs plus measured receipts; inspect
+real images independently. No merge, release, donor change, repin or
+ViewMarkdown integration; NR09B-C01 remains open.
