@@ -32,22 +32,25 @@ step() {
     if [ "$(uname -s)" = Darwin ]; then sw_vers; xcodebuild -version; fi
     git status --porcelain
 } > "$WORK/identity.txt" 2>&1
-if step toolchain python3 -c 'import re,subprocess; v=subprocess.check_output(["swift","--version"],text=True); m=re.search(r"Swift version (\d+)\.(\d+)",v); assert m and tuple(map(int,m.groups())) >= (6,4), v; print(v)' &&
-   step donor-identity python3 Scripts/generate-nr09a-style-contract.py --check; then
-    step checker-self-test python3 Scripts/verify-nr09b3b-green-evidence.py self-test
+# Validate every referenced helper against this checkout before resolving
+# dependencies. Keep the failure in the checksummed qualification return.
+if step script-references python3 -c 'import pathlib,re,sys; root=pathlib.Path.cwd(); source=(root/sys.argv[1]).read_text(); helpers=sorted(set(re.findall(r"Scripts/[A-Za-z0-9_.-]+\.(?:py|sh)",source))); missing=[p for p in helpers if not (root/p).is_file()]; print("helper paths:", ", ".join(helpers)); assert not missing, "missing qualification helpers: "+", ".join(missing)' Scripts/qualify-nr09b3b-green.sh &&
+   step toolchain python3 -c 'import re,subprocess; v=subprocess.check_output(["swift","--version"],text=True); m=re.search(r"Swift version (\d+)\.(\d+)",v); assert m and tuple(map(int,m.groups())) >= (6,4), v; print(v)' &&
+   step donor-identity python3 Scripts/generate-nr09a-style-contract.py --check &&
+   step checker-self-test python3 Scripts/verify-nr09a-evidence.py self-test; then
     if step root-resolve swift package resolve &&
-       step root-pins python3 Scripts/verify-nr09b3b-green-evidence.py pins root; then
+       step root-pins python3 Scripts/verify-nr09a-evidence.py pins root; then
         step root-tests swift test
         step root-inventory python3 Scripts/verify-nr09b-context.py root "$WORK/root-tests.log"
         step native-witness python3 Scripts/verify-nr09b3b-green-native.py "$WORK/root-tests.log" "$WORK/root-native"
-        step root-post-pins python3 Scripts/verify-nr09b3b-green-evidence.py pins root
+        step root-post-pins python3 Scripts/verify-nr09a-evidence.py pins root
         cp Package.resolved "$WORK/root-Package.resolved" || STATUS=1
     fi
     if step witness-resolve swift package --package-path Qualification/NR09A resolve &&
-       step witness-pins python3 Scripts/verify-nr09b3b-green-evidence.py pins witness; then
+       step witness-pins python3 Scripts/verify-nr09a-evidence.py pins witness; then
         step witness-tests swift test --package-path Qualification/NR09A
         step witness-inventory python3 Scripts/verify-nr09b-context.py witness "$WORK/witness-tests.log"
-        step witness-post-pins python3 Scripts/verify-nr09b3b-green-evidence.py pins witness
+        step witness-post-pins python3 Scripts/verify-nr09a-evidence.py pins witness
         cp Qualification/NR09A/Package.resolved "$WORK/witness-Package.resolved" || STATUS=1
     fi
 fi

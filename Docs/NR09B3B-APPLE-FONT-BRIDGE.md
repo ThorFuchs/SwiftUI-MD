@@ -120,3 +120,33 @@ wrap PNG headers/dimensions, in addition to actual SwiftUI test ink.
 No existing test assertions, manifests, pins or canonical donor changes.
 Actual GREEN execution and Apple qualification pending. NR09B-C01 remains
 open. No merge, release, app integration or cross-renderer parity.
+
+
+## GREEN1 return / GREEN2 qualification-only repair
+
+Owner-supplied GREEN1 archive SHA-256
+e36d7292cc661e7c5d0e29e3f620d2a14b3bdf01c75900b11ac4f06ef6e75ab0.
+Independent outer receipt and 12/12 manifest payload hashes match;
+no extras. Exact 08e7626725cd0447f07a86943f5aaa1f15ec460b, tree
+10af5957b0f8b9d2b1e876dd840e39d8838fac23, direct RED2 parent.
+MacBook arm64, macOS 27.3, Xcode 27.2 (27B48), Swift 6.4.2.
+Toolchain, donor generator, root/witness resolution and tracked
+source checks exit 0. Checker self-test and both pin checks exit 2:
+the script invokes nonexistent verify-nr09b3b-green-evidence.py.
+Neither root nor donor tests started; no new native PNG receipts,
+qualification exit 1, two generated untracked lockfiles. HOLD,
+not a test failure or an Apple GREEN result.
+
+The identical GREEN1 implementation passed Linux job 141386602555:
+67 exact portable root methods, 4 highlight and 8 exact donor,
+79 executions; new font-plan tests and pin/generator checks PASS.
+Hosted Apple job 141386602824 held at Swift 6.1.2 preflight.
+Portable scope accepted on GREEN1 only.
+
+GREEN2 corrects the five stale helper references to the existing
+verify-nr09a-evidence.py for self-test and root/witness pin checks.
+Current NR09B inventory and native receipt checkers stay unchanged.
+New early helper-path validation checks all literal script references
+and the existing checker self-test is a gate before dependency
+resolution. No production source, test, pin or donor changes.
+Rerun exact GREEN2 qualification on supported Apple toolchain.
