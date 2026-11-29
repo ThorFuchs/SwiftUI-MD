@@ -1,34 +1,121 @@
 // SPDX-License-Identifier: Apache-2.0
+import Foundation
+import CoreText
 import SwiftUI
 import SwiftUIMDCore
+#if os(macOS)
+import AppKit
+#elseif os(iOS)
+import UIKit
+#endif
 
 public enum NativeSemanticFontIssue: Equatable, Sendable {
     case requestedFamilyUnavailable
     case namedFamilySubstituted
     /// A requested weight/slant is not proof of a matching physical face.
     case faceNotVerified
+    case legacyFallbackTypography
 }
 
 public struct NativeSemanticFontResolution {
     public let plan: SemanticNativeFontPlan
     public let font: Font
-    /// Non-nil only for the actual named face independently verified and
-    /// used by the bridge, never an echoed requested family name.
+    /// Installed Core Text family and face verified at preparation and
+    /// addressed by PostScript name, not inspected SwiftUI glyph runs.
     public let actualFamily: String?
     public let actualPostScriptName: String?
     public let diagnostics: [NativeSemanticFontIssue]
 }
 
-/// Native named-family verification and generic design fallback.
-/// NR09B.3b RED scaffolding: no real font resolution yet.
+/// No font registration, download, arbitrary file or URL resolution.
 @MainActor
 public enum NativeSemanticFontResolver {
+    static func installedFamilies() -> Set<String> {
+        #if os(macOS)
+        return Set(NSFontManager.shared.availableFontFamilies)
+        #elseif os(iOS)
+        return Set(UIFont.familyNames)
+        #else
+        return []
+        #endif
+    }
+
     public static func resolve(_ plan: SemanticNativeFontPlan) -> NativeSemanticFontResolution? {
-        nil
+        resolve(plan, installed: installedFamilies())
+    }
+
+    static func resolve(_ plan: SemanticNativeFontPlan,
+                        installed: Set<String>) -> NativeSemanticFontResolution? {
+        let assumed: Set<String>
+        switch plan.family {
+        case .named(let name): assumed = [name]
+        default: assumed = []
+        }
+        guard SemanticNativeFontPlan.resolve(plan.requested, availableFamilies: assumed) == plan else { return nil }
+        var diagnostics: [NativeSemanticFontIssue] = [.faceNotVerified]
+        if plan.usedFamilyFallback { diagnostics.append(.requestedFamilyUnavailable) }
+        if case .named(let family) = plan.family {
+            if installed.contains(family),
+               let postScript = namedFace(family: family, plan: plan) {
+                return .init(plan: plan, font: .custom(postScript, fixedSize: CGFloat(plan.pointSize)),
+                    actualFamily: family, actualPostScriptName: postScript, diagnostics: diagnostics)
+            }
+            diagnostics.append(.namedFamilySubstituted)
+        }
+        let design: Font.Design
+        switch plan.fallbackFamily {
+        case .systemSans: design = .default
+        case .systemSerif: design = .serif
+        case .systemMonospaced: design = .monospaced
+        case .named: return nil
+        }
+        let weight: Font.Weight
+        switch plan.requested.weight {
+        case 400: weight = .regular
+        case 500: weight = .medium
+        case 600: weight = .semibold
+        case 700: weight = .bold
+        case 900: weight = .black
+        default: return nil
+        }
+        var font = Font.system(size: CGFloat(plan.pointSize), weight: weight, design: design)
+        if plan.requested.slant == .italic { font = font.italic() }
+        return .init(plan: plan, font: font, actualFamily: nil, actualPostScriptName: nil, diagnostics: diagnostics)
+    }
+
+    private static func namedFace(family: String, plan: SemanticNativeFontPlan) -> String? {
+        // Approximate requested CSS weights with normalized Core Text traits.
+        // A family need not contain an exact physical weight/slant face.
+        let weight: Double
+        switch plan.requested.weight {
+        case 400: weight = 0
+        case 500: weight = 0.23
+        case 600: weight = 0.30
+        case 700: weight = 0.40
+        case 900: weight = 0.62
+        default: return nil
+        }
+        let traits: [String: Any] = [
+            kCTFontWeightTrait as String: weight,
+            kCTFontSlantTrait as String: plan.requested.slant == .italic ? 0.2 : 0.0
+        ]
+        let attributes: [String: Any] = [
+            kCTFontFamilyNameAttribute as String: family,
+            kCTFontTraitsAttribute as String: traits
+        ]
+        let descriptor = CTFontDescriptorCreateWithAttributes(attributes as CFDictionary)
+        let size = CGFloat(plan.pointSize)
+        let face = CTFontCreateWithFontDescriptor(descriptor, size, nil)
+        guard (CTFontCopyFamilyName(face) as String) == family else { return nil }
+        let postScript = CTFontCopyPostScriptName(face) as String
+        guard !postScript.isEmpty else { return nil }
+        let byName = CTFontCreateWithName(postScript as CFString, size, nil)
+        guard (CTFontCopyFamilyName(byName) as String) == family,
+              (CTFontCopyPostScriptName(byName) as String) == postScript else { return nil }
+        return postScript
     }
 }
 
-/// One explicit style-specific preparation, not a new document or edit grant.
 public struct NativeSemanticTypographyPreparation {
     public let text: NativeInlineText
     public let fonts: [PreparedNodeID: NativeSemanticFontResolution]
@@ -36,16 +123,67 @@ public struct NativeSemanticTypographyPreparation {
     public let revision: UUID
 }
 
-/// Opt-in inline bridge only. Keep the legacy document renderer unchanged.
-/// A foreign/missing occurrence must refuse, and invalid attachment bindings
-/// retain the existing explicit binding errors. No parse/resource I/O.
+/// Opt-in inline bridge. No parse, resource grant or automatic legacy
+/// rebind plan; full document lifecycle integration remains a later wave.
 @MainActor
 public enum NativeSemanticTypographyRenderer {
+    private struct FontKey: Hashable {
+        let family: String
+        let size: Double
+        let weight: Int
+        let slant: String
+        init(_ value: SemanticTypographyValue) {
+            family = value.font.rawValue
+            size = value.logicalFontPixels
+            weight = value.weight
+            slant = value.slant.rawValue
+        }
+    }
+
     public static func prepare(_ projection: InlineTextProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection,
         style: NativeInlineStyle = .init(),
         attachments: [PreparedNodeID: NativeInlineAttachment] = [:]
     ) throws -> NativeSemanticTypographyPreparation? {
-        nil // Deliberate RED scaffold, not a supported renderer.
+        guard attachments.count <= 128 else { throw InlineAttachmentBindingError.tooManyOccurrences }
+        let installed = NativeSemanticFontResolver.installedFamilies()
+        var typographyByPath: [[SemanticStyleContract.DocumentStyleRole]: SemanticTypographyValue] = [:]
+        var resolvedByFont: [FontKey: NativeSemanticFontResolution] = [:]
+        var fonts: [PreparedNodeID: NativeSemanticFontResolution] = [:]
+        for run in projection.runs {
+            guard let path = context.rolePath(for: run.id) else { return nil }
+            guard fonts[run.id] == nil else {
+                if attachments[run.id] != nil { throw InlineAttachmentBindingError.duplicateOccurrence(run.id) }
+                return nil
+            }
+            let value: SemanticTypographyValue
+            if let cached = typographyByPath[path] {
+                value = cached
+            } else {
+                guard let computed = SemanticTypographyProjection.resolve(selection: selection, rolePath: path) else { return nil }
+                value = computed
+                typographyByPath[path] = computed
+            }
+            let key = FontKey(value)
+            let legacy = run.isFallback ||
+                (run.role == .code && selection.snapshot.theme.profile == .markdownV1)
+            if legacy {
+                guard let plan = SemanticNativeFontPlan.resolve(value, availableFamilies: installed) else { return nil }
+                fonts[run.id] = .init(plan: plan, font: NativeInlineTextRenderer.legacyFont(run, style: style),
+                    actualFamily: nil, actualPostScriptName: nil,
+                    diagnostics: [.legacyFallbackTypography, .faceNotVerified])
+            } else if let cached = resolvedByFont[key] {
+                fonts[run.id] = cached
+            } else {
+                guard let plan = SemanticNativeFontPlan.resolve(value, availableFamilies: installed),
+                      let resolved = NativeSemanticFontResolver.resolve(plan, installed: installed) else { return nil }
+                resolvedByFont[key] = resolved
+                fonts[run.id] = resolved
+            }
+        }
+        let text = try NativeInlineTextRenderer.assemble(projection, attachments: attachments) { run in
+            NativeInlineTextRenderer.styled(run, style: style, fontOverride: fonts[run.id]?.font)
+        }
+        return .init(text: text, fonts: fonts, selection: selection, revision: context.revision)
     }
 }

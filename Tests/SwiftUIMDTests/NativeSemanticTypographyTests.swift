@@ -237,3 +237,52 @@ private enum NativeTypographyFixtureError: Error { case missingParagraph }
     }
 }
 #endif
+
+
+@MainActor
+@Test func nr09bNativeFontResolutionRejectsInconsistentPlan() throws {
+    let request = SemanticTypographyValue(font: .georgia, logicalFontPixels: 25, weight: 400, slant: .normal)
+    let forged = SemanticNativeFontPlan(requested: request, family: .named("Unrelated"),
+        fallbackFamily: .systemSerif, pointSize: 25, usedFamilyFallback: false)
+    #expect(NativeSemanticFontResolver.resolve(forged) == nil)
+    let badSize = SemanticNativeFontPlan(requested: request, family: .named("Georgia"),
+        fallbackFamily: .systemSerif, pointSize: 24, usedFamilyFallback: false)
+    #expect(NativeSemanticFontResolver.resolve(badSize) == nil)
+}
+
+@MainActor
+@Test func nr09bNativeTypographyDisclosesLegacyFallbackFontsAndRetainsV1Code() throws {
+    let (_, projection, context) = try nativeTypographyInput("ordinary \u{60}code\u{60} $x$ ![alt](/image) <b>")
+    let selection = try nativeTypographySelection()
+    let hostStyle = NativeInlineStyle(font: .system(size: 11), codeFont: .system(size: 13, design: .monospaced))
+    let result = try NativeSemanticTypographyRenderer.prepare(projection,
+        context: context, selection: selection, style: hostStyle)
+    let rendered = try #require(result)
+    for run in projection.runs where run.isFallback {
+        let resolved = try #require(rendered.fonts[run.id])
+        #expect(resolved.diagnostics.contains(.legacyFallbackTypography))
+        #expect(resolved.actualFamily == nil)
+        #expect(resolved.font == (run.role == .rawHTML ? hostStyle.codeFont : hostStyle.font))
+    }
+    let code = try #require(projection.runs.first { $0.role == .code })
+    let activeCode = try #require(rendered.fonts[code.id])
+    #expect(activeCode.plan.pointSize == 15)
+    #expect(!activeCode.diagnostics.contains(.legacyFallbackTypography))
+    let original = selection.snapshot.theme
+    func v1Mode(_ mode: TypographyContract.ResolvedThemeMode) -> TypographyContract.ResolvedThemeMode {
+        .init(mode: mode.mode, paper: mode.paper, ink: mode.ink, accent: mode.accent, muted: mode.muted,
+            rule: mode.rule, code: mode.code, layout: mode.layout,
+            styles: mode.styles.filter { TypographyContract.ThemeRoleProfile.markdownV1.roles.contains($0.role) })
+    }
+    let v1 = TypographyContract.ResolvedDocumentTheme(identity: original.identity, profile: .markdownV1,
+        light: v1Mode(original.light), dark: v1Mode(original.dark), diagnostics: original.diagnostics)
+    let old = try SemanticStyleSelection(snapshot: .init(encodedTheme: JSONEncoder().encode(v1)), mode: .light)
+    let oldCandidate = try NativeSemanticTypographyRenderer.prepare(projection,
+        context: context, selection: old, style: hostStyle)
+    let oldRendered = try #require(oldCandidate)
+    let oldCode = try #require(oldRendered.fonts[code.id])
+    #expect(oldCode.font == hostStyle.codeFont)
+    #expect(oldCode.diagnostics.contains(.legacyFallbackTypography))
+    #expect(Array(String(oldRendered.text.attributedString.characters).utf8) == Array(projection.plainText.utf8))
+    #expect(oldRendered.text.attributedString.runs.allSatisfy { $0.link == nil })
+}

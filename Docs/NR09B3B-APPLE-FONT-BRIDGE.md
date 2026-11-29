@@ -86,3 +86,37 @@ the nested metrics requirement. No assertion, fixture, method identity,
 production scaffold, dependency, donor, checker or qualification
 script behavior changed. Rerun exact-source qualification on Apple;
 do not advance to GREEN until expected compiled native RED is observed.
+
+
+## RED2 accepted / GREEN candidate
+
+RED2 archive SHA-256 30726163c977a20c848ce281a8c8b394a05f352ac3f4c6721393c501ff86d63c.
+49/49 payload hashes match; no extras. Exact aa6f2bfaf67e361b3ac7681a40e6cfe2bbcd032c
+tree 931d7342d6c3e4c160a7d5396a6157c8bab989a8. MacBook arm64 macOS 27.3,
+Xcode 27.2 build 27B48, Swift 6.4.2; build 13.57s; 50 native starts,
+45 prior passes, 5 expected RED; 67 portable starts, 64 prior passes,
+3 expected RED; 8 donor passes. 125 total methods, 117 passes, exactly
+8 scaffold failures. Qualification exit 0, tracked sources clean,
+two untracked generated lockfiles; 19 prior PNGs decode. Existing
+CoreGraphics negative PDF diagnostic retained.
+
+GREEN implements the closed plan and 1 logical px to 1 logical point
+native policy. Inventory captured once per explicit preparation.
+Core Text descriptor weight/slant requests are approximate; verify
+actual family and PostScript name and round-trip by name before using
+SwiftUI fixed-size custom font. faceNotVerified is explicit, including
+generic design, because no physical weight/slant or actual SwiftUI
+glyph-face inspection is claimed. No font registration/downloads.
+Per-preparation path/font caches. Shared attachment assembly with
+semantic font override, no legacy traits reapplied. Rich/opaque and
+v1 inline-code placeholders keep legacy fonts with explicit diagnostic.
+Color/decoration legacy until B.4. No automatic legacy rebinding
+plan for this opt-in path; B.6/B.7 own document integration.
+
+All 125 RED2 methods retained, two new native controls for inconsistent
+plans and fallback/v1 behavior. Inventory 67 portable, 52 Apple-only,
+8 donor. Focused GREEN script checks named family receipt and native
+wrap PNG headers/dimensions, in addition to actual SwiftUI test ink.
+No existing test assertions, manifests, pins or canonical donor changes.
+Actual GREEN execution and Apple qualification pending. NR09B-C01 remains
+open. No merge, release, app integration or cross-renderer parity.

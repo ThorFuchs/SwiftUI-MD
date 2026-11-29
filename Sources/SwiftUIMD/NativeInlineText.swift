@@ -74,7 +74,20 @@ public enum NativeInlineTextRenderer {
         attachments: [PreparedNodeID: NativeInlineAttachment]
     ) throws -> NativeInlineText {
         guard !attachments.isEmpty else { return prepare(projection, style: style) }
+        return try assemble(projection, attachments: attachments) { styled($0, style: style) }
+    }
+
+    /// Shared contiguous-text/attachment assembly; no implicit rebind plan.
+    static func assemble(_ projection: InlineTextProjection,
+        attachments: [PreparedNodeID: NativeInlineAttachment],
+        segment: (InlineDisplayRun) -> AttributedString
+    ) throws -> NativeInlineText {
         guard attachments.count <= 128 else { throw InlineAttachmentBindingError.tooManyOccurrences }
+        if attachments.isEmpty {
+            var text = AttributedString()
+            for run in projection.runs { text.append(segment(run)) }
+            return .init(attributedString: text)
+        }
 
         var fallback = AttributedString()
         var ordinary = AttributedString()
@@ -83,10 +96,10 @@ public enum NativeInlineTextRenderer {
         var matched = Set<PreparedNodeID>()
 
         for run in projection.runs {
-            let segment = styled(run, style: style)
-            fallback.append(segment)
+            let value = segment(run)
+            fallback.append(value)
             guard let artifact = attachments[run.id] else {
-                ordinary.append(segment)
+                ordinary.append(value)
                 accessibility += run.text
                 continue
             }
@@ -122,11 +135,18 @@ public enum NativeInlineTextRenderer {
         )
     }
 
-    private static func styled(_ run: InlineDisplayRun, style: NativeInlineStyle) -> AttributedString {
-        var segment = AttributedString(run.text)
+    static func legacyFont(_ run: InlineDisplayRun, style: NativeInlineStyle) -> Font {
         var font = run.role == .code || run.role == .rawHTML ? style.codeFont : style.font
         if run.traits.contains(.strong) { font = font.weight(.bold) }
         if run.traits.contains(.emphasis) { font = font.italic() }
+        return font
+    }
+
+    static func styled(_ run: InlineDisplayRun, style: NativeInlineStyle,
+                       fontOverride: Font? = nil) -> AttributedString {
+        var segment = AttributedString(run.text)
+        // The semantic font already incorporates ordered weight/slant.
+        let font = fontOverride ?? legacyFont(run, style: style)
 
         let color: Color
         if run.isFallback {
