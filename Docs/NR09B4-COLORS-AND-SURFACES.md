@@ -60,3 +60,34 @@ Keep legacy API behavior and attachment identity; no automatic link or
 resource activation. Compound geometry and row/cell surfaces integrate
 with B.6/B.7; full parity remains NR09D. No app integration, merge,
 publication, release, canonical donor change or dependency repin.
+
+
+## B.4a RED observed / GREEN candidate
+
+Exact RED 6b5baee740cfadbac1400beebe0446a85337bfbc, tree
+5aa5907d2780dfbd4809d5a0922e613d69f2f4ea. Linux job 141451682847:
+Swift 6.4.3, build 36.62s, 72 starts, 67 previous passes, exactly
+five new methods failed with 16 expected scaffold assertions,
+no unaccounted starts. Hosted Apple toolchain HOLD; downstream
+steps skipped on RED. Portable RED accepted.
+
+GREEN resolves foreground via existing SemanticTextContextDeclarations
+owner lookup (including immediate parent overrides and approved task
+overlay); the body's explicit foreground, not an auxiliary palette ink,
+is authoritative. Local surfaces reuse the snapshot property capability
+classification, retain all explicit values without angle conversion,
+and use the donor's paper/code defaults and transparent local absence.
+The document paper channel remains separate. No second cascade.
+No native renderer changes; no actual gradient geometry/compositing
+or text-decoration behavior claimed by this portable projection.
+
+All five RED methods and all previous tests unchanged. Two additional
+actual canonical donor emission witnesses cover both profiles/modes,
+distinct body foreground versus palette ink, ordered color declarations,
+direct quote inheritance, explicit-versus-default surfaces with the same
+color, pre-code transparency, and v2 odd-row gradient emission and cell
+locality. The signed -35 native angle remains unchanged in the portable
+value while the donor emits 55 CSS degrees. Not computed WebKit parity.
+Updated exact inventories: 72 portable, 52 Apple-only, 10 donor.
+GREEN execution pending. B.4b native paint remains a separate gate.
+NR09B-C01 and full lifecycle/compound integration remain open.
