@@ -111,3 +111,26 @@ implement portable projections, then actual highlighting and native
 table/list/quote components and integrated lifecycle. Owner-authorized
 local Apple runs may be batched but must retain exact RED/GREEN
 evidence. No editor or application integration.
+
+
+## Portable RED observed / GREEN candidate
+
+Exact RED head 37655578ad344ed733885a4a15bddbbf663f4916, tree
+e03ea55d2cabc5201031a843871c89afbc847a40, Linux job 141890507542:
+Swift 6.4.3, build 30.33s, 100 unique starts, 94 prior passes and
+exactly six new scaffold failures (six issues), 0.865s. No duplicate
+or missing starts. Hosted Apple remains unqualified. The native
+table RED has not run. GREEN implements the three portable contracts
+only. Footnotes use validated actual root suffix and canonical numeric
+literals from pinned cmark, displayed occurrence backlinks, typed
+retained children; no invented anchor identity. Structural zoom
+indexes immutable direct sequences and breadcrumbs without flattening.
+Raw HTML inventory/admission retains typed literal bytes including
+table cells/endnotes and rejects mismatched source/grammar/identity
+or incomplete scope runs. Actual adapter analysis/native HTML display
+not implemented by this commit. All prior tests and six RED methods
+unchanged; no pins/donor/native renderer change. Expected 100 root
++ 4 highlight + 17 donor = 121 Linux executions. Apple inventory
+71 remains pending; no native acceptance, merge, app/editor integration.
+Separate Swift-GFM draft PR #16 introduces opt-in decoded cell math
+RED contract on exact typed AST producer; current consumer pin unchanged.
