@@ -155,3 +155,96 @@ import Testing
     #expect(Set(keys).count == 2)
     #expect(keys.map(\.utf8) == [Data("é".utf8), Data("e\u{0301}".utf8)])
 }
+
+@Test func decodedTableMathProducerPreservesTypedFormulaIdentityAndProvenance() throws {
+    let source = #"""
+    Outside $outer$.
+
+    | H | I |
+    | --- | --- |
+    | $x^2$ | ![alt](/image) |
+    | $a\|b$ | `$code$` |
+    """#
+    let preparer = MarkdownPreparer()
+    let doc = try preparer.prepare(source, mathRecognition: .enabledIncludingTableCells)
+    #expect(doc.mathRecognition == .enabledIncludingTableCells)
+    #expect(!doc.containsTablesWithoutMath)
+    #expect(doc.source.utf8.elementsEqual(source.utf8))
+    let display = PreparedDisplayDocument(doc)
+    guard case .paragraph(let paragraph) = try #require(display.blocks.first).content,
+          case .table(let table) = try #require(display.blocks.last).content else {
+        Issue.record("Expected paragraph and actual table")
+        return
+    }
+    let outer = try #require(paragraph.runs.first { $0.role == .mathInline })
+    #expect(outer.formula?.origin == .documentSource)
+    let cells = table.rows.flatMap(\.cells)
+    let math = cells.flatMap { $0.content.runs }.filter { $0.role == .mathInline }
+    #expect(math.compactMap { $0.formula?.literal } == ["x^2", "a|b"])
+    #expect(math.compactMap { $0.formula?.fallback } == ["$x^2$", "$a|b$"])
+    #expect(math.compactMap { $0.formula?.origin } == [.decodedTableCell, .decodedTableCell])
+    #expect(math.compactMap { $0.formula?.index } == [1, 2])
+    #expect(math.compactMap { $0.richSource?.source } == ["x^2", "a|b"])
+    #expect(Set(math.map(\.id)).count == 2)
+    let context = SemanticRoleContextIndex(display)
+    for run in math {
+        #expect(run.id.revision == doc.revision)
+        #expect(context.rolePath(for: run.id) == [.body, .table, .tableBodyRow, .tableBodyCell, .inlineMath])
+    }
+    #expect(cells.flatMap { $0.content.runs }.contains { $0.role == .imageFallback })
+    #expect(cells.flatMap { $0.content.runs }.contains { $0.role == .code && $0.text == "$code$" })
+    // The existing parse-consumption API must retain the selected profile.
+    let parsed = try MarkdownEngine().parseRecognizingMath(source, tableCells: .decodedCellContent)
+    let fromAST = try preparer.prepare(parsed: parsed)
+    #expect(fromAST.mathRecognition == doc.mathRecognition)
+    #expect(fromAST.source.utf8.elementsEqual(source.utf8))
+    #expect(!fromAST.containsTablesWithoutMath)
+}
+
+@Test func tableMathProducerKeepsActualGFMDelimitersAndExclusions() throws {
+    let source = #"""
+    | H | I |
+    | --- | --- |
+    | $a|b$ |
+    | $a\|b$ | ![$alt$](/image) |
+    | [read](/$dest$) | $$display$$ |
+    """#
+    let preparer = MarkdownPreparer()
+    let doc = try preparer.prepare(source, mathRecognition: .enabledIncludingTableCells)
+    let legacy = try preparer.prepare(source, mathRecognition: .enabled)
+    let plain = try preparer.prepare(source)
+    guard case .table(let table) = try #require(PreparedDisplayDocument(doc).blocks.first).content,
+          case .table(let excluded) = try #require(PreparedDisplayDocument(legacy).blocks.first).content,
+          case .table(let ordinary) = try #require(PreparedDisplayDocument(plain).blocks.first).content else {
+        Issue.record("Expected actual tables")
+        return
+    }
+    #expect(table.rows.map { $0.cells.count } == ordinary.rows.map { $0.cells.count })
+    #expect(table.rows[1].cells.map { $0.content.plainText } == ["$a", "b$"])
+    let math = table.rows.flatMap(\.cells).flatMap { $0.content.runs }.filter { $0.role == .mathInline }
+    #expect(math.compactMap { $0.formula?.literal } == ["a|b"])
+    #expect(excluded.rows.flatMap(\.cells).flatMap { $0.content.runs }.allSatisfy { $0.richSource == nil })
+    #expect(ordinary.rows.flatMap(\.cells).flatMap { $0.content.runs }.allSatisfy { $0.richSource == nil })
+    #expect(legacy.containsTablesWithoutMath && !plain.containsTablesWithoutMath)
+    #expect(doc.source.utf8.elementsEqual(source.utf8))
+}
+
+@Test func tableMathProfileIsAnIndependentExactCacheKey() async throws {
+    let source = "| H |\n| --- |\n| $x$ |"
+    let plain = MarkdownSourceRequest(source)
+    let excluded = MarkdownSourceRequest(source, mathRecognition: .enabled)
+    let included = MarkdownSourceRequest(source, mathRecognition: .enabledIncludingTableCells)
+    #expect(plain != excluded && excluded != included && included != plain)
+    let cache = MarkdownPreparationCache()
+    let a = try await cache.prepare(plain)
+    let b = try await cache.prepare(excluded)
+    let c = try await cache.prepare(included)
+    let d = try await cache.prepare(included)
+    #expect(Set([a.revision, b.revision, c.revision]).count == 3)
+    #expect(c.revision == d.revision)
+    #expect(c.document.mathRecognition == .enabledIncludingTableCells)
+    #expect(b.document.mathRecognition == .enabled && b.document.containsTablesWithoutMath)
+    #expect(!c.document.containsTablesWithoutMath)
+    let stats = await cache.statistics()
+    #expect(stats.parseAttempts == 3 && stats.displayProjections == 3 && stats.hits == 1)
+}

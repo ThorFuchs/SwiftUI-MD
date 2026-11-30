@@ -11,20 +11,26 @@ public struct PreparedNodeID: Sendable, Hashable {
 /// Explicit parser profile, separate from ordinary GFM configuration.
 public enum MarkdownMathRecognition: Sendable, Equatable {
     case disabled, enabled
+    /// Explicitly allow inline math in the producer's decoded GFM cell content.
+    case enabledIncludingTableCells
 }
 
 /// Captured by SwiftGFM before Markdown inline interpretation. The literal
-/// and fallback retain producer spelling; the index is document-local.
+/// and fallback retain producer spelling; origin identifies its authority.
+/// Decoded cell spelling is not an exact document byte range.
+/// The index is document-local.
 /// PreparedNodeID remains the separate revision-scoped occurrence identity.
 public struct PreparedFormula: Sendable {
     public let index: Int
     public let literal: String
     public let fallback: String
+    public let origin: MarkdownMathOrigin
 
     init(_ occurrence: MarkdownMathOccurrence) {
         index = occurrence.index
         literal = occurrence.literal
         fallback = occurrence.source
+        origin = occurrence.origin
     }
 }
 

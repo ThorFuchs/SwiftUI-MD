@@ -41,6 +41,8 @@ public struct MarkdownPreparer: Sendable {
         switch mathRecognition {
         case .disabled: parsed = try engine.parse(source)
         case .enabled: parsed = try engine.parseRecognizingMath(source)
+        case .enabledIncludingTableCells:
+            parsed = try engine.parseRecognizingMath(source, tableCells: .decodedCellContent)
         }
         return try prepare(parsed: parsed)
     }
@@ -67,11 +69,17 @@ public struct MarkdownPreparer: Sendable {
         guard case .document(let blocks) = try projection.project(parsed.root, path: []) else {
             throw MarkdownPreparationError.invalidStructure(path: [], expected: "document")
         }
+        let recognition: MarkdownMathRecognition
+        if !parsed.mathRecognitionEnabled {
+            recognition = .disabled
+        } else {
+            recognition = parsed.tableMathPolicy == .decodedCellContent ? .enabledIncludingTableCells : .enabled
+        }
         return PreparedMarkdownDocument(
             revision: projection.revision,
             source: parsed.source,
             configuration: parsed.configuration,
-            mathRecognition: parsed.mathRecognitionEnabled ? .enabled : .disabled,
+            mathRecognition: recognition,
             containsTablesWithoutMath: parsed.containsTablesWithoutMath,
             blocks: blocks,
             diagnostics: projection.diagnostics
