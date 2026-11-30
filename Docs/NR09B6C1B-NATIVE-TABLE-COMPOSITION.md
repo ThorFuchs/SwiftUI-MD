@@ -35,3 +35,18 @@ inline attachment path; no dollar-source inference. Separate automatic
 catalog/rebind integration and upstream table-math gate required.
 Current APIs deliberately nil/clear. Native B.6b RED/GREEN evidence
 still open; no source/renderer/pin change to prior qualified paths.
+
+## Native implementation candidate (not accepted)
+
+The existing two Apple-only RED witnesses are unchanged. The candidate
+adds actual native intrinsic/wrapped measurement, shared track allocation,
+exact per-cell attachment binding, single full-row layer and independent
+cell surfaces, outer/inter-row rules and physical alignment. It bounds
+measurement at 4,096 actual cells and the existing 65,536-point extent
+budget; refusal preserves the host fallback. Fixed-width hosting measures
+the native view rather than a separate font estimate; noncompliant
+child drawing/overflow and the actual visual assertions remain open.
+No automatic table catalog or Swift-GFM repin, no math syntax inference,
+no Apple qualification claim. Hosted Apple toolchain HOLD means native
+RED must be observed on the exact preceding source and GREEN on this
+candidate before acceptance. No main integration.
