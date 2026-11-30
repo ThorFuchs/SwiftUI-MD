@@ -16,10 +16,10 @@ jobs:
   native:
     name: macOS ARM64 · Xcode 27.2 · Swift 6.4+
     if: github.actor == 'ThorFuchs'
-    runs-on: [self-hosted, macOS, ARM64, macos-27, scc-studio]
+    runs-on: xcode-27
     timeout-minutes: 120
     env:
-      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       SWIFTUIMD_NATIVE_EVIDENCE_DIR: ${{ runner.temp }}/nr09b-table-math-native
     steps:
       - uses: actions/checkout@v4
