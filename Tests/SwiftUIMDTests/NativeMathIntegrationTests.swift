@@ -229,7 +229,7 @@ private func currentMathDocument(_ session: NativeRichDocumentSession,
         Issue.record("Expected prepared table provenance")
         return
     }
-    let tableOrigins = parsedTable.rows.flatMap(\.cells).flatMap(\.content).compactMap { run -> MarkdownMathOrigin? in
+    let tableOrigins = parsedTable.rows.flatMap(\.cells).flatMap(\.content).compactMap { run in
         if case .mathInline(let formula) = run.content { return formula.origin }
         return nil
     }
