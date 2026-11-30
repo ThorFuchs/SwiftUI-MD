@@ -96,21 +96,7 @@ jobs:
 
   studio-native:
     name: Native Apple qualification (Studio)
-    if: >-
-      github.event.repository.private == true &&
-      (
-        (
-          github.event_name == 'push' &&
-          github.ref == 'refs/heads/wave/nr09b-table-math-native' &&
-          github.actor == github.repository_owner
-        ) ||
-        (
-          github.event_name == 'pull_request' &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.head.ref == 'wave/nr09b-table-math-native' &&
-          github.event.pull_request.author_association == 'OWNER'
-        )
-      )
+    if: github.event_name == 'push' && github.ref == 'refs/heads/wave/nr09b-table-math-native'
     runs-on: [self-hosted, macOS, ARM64, macos-27, scc-studio]
     timeout-minutes: 120
     env:
