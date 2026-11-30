@@ -20,7 +20,7 @@ if __name__ == "__main__":
             expected.append(69)
     elif scope == "witness":
         groups = [checker.inventory(ROOT / "Qualification/NR09A/Tests")]
-        expected = [15]
+        expected = [17]
     else:
         raise SystemExit("Unknown scope")
     checker.require([len(g) for g in groups] == expected, "Unexpected context test inventory")
