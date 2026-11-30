@@ -1,14 +1,13 @@
 name: NR portable and native qualification
 on:
   push:
-    branches: [main, wave/nr09b-table-math-native]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   core:
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
@@ -97,7 +96,10 @@ jobs:
   # NR09B table-math native lane; PR #20 is stacked on this base.
   studio-native:
     name: Native Apple qualification (Studio · Xcode 27.2)
-    if: github.event_name == 'push'
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'wave/nr09b-table-math-native'
     runs-on: [self-hosted, macOS, ARM64, macos-27, scc-studio]
     timeout-minutes: 120
     env:
