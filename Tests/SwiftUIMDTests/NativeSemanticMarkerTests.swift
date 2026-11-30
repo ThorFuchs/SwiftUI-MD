@@ -73,6 +73,7 @@ private func prepareMarker(_ item: SemanticListItemGeometry) throws -> NativeSem
     for profile in [MC.ThemeRoleProfile.markdownV1, .markdownV2] {
         let selection = try markerSelection(profile: profile, percent: 125)
         let list = try markerInput(source, selection: selection)
+        try #require(list.items.count == 3)
         let checked = try prepareMarker(list.items[0])
         let unchecked = try prepareMarker(list.items[1])
         let ordinary = try prepareMarker(list.items[2])
@@ -176,6 +177,7 @@ private func retainMarkerPNG(_ image: CGImage, name: String) throws {
     }
     let selection = try markerSelection(percent: 125)
     let list = try markerInput("- [x] done\n- [ ] todo\n", selection: selection)
+    try #require(list.items.count == 2)
     let checked = try prepareMarker(list.items[0])
     let unchecked = try prepareMarker(list.items[1])
     let checkedImage = try markerImage(checked)

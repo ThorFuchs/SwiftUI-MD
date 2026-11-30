@@ -183,13 +183,13 @@ private func retainParagraphPNG(_ image: CGImage, name: String) throws {
     // CGContext bitmap row order can be inverted. Exactly one end row
     // shifts 40px at 2x, the other two stay in their original columns.
     // Independent visual review must confirm it is the first view row.
-    let deltas = zip(a, b).map { $1.minX - $0.minX }
+    let deltas = zip(a, b).map { pair in pair.1.minX - pair.0.minX }
     let shifted = deltas.filter { abs($0 - 40) <= 2 }
     #expect(shifted.count == 1)
     #expect(deltas.filter { abs($0) <= 2 }.count == 2)
     #expect(abs(deltas[1]) <= 2)
     try retainParagraphPNG(indentedImage, name: "first-line-indent")
-    print("NR09B6B3_INDENT image=\(indentedImage.width)x\(indentedImage.height) deltas=\(deltas.map(String.init).joined(separator: ","))")
+    print("NR09B6B3_INDENT image=\(indentedImage.width)x\(indentedImage.height) deltas=\(deltas.map { String($0) }.joined(separator: ","))")
     let unsupported = try horizontalSelection(paragraphAlignment: .center, indent: 1.25)
     let deferred = try paragraphPreparation(source, unsupported)
     #expect(deferred.horizontal.firstLineIndent == 20 && deferred.appliedFirstLineIndentPoints == 0)

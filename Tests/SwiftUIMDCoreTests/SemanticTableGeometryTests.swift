@@ -71,6 +71,9 @@ private func tableInput() throws -> (PreparedDisplayDocument, BlockDisplayProjec
     #expect(table.rows.map(\.id) == original.rows.map(\.id))
     #expect(table.rows.map(\.isHeader) == [true, false, false, false])
     #expect(table.rows.map(\.bodyOrdinal) == [nil, 1, 2, 3])
+    try #require(table.rows.count == 4 && original.rows.count == 4)
+    try #require(table.rows.allSatisfy { $0.cells.count == 4 })
+    try #require(original.rows.allSatisfy { $0.cells.count == 4 })
     for (row, raw) in zip(table.rows, original.rows) {
         #expect(row.cells.map(\.id) == raw.cells.map(\.id))
         #expect(row.cells.map(\.column) == raw.cells.map(\.column))
@@ -92,6 +95,7 @@ private func tableInput() throws -> (PreparedDisplayDocument, BlockDisplayProjec
     for mode in [TC.ResolvedThemeColorMode.light, .dark] {
         let selected = try tableSelection(mode: mode)
         let geometry = try #require(SemanticTableProjection.prepare(block, context: index, selection: selected))
+        try #require(geometry.rows.count == 4)
         let paper = selected.resolvedMode.paper
         let accent = selected.resolvedMode.accent
         let fill = selected.resolvedMode.code
@@ -107,6 +111,7 @@ private func tableInput() throws -> (PreparedDisplayDocument, BlockDisplayProjec
         #expect(geometry.rows.dropFirst().allSatisfy { $0.cells.allSatisfy { $0.surface == .transparent } })
         let explicit = try tableSelection(mode: mode, explicitCell: true)
         let independent = try #require(SemanticTableProjection.prepare(block, context: index, selection: explicit))
+        try #require(independent.rows.count == 4)
         #expect(independent.rows[1].surface == gradient)
         #expect(independent.rows[2].surface == .transparent)
         #expect(independent.rows[1].cells.allSatisfy {
@@ -132,6 +137,8 @@ private func tableInput() throws -> (PreparedDisplayDocument, BlockDisplayProjec
     let legacy = try #require(SemanticTableProjection.prepare(block, context: index, selection: v1))
     #expect(legacy.width == .legacyIntrinsic && legacy.spacing == nil)
     #expect(legacy.surface == .outsideProfile)
+    try #require(legacy.rows.count >= 2)
+    try #require(legacy.rows[0].cells.first != nil && legacy.rows[1].cells.first != nil)
     #expect(legacy.rows[0].surface == .outsideProfile)
     #expect(legacy.rows[0].cells[0].surface == .explicit(.solid(v1.resolvedMode.code)))
     #expect(legacy.rows[1].cells[0].surface == .outsideProfile)
