@@ -62,9 +62,23 @@ private final class MathWitnessProvider: NativeRichArtifactProvider {
 @MainActor
 private func mathKey(_ source: String, provider: MathWitnessProvider,
                      appearance: RichArtifactAppearance = .light,
-                     style: NativeMarkdownStyle = .editorial) -> RichDocumentIdentity {
-    .init(markdown: .init(source: .init(source, mathRecognition: .enabled), style: style),
+                     style: NativeMarkdownStyle = .editorial,
+                     mathRecognition: MarkdownMathRecognition = .enabled) -> RichDocumentIdentity {
+    .init(markdown: .init(source: .init(source, mathRecognition: mathRecognition), style: style),
           appearance: appearance, mathPointSize: 18, provider: ObjectIdentifier(provider))
+}
+
+@MainActor
+private func nativeTableMathSnapshot<V: View>(_ content: V, width: CGFloat = 520) throws -> CGImage {
+    let renderer = ImageRenderer(content: content
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: width, alignment: .leading)
+        .padding(12)
+        .background(Color.white)
+        .environment(\.colorScheme, .light))
+    renderer.scale = 1
+    renderer.isOpaque = true
+    return try #require(renderer.cgImage)
 }
 
 @MainActor
@@ -193,4 +207,62 @@ private func currentMathDocument(_ session: NativeRichDocumentSession,
     let resolved = p.resolvedText(for: text)
     #expect(resolved.attachmentCount == 32)
     #expect(resolved.accessibleText == source)
+}
+
+@Test @MainActor func tableCellMathOccurrencesResolveThroughRealDocumentSessionAndNativeGrid() async throws {
+    _ = NSApplication.shared
+    let provider = try MathWitnessProvider()
+    let session = NativeRichDocumentSession()
+    let source = """
+    | Formula | Other |
+    | --- | --- |
+    | Before $x^2$ after | `$code$` |
+    | $a\\|b$ | [read](/manual) |
+    """
+    let key = mathKey(source, provider: provider, mathRecognition: .enabledIncludingTableCells)
+    await session.load(key, provider: provider)
+    let doc = try currentMathDocument(session, key)
+
+    #expect(doc.source.utf8.elementsEqual(source.utf8))
+    #expect(doc.richOccurrences.map(\.source.kind) == [.mathInline, .mathInline])
+    #expect(doc.richOccurrences.map(\.source.source) == ["x^2", "a|b"])
+    #expect(Set(doc.richOccurrences.map(\.id)).count == 2)
+    #expect(session.bindings(for: key, revision: doc.revision).count == 2)
+    #expect(provider.requests.map(\.content.source) == ["x^2", "a|b"])
+
+    guard case .table(let table) = try #require(doc.blocks.first).content else {
+        Issue.record("Expected a native table")
+        return
+    }
+    let bodyCells = table.rows.dropFirst().flatMap(\.cells)
+    let formulaCells = bodyCells.filter { !$0.text.mathPlan!.occurrences.isEmpty }
+    #expect(formulaCells.count == 2)
+    let presentation = try #require(session.inlineBindings(for: key, revision: doc.revision))
+    for cell in formulaCells {
+        let resolved = presentation.resolvedText(for: cell.text)
+        #expect(resolved.attachmentCount == 1)
+        #expect(cell.text.attachmentCount == 0)
+        #expect(resolved.accessibleText == cell.text.accessibleText)
+        #expect(String(resolved.attributedString.characters) == String(cell.text.attributedString.characters))
+    }
+
+    // The existing profile remains opt-in: table dollars stay literal when
+    // callers request math outside tables only.
+    let excluded = try MarkdownPreparer().prepare(source, mathRecognition: .enabled)
+    guard case .table(let excludedTable) = try #require(PreparedDisplayDocument(excluded).blocks.first).content else {
+        Issue.record("Expected the compatibility table")
+        return
+    }
+    #expect(excluded.containsTablesWithoutMath)
+    #expect(excludedTable.rows.flatMap(\.cells).flatMap { $0.content.runs }
+        .allSatisfy { $0.richSource == nil })
+
+    let fallback = try nativeTableMathSnapshot(MarkdownView(document: doc))
+    let rendered = try nativeTableMathSnapshot(
+        MarkdownView(document: doc).nativeRichInlineMath(presentation))
+    #expect(fallback.width > 0 && fallback.height > 0)
+    #expect(rendered.width > 0 && rendered.height > 0)
+    let fallbackPixels = try #require(fallback.dataProvider?.data)
+    let renderedPixels = try #require(rendered.dataProvider?.data)
+    #expect(!CFEqual(fallbackPixels, renderedPixels))
 }

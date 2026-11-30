@@ -92,3 +92,64 @@ jobs:
           name: nr08d-native-layout
           path: ${{ runner.temp }}/swiftuimd-evidence/
           if-no-files-found: error
+
+  studio-native:
+    name: Native Apple qualification (Studio)
+    if: >-
+      github.event.repository.private == true &&
+      (
+        (
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'wave/nr09b-table-math-native' &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+        ) ||
+        (
+          github.event_name == 'workflow_dispatch' &&
+          github.actor == github.repository_owner &&
+          github.ref == 'refs/heads/wave/nr09b-table-math-native'
+        )
+      )
+    runs-on: [self-hosted, macOS, ARM64, macos-27, scc-studio]
+    timeout-minutes: 120
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+      SWIFTUIMD_NATIVE_EVIDENCE_DIR: ${{ runner.temp }}/nr09b-table-math-native
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact source and Studio toolchain
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          xcodebuild -version | tee "$RUNNER_TEMP/nr09b-studio-xcode.txt"
+          grep -Fx 'Xcode 27.2' "$RUNNER_TEMP/nr09b-studio-xcode.txt"
+          swift --version | tee "$RUNNER_TEMP/nr09b-studio-swift.txt"
+          python3 - <<'PY'
+          import re, subprocess
+          version = subprocess.check_output(['swift', '--version'], text=True)
+          match = re.search(r'Swift version (\\d+)\\.(\\d+)', version)
+          if match is None or tuple(map(int, match.groups())) < (6, 4):
+              raise SystemExit('HOLD: Studio requires Swift tools 6.4 or later')
+          PY
+      - name: Resolve and verify exact producer
+        run: |
+          swift package resolve
+          PYTHONDONTWRITEBYTECODE=1 python3 Scripts/verify-nr09b-producer.py root
+      - name: Run complete portable and native suite
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee "$RUNNER_TEMP/nr09b-studio-tests.log"
+          PYTHONDONTWRITEBYTECODE=1 python3 Scripts/verify-nr09b-context.py root "$RUNNER_TEMP/nr09b-studio-tests.log"
+      - name: Build native specimen
+        run: swift build --product SwiftUIMDSpecimen
+      - name: Reverify producer custody
+        run: PYTHONDONTWRITEBYTECODE=1 python3 Scripts/verify-nr09b-producer.py root
+      - name: Retain native table math evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nr09b-table-math-studio-native
+          path: ${{ runner.temp }}/nr09b-table-math-native/
+          if-no-files-found: warn
