@@ -8,11 +8,7 @@ permissions:
   contents: read
 jobs:
   core:
-    if: >-
-      (github.event_name != 'push' || github.ref == 'refs/heads/main' || matrix.os == 'ubuntu-24.04') &&
-      (github.event_name != 'pull_request' ||
-        github.event.pull_request.head.ref != 'wave/nr09b-table-math-native' ||
-        matrix.os == 'ubuntu-24.04')
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
@@ -114,11 +110,6 @@ jobs:
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.head.ref == 'wave/nr09b-table-math-native' &&
           github.event.pull_request.author_association == 'OWNER'
-        ) ||
-        (
-          github.event_name == 'workflow_dispatch' &&
-          github.actor == github.repository_owner &&
-          github.ref == 'refs/heads/wave/nr09b-table-math-native'
         )
       )
     runs-on: [self-hosted, macOS, ARM64, macos-27, scc-studio]
