@@ -8,7 +8,6 @@ permissions:
   contents: read
 jobs:
   core:
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
@@ -96,7 +95,7 @@ jobs:
 
   studio-native:
     name: Native Apple qualification (Studio)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/wave/nr09b-table-math-native'
+    if: github.ref == 'refs/heads/wave/nr09b-table-math-native' && github.actor == github.repository_owner
     runs-on: [self-hosted, macOS, ARM64, macos-27, scc-studio]
     timeout-minutes: 120
     env:
