@@ -128,3 +128,81 @@ value witnesses, not measured CSS or Apple geometry. Exact inventory
 NR09B-C01, the unreviewed prior Apple RED2 archive, and full compound/
 document/iOS/renderer qualification remain open. No dependency,
 canonical donor source, native renderer, merge, release or app changes.
+
+
+## B.5a portable GREEN acceptance / B.5b.1 RED candidate
+
+Exact GREEN f39cd861bc95b31848a556f6bc7172454007f3b1, tree
+b3c87abf6b43780ec42a9d00724fbef0bda41b05. Linux job 141551074201:
+Swift 6.4.3, build 36.33s, 79 exact root methods passed including
+all four former RED methods; 4 highlight and 13 exact donor methods
+passed including both new geometry witnesses. 96 total executions;
+generator/pins PASS. Hosted Apple job 141551074535 remains Swift
+6.1.2 HOLD. B.5a portable accepted; Apple regression for that
+commit is still to be observed in the next native return.
+
+Divide B.5b into two independently qualified slices. B.5b.1 first
+measures the reading column; B.5b.2 implements measured baseline
+spacing and local vertical geometry after width is stable.
+Alignment/indentation, mixed-line/attachment policy and compound
+placement remain explicitly gated; not complete B.5 acceptance.
+
+### B.5b.1 contract
+
+- Prepare from the exact admitted selection using the existing logical
+  reading geometry, body typography and qualified native font resolver.
+  No second font resolver, font download, or theme lookup. The receipt
+  retains selection, logical request, body font and metric authority.
+  Fixed logical px/rem widths map to points 1:1 by the existing native
+  logical point policy; do not apply text zoom to fixed widths or
+  paragraph spacing. No physical DPI equivalence claim.
+- For 52/68/84 units use the width of zero in the already once-scaled
+  body font, not a constant estimated character width. When the resolver
+  has a verified PostScript face, measure the actual Core Text zero
+  glyph advance of that face at the resolved size, recheck its name
+  and glyph validity. Label this coreTextNamedFace, not proof of all
+  rendered SwiftUI glyph runs.
+- Generic/system SwiftUI Font is opaque, including a named-family
+  fallback with no verified PostScript face. Measure the intrinsic
+  size of a fixed-size Text("0") with that exact resolved Font request
+  through the platform's native hosting measurement, outside view body,
+  once per preparation. On macOS NSHostingView.fittingSize; on iOS
+  UIHostingController.sizeThatFits(in:). Explicit source
+  swiftUIIntrinsicZero: intrinsic text width can include layout rounding;
+  it is not a verified physical advance or guaranteed CSS ch parity.
+  No arbitrary font lookup or fabricated fallback advance. Nonpositive,
+  nonfinite or otherwise invalid metrics refuse preparation. Named face
+  failure refuses rather than inventing a generic metric. iOS build/runtime
+  remains unqualified until its own gate.
+- Requested width = measured zero width times unit count. Constrain
+  it to a host-supplied finite positive available width; nil means
+  unconstrained. Zero/negative/NaN/infinite available width refuses
+  the explicit column initializer, not silently replaced by a default.
+  The opt-in SwiftUI frame offers that width to existing content; no
+  clipping, wrapping overrides for code/table, reading viewport discovery
+  or document/attachment rebinding. Noncompliant child overflow is not
+  solved by a frame and remains a compound-placement gate.
+- Unitless leading and paragraph spacing remain in the receipt but
+  are not applied by this slice. No claim of measured baseline
+  distance, first-line indent, alignment, sibling spacing or layout
+  parity. Keep paint and typography preparation identical.
+
+Four new Apple-only RED methods specify fixed measure and invalid width
+guards, exact named Menlo zero advance at three zoom levels and three
+width settings, generic intrinsic width for all three designs with an
+independent SwiftUI ImageRenderer zero probe (one-point rounding
+tolerance), and visible painted paragraph reflow at 640/214 points
+with source and inert-link conservation. Named receipt requires an
+actual installed Menlo face; absence is HOLD for that witness. Native
+PNG evidence and measured receipts will be retained in GREEN.
+The API boundaries deliberately return nil; frame not implemented.
+No existing test method, production renderer, pin or donor source
+changed. Linux remains 79 root + 4 highlight + 13 donor (96 expected).
+Apple RED expects 79 portable + 57 existing native + 13 donor
+passes, four new expected native assertion failures (153 total starts).
+Compile/toolchain failure is HOLD. The exact RED script reuses previous
+font and paint receipt checks, verifies all names, pins and helper
+paths, and writes a checksummed return. Successful RED qualification
+exit zero means expected RED, not a passing new feature.
+No merge, release, repin, app integration, or renderer-parity claims.
+NR09B-C01 and historical unreviewed B.4b RED2 archive remain open.
