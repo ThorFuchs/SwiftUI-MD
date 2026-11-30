@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import AppKit
 import CoreGraphics
 import Foundation
 import SwiftUI
@@ -235,7 +236,7 @@ private func currentMathDocument(_ session: NativeRichDocumentSession,
         return
     }
     let bodyCells = table.rows.dropFirst().flatMap(\.cells)
-    let formulaCells = bodyCells.filter { !$0.text.mathPlan!.occurrences.isEmpty }
+    let formulaCells = bodyCells.filter { $0.text.mathPlan?.occurrences.isEmpty == false }
     #expect(formulaCells.count == 2)
     let presentation = try #require(session.inlineBindings(for: key, revision: doc.revision))
     for cell in formulaCells {

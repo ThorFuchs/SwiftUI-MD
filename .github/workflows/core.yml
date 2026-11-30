@@ -129,7 +129,7 @@ jobs:
           python3 - <<'PY'
           import re, subprocess
           version = subprocess.check_output(['swift', '--version'], text=True)
-          match = re.search(r'Swift version (\\d+)\\.(\\d+)', version)
+          match = re.search(r'Swift version (\d+)\.(\d+)', version)
           if match is None or tuple(map(int, match.groups())) < (6, 4):
               raise SystemExit('HOLD: Studio requires Swift tools 6.4 or later')
           PY
