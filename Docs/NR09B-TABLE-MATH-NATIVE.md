@@ -27,3 +27,23 @@ remain unchanged; no merge or release.
 The Studio qualification job is defined in the stacked base branch `wave/nr09b-table-math-studio-base`; this keeps the parent PR #19 branch and its portable-only qualification unchanged.
 
 CI infrastructure is tracked separately in [PR #21](https://github.com/ThorFuchs/SwiftUI-MD/pull/21); this PR is stacked on that branch so its pull-request workflow can execute the Studio lane.
+
+## Native implementation candidate
+
+The native rich occurrence and plan traversal now includes actual table
+cells in row/cell order. The existing session/provider path therefore
+requests only producer-admitted typed math occurrences with their original
+revision-scoped IDs. The immutable math presentation exposes an occurrence
+to attachment index derived from completed inline presentations; duplicate
+IDs are refused and the map is revision-scoped.
+
+The semantic table preparation accepts this presentation as a separate
+input and selects only attachments whose IDs exactly match that table's
+actual cell runs. Explicit host attachments and resolved math for the same
+occurrence conflict and are refused. No unknown attachment is silently
+rebound, no source is reparsed, and no formula is inferred from dollar text.
+The existing SwiftUI Grid consumes the same presentation through
+MarkdownInlineView. A real-provider integration witness and a semantic
+table composition witness cover both paths. Studio macOS execution
+remains the required native GREEN gate; the hosted macOS-15 runner's
+Swift 6.1.2 HOLD is not counted as native qualification.

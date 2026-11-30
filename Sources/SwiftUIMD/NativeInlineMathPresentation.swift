@@ -44,9 +44,33 @@ struct NativeInlineMathPlan {
 public final class NativeInlineMathPresentation {
     let identity = UUID()
     private let texts: [UUID: NativeInlineText]
+    private let attachmentsByOccurrence: [PreparedNodeID: NativeInlineAttachment]
+    private let attachmentRevision: UUID?
 
     init(texts: [UUID: NativeInlineText]) {
         self.texts = texts
+        var attachments: [PreparedNodeID: NativeInlineAttachment] = [:]
+        var duplicates = Set<PreparedNodeID>()
+        for text in texts.values {
+            for (id, attachment) in text.attachmentPresentation?.attachments ?? [:] {
+                guard !duplicates.contains(id) else { continue }
+                if attachments[id] == nil {
+                    attachments[id] = attachment
+                } else {
+                    attachments[id] = nil
+                    duplicates.insert(id)
+                }
+            }
+        }
+        let revisions = Set(attachments.keys.map(\.revision))
+        self.attachmentRevision = revisions.count == 1 ? revisions.first : nil
+        self.attachmentsByOccurrence = attachments
+    }
+
+    /// Return only a completed math attachment for this exact revision-scoped occurrence.
+    func attachment(for id: PreparedNodeID) -> NativeInlineAttachment? {
+        guard id.revision == attachmentRevision else { return nil }
+        return attachmentsByOccurrence[id]
     }
 
     public func resolvedText(for content: NativeInlineText) -> NativeInlineText {
@@ -69,7 +93,13 @@ extension NativeMarkdownDocument {
                 for item in list.items.reversed() {
                     pending.append(contentsOf: item.placements.reversed().map(\.block))
                 }
-            default: break // table and deferred footnote math are not admitted
+            case .table(let table):
+                for row in table.rows {
+                    for cell in row.cells {
+                        if let plan = cell.text.mathPlan { plans.append(plan) }
+                    }
+                }
+            default: break // deferred footnote math remains outside this profile
             }
         }
         return plans
