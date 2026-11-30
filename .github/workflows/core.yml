@@ -98,7 +98,6 @@ jobs:
   studio-native:
     name: Native Apple qualification (Studio · Xcode 27.2)
     if: >-
-      github.event.repository.private == true &&
       (
         (
           github.event_name == 'push' &&
