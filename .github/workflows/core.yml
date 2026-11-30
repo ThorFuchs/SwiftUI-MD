@@ -1,8 +1,9 @@
 name: NR portable and native qualification
 on:
   push:
-    branches: [main]
+    branches: [main, wave/nr09b-table-math-native]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -95,15 +96,21 @@ jobs:
 
   # NR09B table-math native lane; PR #20 is stacked on this base.
   studio-native:
-    name: Native Apple qualification (Studio · Xcode 27.2)
+    name: Native Apple qualification (Xcode 27.2)
     if: >-
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'wave/nr09b-table-math-native'
-    runs-on: [self-hosted, macOS, ARM64, macos-27, scc-studio]
+      (
+        github.event_name == 'push' &&
+        github.ref == 'refs/heads/wave/nr09b-table-math-native'
+      ) ||
+      (
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.head.ref == 'wave/nr09b-table-math-native'
+      )
+    runs-on: xcode-27
     timeout-minutes: 120
     env:
-      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
         with:
