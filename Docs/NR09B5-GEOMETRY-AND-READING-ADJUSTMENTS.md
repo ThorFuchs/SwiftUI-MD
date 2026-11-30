@@ -253,3 +253,91 @@ retained but not applied by this slice; B.5b.2 requires actual baseline
 measurements, vertical placement and declared limits. No merge, release
 or app integration. NR09B-C01 and historical missing B.4b RED2 archive
 remain open; no CSS/Typst parity claims.
+
+
+## B.5b.1 GREEN accepted / B.5b.2 RED candidate
+
+Exact accepted GREEN bc3b156d0556191c8945b313d18ab7f6e4b17750,
+tree 2ec899adcb9f1721a54a27a384b1494457916338.
+Owner archive SHA-256 e468fa17455e248c094fa7fde05587006c39624b794ad83346eaaf8fb62da601
+independently recomputed, matches sidecar; 68/68 internal payload
+hashes, no unlisted/duplicate/unsafe files. arm64 macOS 27.3,
+Swift 6.4.2/Xcode 27.2. Build 22.25s; 79 portable + 61 native +
+13 donor exact passes, 17 qualification steps and overall exit zero.
+All 32 PNGs decoded. New reading originals 640x72 (3 lines) and
+214x216 (9 lines), independently counted 6717/6698 dark ink pixels,
+visible strong/emphasis/inert-link paint conserved. Nine Menlo
+advance receipts at 17/20/27pt: 10.23486328125 / 12.041015625 /
+16.25537109375 points, exact products with 52/68/84. Six generic
+intrinsic-zero probes within 0.5pt of independent rendered widths.
+Earlier native font/paint receipts PASS. Tracked source clean,
+two generated untracked locks only. Linux 141560122263:
+79 exact root + 4 highlight + 13 exact donor = 96 PASS.
+Hosted Apple 141560121982 remains Swift 6.1.2 HOLD.
+Acceptance comment 7265702174. Scoped reading width only.
+
+### B.5b.2 — native leading and local vertical geometry (RED)
+
+The first vertical projection is opt-in for an actual prepared paragraph
+or heading (including a nested paragraph when the host supplies its
+indexed context). Not a general block or document renderer.
+Use exact block occurrence, role path, selection, existing paint
+preparation and the qualified contextual reference font resolver.
+Check block role/level, path and revision before work; preserve
+ordinary paint, source bytes, attachment admission and inert links.
+Unsupported block types and foreign contexts refuse.
+
+- Keep the logical leading ratio and provenance from B.5a. Requested
+  baseline interval = that ratio * the once-scaled contextual block
+  reference font size (logical points). This is a request, not a
+  measured distance. Never multiply lineSpacing directly by the ratio.
+- For homogeneous resolved fonts only, measure the natural spacing
+  outside body with two native intrinsic Text probes in the exact
+  reference Font, one "H0H" row and three identical rows separated
+  by newline, lineSpacing(0), fixedSize. Use difference of heights
+  divided by two; this estimates the natural interval for homogeneous
+  lines, not individual baseline origins or a physical font-height
+  claim. Use platform hosting measurement as in B.5b.1.
+  Reject nonfinite/nonpositive probes; no guessed font metric.
+  Additional lineSpacing = max(0, requested - natural).
+  If requested < natural, retain native minimum and report
+  nativeMinimumRetained; never compress or clip glyphs.
+- If run fonts differ from the reference (including size/weight/slant
+  or fallback resolution), legacy fallback text is present, or
+  explicit attachments are bound, preserve the original paint and
+  attachment layout with no extra lineSpacing. Keep the requested
+  interval and disclose mixed/legacy/attachment deferral. Do not
+  claim a calibrated baseline in these cases; nil metric/extra
+  is not zero. Later mixed-line and compound gates own this policy.
+- Apply local B.5a before/after requests once as top/bottom padding
+  using 1 logical pixel -> 1 point, never text zoom. Keep explicit
+  zero. No CSS margin collapse, sibling placement, first/last
+  list trimming, container padding or native width policy changes.
+  Retain heading accessibility through the existing native HeadingView.
+  No implicit rebind, resource activation or measurement in body.
+- Actual native pixel evidence: render three identical H0H rows
+  at 2x through qualified paint, explicit leading and block view.
+  Independently measure ink-band top-to-top intervals (equal
+  repeated glyphs only) versus the unadjusted rendering and
+  requested interval with 1.5pt tolerance. Verify monotonic
+  tight/normal/relaxed, and both opposite edge expansions of
+  8/20pt, orientation-independent in the bitmap test. Preserve
+  exact source bytes. GREEN requires three new PNGs, measured
+  receipts, and independent review of actual padding direction.
+  This is not arbitrary text baseline proof or WebKit parity.
+
+Four new Apple-only RED methods cover contextual ratio / scaled
+reference and direct parent provenance, heading minimum / local
+spacing, mixed and explicit attachment preservation / identity
+refusals, and actual pixel interval/padding witnesses. They fail
+on deliberately nil-returning scaffold before any new measurement.
+No prior test, production renderer, dependency or donor changed.
+Expected Apple 79 portable + 61 native + 13 donor passes, four
+new named RED failures (157 total starts). Compile/toolchain HOLD
+is not RED. Linux remains 96 expected executions. Exact RED script
+requires all prior font, paint and reading-width receipts, helper
+paths, pins and named inventories, and emits checksummed return.
+No iOS runtime/floor qualification, margin collapse, alignment,
+indentation or compound/application integration yet. NR09B-C01 and
+historical missing B.4b RED2 archive remain documented. No merge,
+release, repin or canonical donor change.
