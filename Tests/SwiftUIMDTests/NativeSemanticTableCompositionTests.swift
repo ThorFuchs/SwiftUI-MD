@@ -119,7 +119,7 @@ private func retainTableCompositionPNG(_ image: CGImage, name: String) throws {
     let metrics = try #require(InlineAttachmentMetrics(width: 60, ascent: 24, descent: 6))
     let art = try #require(NativeInlineAttachment(metrics: metrics,
         artwork: Image(size: CGSize(width: 60, height: 30)) { cg in
-            cg.fill(Path(CGRect(x: 0, y: 0, width: 60, height: 30)), with: .color(.green))
+            cg.fill(Path(CGRect(x: 0, y: 0, width: 60, height: 30)), with: .color(Color(.sRGB, red: 0, green: 1, blue: 0)))
         }, accessibilityLabel: "cell artwork"))
     let selection = try compositionTableStyle()
     let candidate = try NativeSemanticTableRenderer.prepare(block, context: context,
@@ -230,7 +230,7 @@ private func retainTableCompositionPNG(_ image: CGImage, name: String) throws {
     let metrics = try #require(InlineAttachmentMetrics(width: 60, ascent: 24, descent: 6))
     let artwork = try #require(NativeInlineAttachment(metrics: metrics,
         artwork: Image(size: CGSize(width: 60, height: 30)) { cg in
-            cg.fill(Path(CGRect(x: 0, y: 0, width: 60, height: 30)), with: .color(.green))
+            cg.fill(Path(CGRect(x: 0, y: 0, width: 60, height: 30)), with: .color(Color(.sRGB, red: 0, green: 1, blue: 0)))
         }, accessibilityLabel: formula.fallback))
     let resolved = try NativeInlineTextRenderer.prepare(cell.content, style: .init(),
         attachments: [formulaRun.id: artwork])
