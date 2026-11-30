@@ -97,20 +97,7 @@ jobs:
   # NR09B table-math native lane; PR #20 is stacked on this base.
   studio-native:
     name: Native Apple qualification (Studio · Xcode 27.2)
-    if: >-
-      (
-        (
-          github.event_name == 'push' &&
-          github.ref == 'refs/heads/wave/nr09b-table-math-native' &&
-          github.actor == github.repository_owner
-        ) ||
-        (
-          github.event_name == 'pull_request' &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.head.ref == 'wave/nr09b-table-math-native' &&
-          github.event.pull_request.author_association == 'OWNER'
-        )
-      )
+    if: github.event_name == 'push' && github.ref == 'refs/heads/wave/nr09b-table-math-native'
     runs-on: [self-hosted, macOS, ARM64, macos-27, scc-studio]
     timeout-minutes: 120
     env:
