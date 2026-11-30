@@ -24,7 +24,7 @@ the exact table formulas do not reach the provider or the native Grid.
 No implementation or acceptance claim in this commit. PR #18 and #19
 remain unchanged; no merge or release.
 
-The Xcode 27.2 qualification job is defined in the stacked base branch `wave/nr09b-table-math-studio-base`; this keeps the parent PR #19 branch and its portable-only qualification unchanged.
+The Studio Xcode 27.2 qualification job is defined in the stacked base branch `wave/nr09b-table-math-studio-base`; this keeps the parent PR #19 branch and its portable-only qualification unchanged.
 
 CI infrastructure is tracked separately in [PR #21](https://github.com/ThorFuchs/SwiftUI-MD/pull/21); this PR is stacked on that branch so its pull-request workflow can execute the Studio lane.
 
