@@ -225,6 +225,15 @@ private func currentMathDocument(_ session: NativeRichDocumentSession,
     let doc = try currentMathDocument(session, key)
 
     #expect(doc.source.utf8.elementsEqual(source.utf8))
+    guard case .table(let parsedTable) = try #require(doc.preparedDisplay.document.blocks.first).content else {
+        Issue.record("Expected prepared table provenance")
+        return
+    }
+    let tableOrigins = parsedTable.rows.flatMap(\.cells).flatMap(\.content).compactMap { run -> MarkdownMathOrigin? in
+        if case .mathInline(let formula) = run.content { return formula.origin }
+        return nil
+    }
+    #expect(tableOrigins == [.decodedTableCell, .decodedTableCell])
     #expect(doc.richOccurrences.map(\.source.kind) == [.mathInline, .mathInline])
     #expect(doc.richOccurrences.map(\.source.source) == ["x^2", "a|b"])
     #expect(Set(doc.richOccurrences.map(\.id)).count == 2)

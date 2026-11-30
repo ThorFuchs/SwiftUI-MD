@@ -212,7 +212,7 @@ private func retainTableCompositionPNG(_ image: CGImage, name: String) throws {
 
 @Test @MainActor func nr09bNativeTableConsumesExactResolvedMathPresentation() throws {
     _ = NSApplication.shared
-    let source = "| Formula | Other |\\n| --- | --- |\\n| Before $x^2$ after | literal |\\n"
+    let source = "| Formula | Other |\n| --- | --- |\n| Before $x^2$ after | literal |\n"
     let doc = PreparedDisplayDocument(try MarkdownPreparer().prepare(
         source, mathRecognition: .enabledIncludingTableCells))
     let block = try #require(doc.blocks.first)
