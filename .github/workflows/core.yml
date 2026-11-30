@@ -1,13 +1,14 @@
 name: NR portable and native qualification
 on:
   push:
-    branches: [main]
+    branches: [main, wave/nr09b-table-math-native]
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   core:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
@@ -99,15 +100,15 @@ jobs:
       github.event.repository.private == true &&
       (
         (
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/wave/nr09b-table-math-native' &&
+          github.actor == github.repository_owner
+        ) ||
+        (
           github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.head.ref == 'wave/nr09b-table-math-native' &&
-          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
-        ) ||
-        (
-          github.event_name == 'workflow_dispatch' &&
-          github.actor == github.repository_owner &&
-          github.ref == 'refs/heads/wave/nr09b-table-math-native'
+          github.event.pull_request.author_association == 'OWNER'
         )
       )
     runs-on: [self-hosted, macOS, ARM64, macos-27, scc-studio]
