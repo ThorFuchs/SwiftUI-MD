@@ -93,6 +93,7 @@ jobs:
           path: ${{ runner.temp }}/swiftuimd-evidence/
           if-no-files-found: error
 
+  # NR09B table-math native lane; PR #20 is stacked on this base.
   studio-native:
     name: Native Apple qualification (Studio)
     runs-on: [self-hosted, macOS, ARM64, macos-27, scc-studio]
