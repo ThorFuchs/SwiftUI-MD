@@ -1,0 +1,77 @@
+name: NR09B native qualification — Studio
+
+on:
+  push:
+    branches:
+      - wave/nr09b-table-math-native
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nr09b-native-qualification-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native:
+    name: macOS ARM64 · Xcode 27.2 · Swift 6.4+
+    if: >-
+      github.repository == 'ThorFuchs/SwiftUI-MD' &&
+      (
+        (
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/wave/nr09b-table-math-native' &&
+          github.actor == github.repository_owner
+        ) ||
+        (
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'wave/nr09b-table-math-native' &&
+          github.event.pull_request.author_association == 'OWNER'
+        )
+      )
+    runs-on: [self-hosted, macOS, ARM64, macos-27, scc-studio]
+    timeout-minutes: 120
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+      SWIFTUIMD_NATIVE_EVIDENCE_DIR: ${{ runner.temp }}/nr09b-table-math-native
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact source and Studio toolchain
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          xcodebuild -version | tee "$RUNNER_TEMP/nr09b-studio-xcode.txt"
+          grep -Fx 'Xcode 27.2' "$RUNNER_TEMP/nr09b-studio-xcode.txt"
+          swift --version | tee "$RUNNER_TEMP/nr09b-studio-swift.txt"
+          python3 - <<'PY'
+          import re, subprocess
+          version = subprocess.check_output(['swift', '--version'], text=True)
+          match = re.search(r'Swift version ([0-9]+)[.]([0-9]+)', version)
+          if match is None or tuple(map(int, match.groups())) < (6, 4):
+              raise SystemExit('HOLD: Studio requires Swift tools 6.4 or later')
+          PY
+      - name: Resolve and verify exact Swift-GFM producer
+        run: |
+          swift package resolve
+          PYTHONDONTWRITEBYTECODE=1 python3 Scripts/verify-nr09b-producer.py root
+      - name: Run complete portable and native suite
+        run: |
+          mkdir -p "$SWIFTUIMD_NATIVE_EVIDENCE_DIR"
+          set -o pipefail
+          swift test 2>&1 | tee "$SWIFTUIMD_NATIVE_EVIDENCE_DIR/nr09b-studio-tests.log"
+          PYTHONDONTWRITEBYTECODE=1 python3 Scripts/verify-nr09b-context.py root "$SWIFTUIMD_NATIVE_EVIDENCE_DIR/nr09b-studio-tests.log"
+      - name: Build native specimen
+        run: swift build --product SwiftUIMDSpecimen
+      - name: Reverify producer custody
+        run: PYTHONDONTWRITEBYTECODE=1 python3 Scripts/verify-nr09b-producer.py root
+      - name: Retain native qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nr09b-native-qualification
+          path: ${{ runner.temp }}/nr09b-table-math-native/
+          if-no-files-found: warn
