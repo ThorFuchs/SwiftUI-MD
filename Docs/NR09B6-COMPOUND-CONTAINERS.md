@@ -80,3 +80,21 @@ rich lifecycle (math/images/highlight/code/diagrams), then B.7
 integrated native evidence, property matrix and iOS SDK floor.
 NR09B-C01 and historical missing B.4b RED2 archive remain recorded.
 No merge, release, repin, donor change or ViewMarkdown integration.
+
+## B.6a RED observed / GREEN candidate
+
+Exact RED 393346da8aedaea474b54741e289155d839806fe, tree
+18d8ee53814b2194c75cba24c33503846260b6e1. Linux job 141575993749:
+Swift 6.4.3, build 37.87s; 83 distinct starts, 79 prior passes and
+four exact new scaffold assertion failures, 1.619s. No duplicate
+or unaccounted starts. Hosted Apple preflight HOLD.
+GREEN resolves immediate indexed list/quote requests using admitted
+values and prior typography/paint/spacing; validates item and child
+paths, preserves parser identity/ordinal/task state/tightness,
+fixed root lengths, zero overrides and donor-specific v2 task gaps.
+Two actual donor declaration witnesses cover both profiles/modes,
+nested after, rail/padding, marker styles and task gap/paint.
+No counter formatting, native placement, or CSS computed parity.
+Expected 83 portable + 4 highlight + 15 donor; 65 native unchanged.
+All previous tests, pinned sources and dependencies conserved.
+GREEN not yet executed. Keep its CI isolated from parallel follow-up RED work.
