@@ -53,3 +53,27 @@ The native pixel witnesses use an explicit sRGB primary rather than the semantic
 ### Pixel-witness correction
 
 Both semantic-table fixtures now paint an explicit sRGB primary green (`Color(.sRGB, red: 0, green: 1, blue: 0)`) rather than semantic `Color.green`. The latter resolved to the platform palette value observed in the first Xcode 27.2 run, so the former makes the pixel assertion test the attachment's actual deterministic output. The new exact head must pass both semantic-table pixel witnesses before acceptance.
+
+## Mainline consolidation qualification
+
+Historical native evidence: exact candidate `c210db702d78d4dcbaffbfb173f216a8ec955615`,
+[run 46470182837](https://github.com/ThorFuchs/SwiftUI-MD/actions/runs/46470182837/job/142029620122),
+Apple Swift 6.4.2 / Xcode 27.2, 103/103 portable and 73/73 native
+methods, both corrected pixel witnesses, the deterministic PDF provider
+session and the native specimen build passed. The root producer checkout
+was verified before and after the tests. Artifact 15402543691 is retained.
+
+The latest product-source tree and test assertions are unchanged since
+that evidence; changes before this consolidation concerned CI, documentation
+and test comments. The former workflow had duplicate mapping keys and the
+temporary main workflow had an invalid job-level runner context. Consolidate
+to one Linux + Xcode 27.2 workflow, retaining all original tests and
+integrated qualification, adding explicit rich-adapter and highlight
+inventory checks and retaining source/toolchain/test/image evidence. Retire
+the temporary main workflow; its history is preserved via the merge parent.
+
+Exact input heads: native d39e6467000763771a964a7feda2301f3fea78a0, CI stack 9f22c11c3b3d5167e51dd4cdb8a401fe1e77b246, prior main 4dfa2dea2827fde795ec503a42dfb5be1e733776.
+The tree is a cumulative integration candidate, not an accepted main state.
+A fresh full matrix is required, including real legacy-provider and
+integrated qualification, before main merge. No release or dependency
+revision changes. Native Swift Math Engine integration remains separate.
