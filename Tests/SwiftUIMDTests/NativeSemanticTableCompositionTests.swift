@@ -118,7 +118,8 @@ private func retainTableCompositionPNG(_ image: CGImage, name: String) throws {
     #expect(row.cells[2].content.runs.allSatisfy { $0.role != .mathInline })
     let metrics = try #require(InlineAttachmentMetrics(width: 60, ascent: 24, descent: 6))
     let art = try #require(NativeInlineAttachment(metrics: metrics,
-        artwork: Image(size: CGSize(width: 60, height: 30)) { cg in
+        artwork: // Fixed sRGB primary keeps pixel witnesses independent of semantic Color.green.
+        Image(size: CGSize(width: 60, height: 30)) { cg in
             cg.fill(Path(CGRect(x: 0, y: 0, width: 60, height: 30)), with: .color(Color(.sRGB, red: 0, green: 1, blue: 0)))
         }, accessibilityLabel: "cell artwork"))
     let selection = try compositionTableStyle()
@@ -229,7 +230,8 @@ private func retainTableCompositionPNG(_ image: CGImage, name: String) throws {
     let plan = try #require(NativeInlineMathPlan(projection: cell.content, style: .init()))
     let metrics = try #require(InlineAttachmentMetrics(width: 60, ascent: 24, descent: 6))
     let artwork = try #require(NativeInlineAttachment(metrics: metrics,
-        artwork: Image(size: CGSize(width: 60, height: 30)) { cg in
+        artwork: // Fixed sRGB primary keeps pixel witnesses independent of semantic Color.green.
+        Image(size: CGSize(width: 60, height: 30)) { cg in
             cg.fill(Path(CGRect(x: 0, y: 0, width: 60, height: 30)), with: .color(Color(.sRGB, red: 0, green: 1, blue: 0)))
         }, accessibilityLabel: formula.fallback))
     let resolved = try NativeInlineTextRenderer.prepare(cell.content, style: .init(),
