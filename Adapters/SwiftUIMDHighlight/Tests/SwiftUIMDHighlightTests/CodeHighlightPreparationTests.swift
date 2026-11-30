@@ -114,3 +114,71 @@ private func display(_ source: String) throws -> PreparedDisplayDocument {
     #expect(result.analyzedBytes <= CodeHighlightPreparation.maximumBatchBytes)
     #expect(result.results[try #require(doc.blocks.last).id] == nil)
 }
+
+@Test func rawHTMLUsesExplicitXMLGrammarAndPreservesTypedOccurrenceBytes() async throws {
+    let source = """
+    <div class="note">
+    <strong>café</strong>
+    </div>
+
+    Text <em>literal</em>.
+
+    | H |
+    | --- |
+    | <b>x</b> |
+
+    First[^n].
+
+    [^n]: Note <i>here</i>.
+
+    ```html
+    <p>fenced</p>
+    ```
+    """
+    let doc = PreparedDisplayDocument(try MarkdownPreparer().prepare(source,
+        configuration: .init(extensions: .gfm, options: [.footnotes])))
+    let inventory = try #require(RawHTMLHighlightInventory.prepare(doc))
+    try #require(inventory.sources.count == 7)
+    let result = try await CodeHighlightPreparation().prepare(doc)
+    #expect(result.revision == doc.revision)
+    #expect(result.attempts == 8)
+    #expect(result.results.count == 8)
+    for input in inventory.sources {
+        guard case .ready(let value)? = result.results[input.id] else {
+            Issue.record("Expected explicit XML analysis for actual HTML occurrence")
+            continue
+        }
+        #expect(input.admits(value))
+        #expect(value.language == "xml")
+        #expect(value.runs.map(\.text).joined().utf8.elementsEqual(input.source.utf8))
+    }
+    let htmlBlock = try #require(inventory.sources.first)
+    if case .ready(let value)? = result.results[htmlBlock.id] {
+        #expect(value.runs.contains { !$0.scopes.isEmpty })
+    }
+    let fence = try #require(doc.blocks.first { if case .code = $0.content { true } else { false } })
+    guard case .code(let code) = fence.content else { return }
+    #expect(result.highlight(for: fence.id, code: code)?.language == "html")
+    #expect(doc.document.source.utf8.elementsEqual(source.utf8))
+}
+
+@Test func rawHTMLAndCodeShareOneOccurrenceAndInputBudget() async throws {
+    let big = "<div>\n" + String(repeating: "x", count: CodeHighlightPreparation.maximumBlockBytes + 1) + "\n</div>"
+    let pairs = Array(repeating: "Tag <b>.\n\n```swift\nlet x = 1\n```", count: 16)
+    let source = ([big] + pairs).joined(separator: "\n\n")
+    let doc = try display(source)
+    let inventory = try #require(RawHTMLHighlightInventory.prepare(doc))
+    try #require(inventory.sources.count == 17)
+    let result = try await CodeHighlightPreparation().prepare(doc)
+    let oversized = try #require(inventory.sources.first)
+    guard case .inputBudgetExceeded? = result.results[oversized.id] else {
+        Issue.record("Oversized raw HTML must be refused before analysis")
+        return
+    }
+    #expect(result.results.count == 32)
+    #expect(result.attempts == 31)
+    #expect(result.analyzedBytes <= CodeHighlightPreparation.maximumBatchBytes)
+    let last = try #require(doc.blocks.last)
+    #expect(result.results[last.id] == nil)
+    #expect(doc.document.source.utf8.elementsEqual(source.utf8))
+}
