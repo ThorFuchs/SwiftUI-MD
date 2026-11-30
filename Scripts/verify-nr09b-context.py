@@ -14,13 +14,13 @@ if __name__ == "__main__":
     scope, logfile = sys.argv[1:]
     if scope == "root":
         groups = [checker.inventory(ROOT / "Tests/SwiftUIMDCoreTests")]
-        expected = [75]
+        expected = [79]
         if sys.platform == "darwin":
             groups.append(checker.inventory(ROOT / "Tests/SwiftUIMDTests"))
             expected.append(57)
     elif scope == "witness":
         groups = [checker.inventory(ROOT / "Qualification/NR09A/Tests")]
-        expected = [11]
+        expected = [13]
     else:
         raise SystemExit("Unknown scope")
     checker.require([len(g) for g in groups] == expected, "Unexpected context test inventory")

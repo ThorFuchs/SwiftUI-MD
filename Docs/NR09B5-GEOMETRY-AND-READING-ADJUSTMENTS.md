@@ -95,3 +95,36 @@ donor sources or native renderer changed. Require exact RED2 Linux
 execution: 79 starts, 75 prior passes, precisely four expected
 scaffold assertion failures, no unaccounted methods. A compiler
 failure is HOLD, not RED. GREEN still gated on observed RED.
+
+
+## B.5a RED2 observed / GREEN candidate
+
+Exact RED2 ffd48e1dd307585fee7cd5f9d86f9927b0f0ee70, tree
+5cceb5a93c6627d25a44d063097c6ce108aa4ef6. Linux job 141540449902:
+Swift 6.4.3, build 29.07s, 79 unique starts, 75 previous passes,
+exactly four new scaffold assertion failures, no missing or duplicate
+starts, 0.959s. Hosted Apple job 141540450151 preflight HOLD.
+Portable RED independently accepted. Downstream highlight/donor skipped.
+
+GREEN implements the three typed channels without native layout changes.
+Fixed px/rem lengths use the canonical 16px root reference, independent
+of textPercent. Width adjustments preserve zero-glyph units. Effective
+leading tracks applicable local declarations and the already resolved
+direct parent; no descendant paragraph inherits a distant override as
+a direct parent rule. Task leading extends the agreed same-element
+native overlay; explicit task > list base, absent v1 task cannot grant
+new properties. Heading default 1.2 and local spacing defaults mirror
+the pinned donor baseline and final pre/list/table rules. Explicit zero
+survives. No actual line height, glyph metric, margin collapse,
+indentation, alignment, table placement or document integration claim.
+
+All four RED methods and all earlier root/native methods unchanged.
+Two actual pinned donor declaration witnesses cover both modes/profiles,
+85/100/135 text zoom, all four width/leading choices, local spacing
+and zero overrides, absent direct-parent leading, explicit active task
+leading and heading-local defaults. These are declaration and logical
+value witnesses, not measured CSS or Apple geometry. Exact inventory
+79 portable, 57 Apple-only, 13 donor; GREEN execution pending.
+NR09B-C01, the unreviewed prior Apple RED2 archive, and full compound/
+document/iOS/renderer qualification remain open. No dependency,
+canonical donor source, native renderer, merge, release or app changes.
