@@ -49,3 +49,7 @@ remains the required native GREEN gate; the hosted macOS-15 runner's
 Swift 6.1.2 HOLD is not counted as native qualification.
 
 The native pixel witnesses use an explicit sRGB primary rather than the semantic SwiftUI `Color.green`, so the assertions measure deterministic rendered pixels rather than a platform palette color.
+
+### Pixel-witness correction
+
+Both semantic-table fixtures now paint an explicit sRGB primary green (`Color(.sRGB, red: 0, green: 1, blue: 0)`) rather than semantic `Color.green`. The latter resolved to the platform palette value observed in the first Xcode 27.2 run, so the former makes the pixel assertion test the attachment's actual deterministic output. The new exact head must pass both semantic-table pixel witnesses before acceptance.
