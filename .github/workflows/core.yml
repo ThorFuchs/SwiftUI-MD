@@ -1,7 +1,7 @@
 name: NR portable and native qualification
 on:
   push:
-    branches: [main, wave/nr09b-table-math-native]
+    branches: [main, wave/nr09b-table-math-native, wave/nr09b-table-math-native-qualified]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
@@ -100,12 +100,27 @@ jobs:
     if: >-
       (
         github.event_name == 'push' &&
-        github.ref == 'refs/heads/wave/nr09b-table-math-native'
+        (
+          github.ref == 'refs/heads/main' ||
+          github.ref == 'refs/heads/wave/nr09b-table-math-native' ||
+          github.ref == 'refs/heads/wave/nr09b-table-math-native-qualified'
+        )
       ) ||
       (
         github.event_name == 'pull_request' &&
         github.event.pull_request.head.repo.full_name == github.repository &&
-        github.event.pull_request.head.ref == 'wave/nr09b-table-math-native'
+        (
+          github.event.pull_request.head.ref == 'wave/nr09b-table-math-native' ||
+          github.event.pull_request.head.ref == 'wave/nr09b-table-math-native-qualified'
+        )
+      ) ||
+      (
+        github.event_name == 'workflow_dispatch' &&
+        (
+          github.ref == 'refs/heads/main' ||
+          github.ref == 'refs/heads/wave/nr09b-table-math-native' ||
+          github.ref == 'refs/heads/wave/nr09b-table-math-native-qualified'
+        )
       )
     runs-on: xcode-27
     timeout-minutes: 120
