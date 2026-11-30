@@ -47,3 +47,5 @@ MarkdownInlineView. A real-provider integration witness and a semantic
 table composition witness cover both paths. Xcode 27.2 macOS execution
 remains the required native GREEN gate; the hosted macOS-15 runner's
 Swift 6.1.2 HOLD is not counted as native qualification.
+
+The native pixel witnesses use an explicit sRGB primary rather than the semantic SwiftUI `Color.green`, so the assertions measure deterministic rendered pixels rather than a platform palette color.
