@@ -23,3 +23,5 @@ RED expected: current native rich traversal excludes table cells, so
 the exact table formulas do not reach the provider or the native Grid.
 No implementation or acceptance claim in this commit. PR #18 and #19
 remain unchanged; no merge or release.
+
+The Studio qualification job is defined in the stacked base branch `wave/nr09b-table-math-studio-base`; this keeps the parent PR #19 branch and its portable-only qualification unchanged.
