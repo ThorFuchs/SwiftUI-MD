@@ -69,7 +69,7 @@ not yet wired through the full document/session/attachment dispatch.
 | emphasis | Ordered semantic path and italic/explicit role font | Full reader binding; mixed-line metrics limitations |
 | strong | Ordered semantic path and weight | Full reader binding; mixed-line metrics limitations |
 | link | Destination/title metadata retained; deliberately inert text | NR09C host-authorized activation, accessibility and invalid URL refusal |
-| image | Typed resource reference/alt; explicit host-admitted still PNG/JPEG, inline and standalone native image | Conserve exact revision/catalog/style rebind; image role still reserved in canonical profile |
+| image | Typed resource reference/alt; explicit host-admitted still PNG/JPEG, inline and standalone native image | Conserve exact revision/catalog/style rebind including table cells; existing automatic image traversal omits tables; image role still reserved in canonical profile |
 | strikethrough | Native structural strike; semantic decoration receipt | Whole-reader integration; line continuity limits explicit |
 | table | Existing native Grid; portable V2 table geometry, row/cell identity and physical alignment qualified | Common measured tracks, row paint once, cell layer, clipping/overflow policy and rich cells |
 | tableRow | Header/body row identities and legacy background | Actual odd body ordinal, whole-row paint/stripe and row layout |
@@ -185,7 +185,12 @@ the exact selection, preparation and occurrence identity, with
 source parsing independent of style/width and producer keys unchanged
 when only layout changes. Reproject paint rather than falling back to
 legacy styles on a completed artifact. Existing NR08D fixture should
-be rerun through actual semantic full-document entry point, including
+be rerun through actual semantic full-document entry point. In particular,
+NativeDocumentImages.prepareImages currently visits only paragraph/heading
+and recursive quote/list placements; it skips NativeTableBlock. This is a
+real image-binding gap, not the upstream exclusion of math in table cells.
+Add positive host-admitted image-in-cell witnesses (and unknown/stale
+catalog refusal) to the native table and integrated gates, including
 mixed math/image, highlight, diagrams, nested content, appearance,
 reflow, failures, source edit and catalog revocation.
 
