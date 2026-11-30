@@ -134,3 +134,18 @@ unchanged; no pins/donor/native renderer change. Expected 100 root
 71 remains pending; no native acceptance, merge, app/editor integration.
 Separate Swift-GFM draft PR #16 introduces opt-in decoded cell math
 RED contract on exact typed AST producer; current consumer pin unchanged.
+
+## Raw HTML producer slice
+
+Tests-only RED candidate 63dd783eaeff41a40191d188a1afb243f87ecc28: two adapter witnesses (typed raw HTML
+in root, paragraph, table and retained endnote; shared occurrence/input
+budget across fences and HTML). This candidate changes only portable
+analysis: one bounded typed input traversal and the pinned Swift-Highlight
+XML grammar, exact admission and shared limits for real code fences and
+raw HTML. Code fences in retained endnote bodies also enter the same
+bounded traversal. No generated fences, auto-detection, extra resource
+authority, new dependencies or native UI claims. The original source and
+the existing revision-bound provider carrier are conserved. RED execution
+and GREEN execution must be verified independently. Native presentation,
+table attachments, recursive composition and focus navigation remain
+separate Apple qualification gates.
