@@ -26,6 +26,12 @@ extension NativeMarkdownDocument {
                 for item in list.items.reversed() {
                     pending.append(contentsOf: item.placements.reversed().map(\.block))
                 }
+            case .table(let table):
+                for row in table.rows {
+                    for cell in row.cells {
+                        result.append(contentsOf: cell.text.mathPlan?.occurrences ?? [])
+                    }
+                }
             default: break
             }
         }

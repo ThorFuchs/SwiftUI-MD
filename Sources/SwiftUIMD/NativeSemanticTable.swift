@@ -54,6 +54,7 @@ public enum NativeSemanticTableRenderer {
     public static func prepare(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection,
         availableWidth: Double, style: NativeInlineStyle = .init(),
+        inlineMath: NativeInlineMathPresentation? = nil,
         attachments: [PreparedNodeID: NativeInlineAttachment] = [:]) throws
         -> NativeSemanticTablePreparation? {
         guard block.id.revision == context.revision,
@@ -107,7 +108,13 @@ public enum NativeSemanticTableRenderer {
                 let target = resolved.cells[index]
                 var local: [PreparedNodeID: NativeInlineAttachment] = [:]
                 for id in target.runIDs {
-                    if let artifact = attachments[id] { local[id] = artifact }
+                    let explicit = attachments[id]
+                    let math = inlineMath?.attachment(for: id)
+                    guard explicit == nil || math == nil else {
+                        throw InlineAttachmentBindingError.duplicateOccurrence(id)
+                    }
+                    if let explicit { local[id] = explicit }
+                    else if let math { local[id] = math }
                 }
                 guard let paint = try NativeSemanticPaintRenderer.prepare(cell.content,
                     context: context, selection: selection, style: style, attachments: local),
