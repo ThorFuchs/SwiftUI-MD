@@ -206,3 +206,50 @@ paths, and writes a checksummed return. Successful RED qualification
 exit zero means expected RED, not a passing new feature.
 No merge, release, repin, app integration, or renderer-parity claims.
 NR09B-C01 and historical unreviewed B.4b RED2 archive remain open.
+
+
+## B.5b.1 RED accepted / GREEN candidate
+
+Exact RED 1e4deb8d5d7a1837c5a2dfeea520c963995caf86, tree
+5cce017ca5b3beec6a7678096f3fe1d3ab038b36, direct B.5a GREEN parent.
+Owner Apple RED archive SHA-256
+b56f0530e7d45f9c87b413e2f6cd7a3b720888477356b2426c9da53d6007507f:
+independently recomputed, matches sidecar, 65/65 manifest payloads
+match, no unlisted or nonregular files. macOS 27.3 (26C5035r), Swift
+6.4.2, Xcode 27.2 (27B48), arm64. Root build 35.14s. Exact root
+140 unique starts, 79 portable and 57 native passes, exactly four
+new native scaffold failures; 13 exact donor starts/passes. 149
+previous passes, four expected RED, no unaccounted starts. Root exit
+1 expected; exact RED verifier and other qualification steps PASS,
+overall exit 0. All 30 existing PNGs independently decoded; previous
+six named families, typography wrap, nine paint PNG receipts passed.
+Source tracked clean, two generated untracked locks only.
+Linux job 141555895233: 79 exact root + 4 highlight + 13 exact donor
+= 96 PASS, pins/generator passed. Hosted Apple 141555894919 remains
+Swift 6.1.2 toolchain HOLD. Native RED independently accepted.
+
+GREEN implements the scoped native reading preparation and constrained
+column: use the logical reading projection, once-scaled body typography
+and existing native font resolver. Fixed width stays in logical points,
+no glyph probe needed. Symbolic width uses Core Text U+0030 advance of
+the verified PostScript face (family/name/glyph/finite advance checked),
+or actual SwiftUI intrinsic zero Text probe using NSHostingView on macOS
+and UIHostingController on iOS for opaque generic/fallback fonts. Keep
+the metric-source distinction; no invented fallback face or zero width,
+no additional font scaling. The host's positive finite width caps the
+request, nil is unconstrained. Frame offers the width to existing
+content without clipping, resource activation or automatic rebinding.
+No measurement in body; no changes to typography, paint, portable
+geometry, donor, dependency pins or any of the 153 test methods.
+
+GREEN inventories: 79 portable, 61 native, 13 donor. Preserve existing
+font/paint receipts; require nine named and six generic metric receipts,
+independent generic rendered-zero comparison, one actual reflow receipt
+and two new PNGs at 640/214 points. The exact new script runs all tests,
+pins and previous evidence checks. Native compilation/execution and
+visual review still pending. iOS implementation path is unqualified;
+no platform-floor change. The leading ratio and paragraph spacing are
+retained but not applied by this slice; B.5b.2 requires actual baseline
+measurements, vertical placement and declared limits. No merge, release
+or app integration. NR09B-C01 and historical missing B.4b RED2 archive
+remain open; no CSS/Typst parity claims.
