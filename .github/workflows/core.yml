@@ -100,7 +100,6 @@ jobs:
     timeout-minutes: 120
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
-      SWIFTUIMD_NATIVE_EVIDENCE_DIR: ${{ runner.temp }}/nr09b-table-math-native
     steps:
       - uses: actions/checkout@v4
         with:
@@ -115,7 +114,7 @@ jobs:
           python3 - <<'PY'
           import re, subprocess
           version = subprocess.check_output(['swift', '--version'], text=True)
-          match = re.search(r'Swift version (\\d+)\\.(\\d+)', version)
+          match = re.search(r'Swift version (\d+)\.(\d+)', version)
           if match is None or tuple(map(int, match.groups())) < (6, 4):
               raise SystemExit('HOLD: Studio requires Swift tools 6.4 or later')
           PY
@@ -124,6 +123,8 @@ jobs:
           swift package resolve
           PYTHONDONTWRITEBYTECODE=1 python3 Scripts/verify-nr09b-producer.py root
       - name: Run complete portable and native suite
+        env:
+          SWIFTUIMD_NATIVE_EVIDENCE_DIR: ${{ runner.temp }}/nr09b-table-math-native
         run: |
           mkdir -p "$SWIFTUIMD_NATIVE_EVIDENCE_DIR"
           set -o pipefail
