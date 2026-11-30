@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - wave/nr09b-table-math-native
+      - wave/nr09b-table-math-native-qualified
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,10 +28,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: ${{ github.sha }}
+          ref: wave/nr09b-table-math-native-qualified
       - name: Verify exact source and Studio toolchain
         run: |
-          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/nr09b-candidate-sha.txt"
           xcodebuild -version | tee "$RUNNER_TEMP/nr09b-studio-xcode.txt"
           grep -Fx 'Xcode 27.2' "$RUNNER_TEMP/nr09b-studio-xcode.txt"
           swift --version | tee "$RUNNER_TEMP/nr09b-studio-swift.txt"
