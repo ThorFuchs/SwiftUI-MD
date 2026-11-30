@@ -5,7 +5,7 @@ import SwiftUIMDCore
 import Testing
 
 @Test func nr09bRawHTMLInventoryRetainsTypedLiteralAndNoSyntheticCodeFence() throws {
-    let source = "<div class=\"note\">\n<script>example()</script>\n</div>\n\nText <em>literal</em>.\n\n| H |\n| --- |\n| <b>x</b> |\n\n\`\`\`html\n<i>fence</i>\n\`\`\`\n"
+    let source = "<div class=\"note\">\n<script>example()</script>\n</div>\n\nText <em>literal</em>.\n\n| H |\n| --- |\n| <b>x</b> |\n\n```html\n<i>fence</i>\n```\n"
     let doc = PreparedDisplayDocument(try MarkdownPreparer().prepare(source))
     let index = try #require(RawHTMLHighlightInventory.prepare(doc))
     #expect(index.revision == doc.revision)
