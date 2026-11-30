@@ -61,3 +61,14 @@ transparency, local cell paint and rule geometry. Explicit overflow
 must retain full content; source/occurrence/style identity conserved.
 No native measurement in this portable stage, no native table
 acceptance, merge, app/editor integration or repin.
+
+## RED observed / GREEN candidate
+
+Exact RED 2e2dc2a91c295e2a54da510159b882309f29f5c6, tree
+4a7351b3d49397b683e418fd304b2dfb9b81ef25. Linux job 141870704951:
+Swift 6.4.3, build 51.14s, 94 distinct starts, 90 prior passes and
+four exact scaffold failures (four issues), 0.965s. No unaccounted
+starts. Hosted macOS did not qualify. GREEN implements the proposed
+bounded width allocation without native measurement or changes to
+prior tests. Expected 94 portable + 4 highlight + 17 donor = 115 Linux
+executions; 69 native unchanged. Actual GREEN execution pending.
