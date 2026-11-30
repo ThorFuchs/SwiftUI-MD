@@ -16,21 +16,7 @@ concurrency:
 jobs:
   native:
     name: macOS ARM64 · Xcode 27.2 · Swift 6.4+
-    if: >-
-      github.repository == 'ThorFuchs/SwiftUI-MD' &&
-      (
-        (
-          github.event_name == 'push' &&
-          github.ref == 'refs/heads/wave/nr09b-table-math-native' &&
-          github.actor == github.repository_owner
-        ) ||
-        (
-          github.event_name == 'pull_request' &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.head.ref == 'wave/nr09b-table-math-native' &&
-          github.event.pull_request.author_association == 'OWNER'
-        )
-      )
+    if: github.actor == 'ThorFuchs'
     runs-on: [self-hosted, macOS, ARM64, macos-27, scc-studio]
     timeout-minutes: 120
     env:
