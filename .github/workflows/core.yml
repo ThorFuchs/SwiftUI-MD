@@ -95,11 +95,11 @@ jobs:
 
   # NR09B table-math native lane; PR #20 is stacked on this base.
   studio-native:
-    name: Native Apple qualification (Studio)
-    runs-on: [self-hosted, macOS, ARM64, macos-27, scc-studio]
+    name: Native Apple qualification (Xcode 27.2)
+    runs-on: xcode-27
     timeout-minutes: 120
     env:
-      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
         with:
