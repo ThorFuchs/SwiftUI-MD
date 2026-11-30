@@ -100,7 +100,7 @@ jobs:
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'wave/nr09b-table-math-native' || github.event.pull_request.head.ref == 'wave/nr09b-table-math-native-qualification')
+      (github.event.pull_request.head.ref == 'wave/nr09b-table-math-native' || github.event.pull_request.head.ref == 'wave/nr09b-table-math-native-qualification' || github.event.pull_request.head.ref == 'wave/nr09b-table-math-native-qualified')
     runs-on: xcode-27
     timeout-minutes: 120
     env:
