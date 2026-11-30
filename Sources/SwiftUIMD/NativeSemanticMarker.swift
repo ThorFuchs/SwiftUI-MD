@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import Foundation
 import SwiftUI
 import SwiftUIMDCore
 
@@ -12,14 +13,53 @@ public struct NativeSemanticMarkerPreparation {
     public let ordinaryForeground: SemanticForegroundValue?
     public let ordinaryGlyphSizePoints: Double?
     public let taskMarker: SemanticTaskMarkerRequest?
+    // Prepared once; no surface preparation in view body.
+    fileprivate let taskSurface: NativeSemanticSurfaceView?
 }
 
 @MainActor
 public enum NativeSemanticMarkerRenderer {
-    /// B.6b.2 RED: no formatting, font work or native paint yet.
     public static func prepare(_ item: SemanticListItemGeometry) -> NativeSemanticMarkerPreparation? {
-        nil
+        var label: SemanticMarkerLabel?
+        var font: NativeSemanticFontResolution?
+        var foreground: SemanticForegroundValue?
+        var glyphSize: Double?
+        if let ordinary = item.ordinaryMarker {
+            guard let value = SemanticMarkerFormatter.label(item.originalMarker, kind: ordinary.kind),
+                  let plan = SemanticNativeFontPlan.resolve(ordinary.typography,
+                    availableFamilies: NativeSemanticFontResolver.installedFamilies()),
+                  let resolved = NativeSemanticFontResolver.resolve(plan),
+                  ordinary.foreground.color.rgb <= 0xFFFFFF else { return nil }
+            label = value
+            font = resolved
+            foreground = ordinary.foreground
+            if case .bullet = value {
+                glyphSize = resolved.plan.pointSize * 0.4
+            }
+        }
+        var surface: NativeSemanticSurfaceView?
+        switch item.taskMarker {
+        case .styled(let checked, let size, let ink, let paint)?:
+            guard item.checked == checked, label == nil, ink.rgb <= 0xFFFFFF,
+                  size.isFinite, size > 0, size <= 128 * 1.35,
+                  case .explicit = paint,
+                  let prepared = NativeSemanticSurfaceRenderer.prepare(paint) else { return nil }
+            surface = prepared
+        case .legacy(let checked)?:
+            guard item.checked == checked else { return nil }
+        case nil:
+            guard item.checked == nil, label != nil else { return nil }
+        }
+        return .init(itemID: item.id, ordinaryLabel: label, ordinaryFont: font,
+            ordinaryForeground: foreground, ordinaryGlyphSizePoints: glyphSize,
+            taskMarker: item.taskMarker, taskSurface: surface)
     }
+}
+
+/// Opaque sRGB channels, same policy as the qualified semantic paint bridge.
+private func markerColor(_ value: SemanticStyleContract.ResolvedThemeColor) -> Color {
+    Color(.sRGB, red: Double((value.rgb >> 16) & 255) / 255,
+        green: Double((value.rgb >> 8) & 255) / 255, blue: Double(value.rgb & 255) / 255)
 }
 
 @MainActor
@@ -28,6 +68,79 @@ public struct NativeSemanticMarkerView: View {
     public init(preparation: NativeSemanticMarkerPreparation) {
         self.preparation = preparation
     }
-    // Deliberately unimplemented; no editable task control.
-    public var body: some View { Color.clear }
+
+    public var body: some View {
+        Group {
+            if preparation.ordinaryLabel != nil && preparation.taskMarker != nil {
+                HStack(spacing: 5) { ordinary; task }
+            } else if preparation.ordinaryLabel != nil {
+                ordinary
+            } else {
+                task
+            }
+        }
+        .fixedSize(horizontal: true, vertical: true)
+    }
+
+    @ViewBuilder private var ordinary: some View {
+        if let label = preparation.ordinaryLabel,
+           let foreground = preparation.ordinaryForeground,
+           let font = preparation.ordinaryFont {
+            let color = markerColor(foreground.color)
+            switch label {
+            case .counter(let text, _):
+                Text(verbatim: text).font(font.font).foregroundStyle(color)
+            case .bullet(let kind):
+                if let size = preparation.ordinaryGlyphSizePoints {
+                    bullet(kind, color: color, size: CGFloat(size))
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func bullet(_ kind: SemanticStyleContract.StyleMarkerKind,
+        color: Color, size: CGFloat) -> some View {
+        switch kind {
+        case .disc: Circle().fill(color).frame(width: size, height: size)
+        case .circle: Circle().strokeBorder(color, lineWidth: 1).frame(width: size, height: size)
+        case .square: Rectangle().fill(color).frame(width: size, height: size)
+        default: EmptyView()
+        }
+    }
+
+    @ViewBuilder private var task: some View {
+        switch preparation.taskMarker {
+        case .styled(let checked, let size, let foreground, _)?:
+            let side = CGFloat(size)
+            let ink = markerColor(foreground)
+            let outline = RoundedRectangle(cornerRadius: min(2, side / 2))
+            ZStack {
+                if let surface = preparation.taskSurface {
+                    surface.clipShape(outline)
+                }
+                outline.strokeBorder(ink, lineWidth: 1)
+                if checked {
+                    Path { path in
+                        path.move(to: CGPoint(x: side * 0.24, y: side * 0.51))
+                        path.addLine(to: CGPoint(x: side * 0.42, y: side * 0.68))
+                        path.addLine(to: CGPoint(x: side * 0.76, y: side * 0.30))
+                    }
+                    .stroke(ink, style: StrokeStyle(lineWidth: min(2, side / 4),
+                        lineCap: .round, lineJoin: .round))
+                }
+            }
+            .frame(width: side, height: side)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(checked ? Text("Checked task") : Text("Unchecked task"))
+        case .legacy(let checked)?:
+            // Explicit v1 compatibility request: no v2 marker paint grant.
+            Image(systemName: checked ? "checkmark.square.fill" : "square")
+                .font(preparation.ordinaryFont?.font ?? .body)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(checked ? Text("Checked task") : Text("Unchecked task"))
+        case nil:
+            EmptyView()
+        }
+    }
 }

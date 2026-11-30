@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import Foundation
 import SwiftUI
 import SwiftUIMDCore
 
@@ -13,16 +14,64 @@ public struct NativeSemanticParagraphPreparation {
     public let appliedAlignment: SemanticStyleContract.StyleAlignment
     public let appliedFirstLineIndentPoints: Double
     public let diagnostics: [NativeSemanticParagraphIssue]
+    /// Host-supplied direction for this prepared paragraph.
+    public let layoutDirection: LayoutDirection
 }
 
+/// Horizontal requests compose with the qualified vertical preparation.
+/// The first-line reservation is a view-only inline image, never a
+/// change to the prepared text or source. Initial scope is deliberately
+/// LTR start-aligned homogeneous ASCII ordinary text.
 @MainActor
 public enum NativeSemanticParagraphRenderer {
-    /// B.6b.3 RED. Reuse actual block preparation; no reparse.
     public static func prepare(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection,
         style: NativeInlineStyle = .init(),
-        attachments: [PreparedNodeID: NativeInlineAttachment] = [:]) throws -> NativeSemanticParagraphPreparation? {
-        nil
+        attachments: [PreparedNodeID: NativeInlineAttachment] = [:],
+        layoutDirection: LayoutDirection = .leftToRight) throws -> NativeSemanticParagraphPreparation? {
+        guard case .paragraph(let text) = block.content,
+              let horizontal = SemanticParagraphHorizontalProjection.prepare(block,
+                context: context, selection: selection),
+              let vertical = try NativeSemanticVerticalRenderer.prepare(block,
+                context: context, selection: selection, style: style, attachments: attachments) else { return nil }
+
+        var issues: [NativeSemanticParagraphIssue] = []
+        let applied: SemanticStyleContract.StyleAlignment
+        if horizontal.alignment == .justify {
+            applied = .start
+            issues.append(.justificationDeferred)
+        } else {
+            applied = horizontal.alignment
+        }
+
+        let indent = horizontal.firstLineIndent
+        var appliedIndent = 0.0
+        if indent != 0 {
+            // Do not promise arbitrary shaping/bidi, mixed metrics or
+            // an indent for rich/legacy content. Never silently pad the
+            // entire block. The fixed inline reservation is independent
+            // of source bytes and does not carry a source occurrence ID.
+            let ordinary = text.runs.allSatisfy { run in
+                switch run.role {
+                case .text, .hardBreak, .softBreak: true
+                default: false
+                }
+            }
+            let ascii = text.plainText.unicodeScalars.allSatisfy {
+                $0.value == 10 || (32...126).contains($0.value)
+            }
+            if indent.isFinite, indent > 0, horizontal.alignment == .start,
+               layoutDirection == .leftToRight, ordinary, ascii,
+               !text.plainText.isEmpty, vertical.paint.text.attachmentCount == 0,
+               vertical.geometry.additionalLineSpacingPoints != nil {
+                appliedIndent = indent
+            } else {
+                issues.append(.firstLineIndentDeferred)
+            }
+        }
+        return .init(vertical: vertical, horizontal: horizontal, appliedAlignment: applied,
+            appliedFirstLineIndentPoints: appliedIndent, diagnostics: issues,
+            layoutDirection: layoutDirection)
     }
 }
 
@@ -32,8 +81,54 @@ public struct NativeSemanticParagraphView: View {
     public init(preparation: NativeSemanticParagraphPreparation) {
         self.preparation = preparation
     }
-    // RED: deliberately does not apply alignment or first-line indent.
+
+    private var textAlignment: TextAlignment {
+        switch preparation.appliedAlignment {
+        case .start, .justify: .leading
+        case .center: .center
+        case .end: .trailing
+        }
+    }
+
+    private var frameAlignment: Alignment {
+        switch preparation.appliedAlignment {
+        case .start, .justify: .leading
+        case .center: .center
+        case .end: .trailing
+        }
+    }
+
     public var body: some View {
-        NativeSemanticVerticalBlockView(preparation: preparation.vertical)
+        content
+            .multilineTextAlignment(textAlignment)
+            .frame(maxWidth: .infinity, alignment: frameAlignment)
+            .environment(\.layoutDirection, preparation.layoutDirection)
+    }
+
+    @ViewBuilder private var content: some View {
+        if preparation.appliedFirstLineIndentPoints > 0 {
+            // Exactly one invisible reservation in the same Text layout.
+            // One-point height stays below the homogeneous natural line
+            // metrics; the controlled native witness checks this.
+            let width = CGFloat(preparation.appliedFirstLineIndentPoints)
+            let reservation = Image(size: CGSize(width: width, height: 1)) { _ in }
+            let text = Text(reservation) + Text(preparation.vertical.paint.text.attributedString)
+            indented(text)
+                .accessibilityLabel(Text(verbatim: preparation.vertical.paint.text.accessibleText))
+                .textSelection(.disabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, CGFloat(preparation.vertical.geometry.spacing.before))
+                .padding(.bottom, CGFloat(preparation.vertical.geometry.spacing.after))
+        } else {
+            NativeSemanticVerticalBlockView(preparation: preparation.vertical)
+        }
+    }
+
+    @ViewBuilder private func indented(_ text: Text) -> some View {
+        if let extra = preparation.vertical.geometry.additionalLineSpacingPoints {
+            text.lineSpacing(CGFloat(extra))
+        } else {
+            text
+        }
     }
 }
