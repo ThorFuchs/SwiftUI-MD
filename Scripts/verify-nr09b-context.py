@@ -17,7 +17,7 @@ if __name__ == "__main__":
         expected = [79]
         if sys.platform == "darwin":
             groups.append(checker.inventory(ROOT / "Tests/SwiftUIMDTests"))
-            expected.append(61)
+            expected.append(65)
     elif scope == "witness":
         groups = [checker.inventory(ROOT / "Qualification/NR09A/Tests")]
         expected = [13]

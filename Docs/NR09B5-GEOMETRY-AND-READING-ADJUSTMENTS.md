@@ -341,3 +341,59 @@ No iOS runtime/floor qualification, margin collapse, alignment,
 indentation or compound/application integration yet. NR09B-C01 and
 historical missing B.4b RED2 archive remain documented. No merge,
 release, repin or canonical donor change.
+
+
+## B.5b.2 native RED accepted / GREEN candidate
+
+Exact RED af003e5c190fa1fe0198d48afd76628f1e2204a7, tree
+721abc34b900fb86a2aaceece9392346f1963ef1, direct B.5b.1 GREEN parent
+bc3b156d0556191c8945b313d18ab7f6e4b17750.
+Owner RED archive SHA-256
+7dd432d090cb35b858c99ad6ca74f46a0f244e3dda64099b5409d5c4231cb13f:
+independently recomputed, matches sidecar; all 68 manifest payload
+hashes match; no duplicate, unsafe or unlisted files. MacBook arm64,
+macOS 27.3 (26C5035r), Swift 6.4.2/Xcode 27.2 (27B48). Root build
+21.30s; 79 exact portable passes, 65 exact native starts, 61 prior
+passes, exactly four new native scaffold failures at line 76 of the
+new test file (nil preparation). 13 exact donor starts/passes.
+153 prior passes + four expected RED, no unaccounted or duplicate
+starts. Root exit 1 expected, exact RED verifier and all other
+qualification steps exit zero, overall 0. All 32 PNGs independently
+decoded; earlier native font, paint, reading and 15 metric receipts
+passed; source tracked clean, two generated untracked locks only.
+Linux job 141564575328: Swift 6.4.3, 79 exact portable + 4 highlight
++ 13 exact donor = 96 PASS. Hosted Apple job 141564575001 remains
+Swift 6.1.2 preflight HOLD. Native RED independently accepted.
+
+GREEN implements opt-in paragraph/heading vertical preparation:
+actual block/inline indexed occurrence and heading role checks,
+existing contextual font/leading/local-spacing projections and
+qualified paint/attachment preparation. Requested baseline interval
+uses the already scaled block reference font point size times the
+leading ratio. Estimate natural interval using native hosting heights
+of one and three identical attributed Text rows, fixed-size,
+lineSpacing(0), difference divided by two. Reject invalid probes.
+Additional lineSpacing is nonnegative; disclose retained native
+minimum. Compare all resolved run font plans/Font requests and
+named face identities to reference; mixed, legacy or attachment
+cases keep natural/extra nil and expose diagnostics, retain paint
+and omit the lineSpacing override. Homogeneous requests are not
+proof of physical glyph-face equality or arbitrary script metrics.
+Apply local top and bottom padding once, including explicit zero,
+preserve existing HeadingView accessibility. No measurement in
+body, no sibling margin collapse, no new attachment rebinding.
+Generic native layout is still environment-dependent; controlled
+homogeneous pixel witnesses are not a cross-renderer parity claim.
+
+All 157 test methods, prior production renderers, dependencies
+and donor unchanged. GREEN inventory 79 portable, 65 native,
+13 donor. New qualification script checks prior native evidence
+and three exact leading receipts, nonnegative additional spacing,
+actual repeated-glyph intervals (1.5pt tolerance), monotonicity,
+padding edge expansions, three native PNG headers and dimensions.
+Actual native execution, decoding/visual review and independent
+acceptance pending. iOS implementation path unqualified; no floor
+change. Alignment, first-line indent, mixed-line/attachment leading,
+sibling/container layout and complete document lifecycle still
+open. NR09B-C01 and historical unreviewed B.4b RED2 archive retained.
+No merge, release, dependency repin or ViewMarkdown integration.
