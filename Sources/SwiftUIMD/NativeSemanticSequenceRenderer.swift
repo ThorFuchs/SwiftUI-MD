@@ -239,9 +239,20 @@ public enum NativeSemanticSequenceRenderer {
 @MainActor
 public struct NativeSemanticSequenceView: View {
     public let preparation: NativeSemanticDocumentPreparation
+    /// The selected original sequence, at its already prepared width.
+    public let sequenceID: SemanticBlockSequenceID
 
     public init(preparation: NativeSemanticDocumentPreparation) {
         self.preparation = preparation
+        self.sequenceID = preparation.root
+    }
+
+    /// Read-only structural focus on a sequence admitted by this exact
+    /// preparation. No new layout, parse, provider requests or edit grant.
+    public init?(preparation: NativeSemanticDocumentPreparation,
+        focusing sequenceID: SemanticBlockSequenceID) {
+        // Deliberate RED scaffold; existing root rendering is unchanged.
+        return nil
     }
 
     public var body: some View {
