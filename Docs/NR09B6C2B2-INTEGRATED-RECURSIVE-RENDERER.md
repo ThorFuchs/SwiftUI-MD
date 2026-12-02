@@ -1,0 +1,21 @@
+# NR09B.6c.2b.2 — integrated recursive native sequence renderer (RED)
+
+**Status:** test-first scaffold; no automatic native reader implementation or acceptance claim. Exact joint intake PR #34 `e6263e8c55771ef830ab397cd00e8ea6cc8ebd19`, tree `0ef2f42594485a078bcdd03dd0b91e8962f19217`. Independent portable/native GREEN and joint GREEN execution remain prerequisites for acceptance. The source and test scaffolds are on a stacked draft, not on protected main.
+
+## Contract
+
+- NativeSemanticSequenceRenderer consumes one admitted SemanticCompoundCompositionPlan, explicit finite positive available width and a host-supplied map of already admitted attachments by PreparedNodeID. All preparation occurs outside SwiftUI body. No parsing, provider execution, resource authority, automatic rich rebind, independent style resolver or editor/page state.
+- Build one immutable native document preparation from the root using the original sequence/role context and exact selected style. Each list item and quote owns its actual child sequence. Apply the existing native placement functions and propagate their measured child widths; validate actual parent/container, sequence and block identity, original ordered child IDs, and revision, with bounded traversal. No flattening or duplicate preparation. Root and child views use one sequence composition mechanism with zero additional sibling gap; local renderer owns before/after. No new measurement in view body.
+- Dispatch paragraphs and headings through the existing semantic renderers; v2 tables through the measured semantic table renderer at the actual sequence width. Treat code, display math, rule, raw/custom and deferred endnote leaves as explicit legacy dispositions using the existing immutable block preparation and visible fallback, not as semantically qualified style or rich output. V1 table retains its legacy table disposition. No silent loss of unsupported content. Legacy leaf owns its declared local spacing once; disable implicit provider environment rebinding in this scoped renderer.
+- Partition explicit attachments by genuine paragraph/heading/table inline runs; reject unknown/foreign or unsupported-role IDs, duplicate consumption, excessive budget and any unconsumed supplied attachment (including an unadmitted v1 table binding). Preserve image/math occurrence identity, source fallback and semantic paint. No image fetching or provider generation inferred from IDs. Host must supply a new immutable preparation after resource admission/revocation. Whole-document automatic provider lifecycle belongs to .7.
+- Preparation is atomic: invalid width, unfit gutter, unsupported inside marker, inconsistent plan, or refused semantic native leaf returns nil; invalid binding throws. Caller keeps its previous reader. No partial sequence or hidden drop; no inside-marker HStack proxy. Scope remains LTR and outside markers. Endnote body context, tight-list trimming, richer leaf dispatch and actual focused native view are separate gates.
+
+## RED and acceptance
+
+Three new native methods, appended to the exact prior placement witness file:
+
+1. Hierarchy and width propagation through actual nested quote/list/paragraph/heading, original full role context, native wide/narrow reflow and actual marker/ink/surface pixels.
+2. Explicit image and inline math attachments in a quote, typed table math, exact original fallback leaves (Mermaid source, rule, raw HTML), real painted pixels and rebinding to no attachments.
+3. Positive control, invalid widths, unsupported inside marker, foreign binding rejection and explicit v1 table fallback.
+
+Expected 81 native starts, 78 predecessor passes and three named new failures at nil preparation; 106 portable regression passes. Both predecessor GREENs and joint CI must be observed before this RED can be admitted. Compile failure, missing/duplicate evidence or unrelated failure is HOLD. Preserve exact original six RED methods and all previous tests. No inventory change on RED; GREEN must update native inventory to 81 and require three new PNGs (integrated-wide, integrated-narrow, integrated-rich) in addition to all existing checks. Full Linux/macOS/iOS-SDK qualification on actual final main base. No release, pagination, editor or focus UI.
