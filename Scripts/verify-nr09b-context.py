@@ -17,7 +17,7 @@ if __name__ == "__main__":
         expected = [106]
         if sys.platform == "darwin":
             groups.append(checker.inventory(ROOT / "Tests/SwiftUIMDTests"))
-            expected.append(75)
+            expected.append(78)
     elif scope == "highlight":
         tests = ROOT / "Adapters/SwiftUIMDHighlight/Tests"
         groups = [checker.inventory(tests / "SwiftUIMDHighlightTests")]
