@@ -244,7 +244,8 @@ private func compoundInput(_ source: String) throws
     let quoteSequence = try #require(plan.sequence(.quote(quote.id)))
     let listEntry = try #require(quoteSequence.blocks.first { if case .list = $0.content { true } else { false } })
     guard case .list(_, let items) = listEntry.content else { Issue.record("Expected ordered list"); return }
-    let item = try #require(plan.sequence(try #require(items.first)))
+    let firstItemID = try #require(items.first)
+    let item = try #require(plan.sequence(firstItemID))
     let paragraph = try #require(item.blocks.first)
     #expect(paragraph.rolePath == [.body, .quote, .orderedList, .listItem, .paragraph])
     let font = try #require(SemanticTypographyProjection.resolve(selection: plan.selection,
