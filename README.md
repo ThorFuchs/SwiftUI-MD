@@ -2,7 +2,7 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status:** NR08 functional gate independently accepted on macOS, iOS Simulator SDK and portable Linux x86_64; NR07C deferred. NR09A canonical resolved semantic style transfer candidate. Not a release; temporary exact-revision SwiftGFM dependency.
+**Status:** NR00–NR09B and table-cell mathematics are consolidated on main. The exact integration main commit `fa392d31e2026071d360df4f4cf931dc0dbf596a` passed [Linux and macOS qualification](https://github.com/ThorFuchs/SwiftUI-MD/actions/runs/46899134839). NR07C remains deferred. Not a release; SwiftGFM is pinned to an admitted immutable revision. Current iOS SDK and minimum-OS runtime qualification are separate gates.
 
 ## Portable preparation
 
@@ -67,7 +67,7 @@ swift run SwiftUIMDSpecimen
 - [Source-driven math contract](Docs/NR07B2-SOURCE-DRIVEN-MATH.md)
 - [Wave plan](Docs/ROADMAP.md)
 
-Swift tools 6.4+ (Swift 6 language mode); SwiftGFM candidate pinned exactly to revision `a0bb812c82225fe2e2d08c3bc2927e1b9f8f7d9b` for this isolated draft; published release/pin decision remains open. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the minimum-OS runtime matrix is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
+Swift tools 6.4+ (Swift 6 language mode); SwiftGFM pinned exactly to revision `0cbe61ebe8cc513dc314ea121020a7133eb913c1`, an ancestor of Swift-GFM main; published release/pin decision remains open. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the minimum-OS runtime matrix is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
 
 ## Optional native syntax highlighting (NR08A/B)
 
