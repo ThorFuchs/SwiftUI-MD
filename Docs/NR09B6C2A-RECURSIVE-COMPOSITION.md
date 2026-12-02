@@ -32,3 +32,9 @@ Expected RED on exact source: 106 portable starts, 103 old passes, exactly three
 - .2c Focused sequence: same prepared compound/leaf values and ancestor context, revision/selection and resource identity; prove full versus focused native presentation, no duplicate parse/provider requests. Endnote bodies, raw HTML source paint and remaining leaf dispatch continue in .6c.3; whole semantic rich-provider rebind in .7. No editor or pagination.
 
 No runtime behavior change in this RED candidate other than the new uncalled nil scaffold. No API freeze, release, or changed dependency/platform policy.
+
+## Observed RED and GREEN candidate
+
+The corrected exact RED `4dec6b63b4f762982f557da70c903d1bb1816f88` compiled and executed on both platforms in [run 46927346634](https://github.com/ThorFuchs/SwiftUI-MD/actions/runs/46927346634): 106 portable starts, 103 passes, exactly three named failures at the nil scaffold, one issue each, on Linux and macOS. All 75 native regression methods passed on macOS. No missing or duplicate events in the observed logs. The original compile HOLD remains in history. Main `da61021301d375905ed6ea956ee296cc5ae48207` independently passed full [post-merge qualification](https://github.com/ThorFuchs/SwiftUI-MD/actions/runs/46924876443).
+
+GREEN builds an immutable plan from the existing sequence and role indexes, traversing admitted sequences by a bounded worklist, checking original child identities, parent/container linkage, uniqueness and original role paths, retaining exact leaves and semantic geometry. No endnote-body focus or native placement claim. Raise the portable inventory to 106; all existing assertions, native tests, pins and workflow gates remain. GREEN execution pending.
