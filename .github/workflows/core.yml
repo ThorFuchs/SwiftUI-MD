@@ -63,6 +63,9 @@ jobs:
           for name in math-attachment image-overflow row-gradient cell-layer; do
             test -s "$RUNNER_TEMP/swiftuimd-evidence/nr09b6c1-$name.png"
           done
+          for name in fallback combined revoked; do
+            test -s "$RUNNER_TEMP/swiftuimd-evidence/nr09b-table-catalog-$name.png"
+          done
       - name: Resolve optional highlight adapter
         run: |
           swift package --package-path Adapters/SwiftUIMDHighlight resolve
@@ -128,6 +131,22 @@ jobs:
       - name: Build integrated specimen
         if: runner.os == 'macOS'
         run: swift build --package-path Qualification/NR08D --product SwiftUIMDIntegratedSpecimen
+      - name: Verify integrated iOS Simulator deployment floors
+        if: runner.os == 'macOS'
+        run: |
+          set -o pipefail
+          ioswork="$RUNNER_TEMP/swiftuimd-ios"
+          evidence="$RUNNER_TEMP/swiftuimd-evidence"
+          xcrun --sdk iphonesimulator --show-sdk-version | tee "$evidence/ios-sdk-version.txt"
+          (
+            cd Qualification/NR08D
+            xcodebuild -scheme SwiftUIMDIntegratedQualification -destination 'generic/platform=iOS Simulator' \
+              -configuration Debug -derivedDataPath "$ioswork/derived" \
+              -clonedSourcePackagesDirPath "$ioswork/packages" \
+              CODE_SIGNING_ALLOWED=NO build
+          ) 2>&1 | tee "$evidence/ios-integrated-build.log"
+          python3 Scripts/verify-nr08d-evidence.py ios-floors integrated "$evidence/ios-integrated-build.log"
+          python3 Scripts/verify-nr09b-producer.py integrated "$ioswork/packages/checkouts"
       - name: Reverify root producer custody
         run: python3 Scripts/verify-nr09b-producer.py root
       - name: Retain qualification evidence

@@ -39,7 +39,7 @@ public final class NativeDocumentImagePresentation {
 extension NativeMarkdownDocument {
     /// Host-prepared immutable catalog + optional current math presentation.
     /// No image decode or URL lookup here. Traverse already prepared blocks,
-    /// including headings, lists and quotes. Tables remain literal in C.
+    /// including headings, lists, quotes and actual table cells in source order.
     /// Only a single image in a paragraph is promoted to a responsive block;
     /// everything else uses the bounded NR06 TextRenderer reservation.
     @MainActor
@@ -50,23 +50,9 @@ extension NativeMarkdownDocument {
         var inline: [UUID: NativeInlineText] = [:]
         var standalone: [UUID: NativeStandaloneImage] = [:]
         var considered = 0
-        while let block = pending.popLast(), considered < 32 {
-            let text: NativeInlineText
-            let paragraph: Bool
-            switch block.content {
-            case .paragraph(let value): text = value; paragraph = true
-            case .heading(_, let value): text = value; paragraph = false
-            case .quote(let quote):
-                pending.append(contentsOf: quote.placements.reversed().map(\.block))
-                continue
-            case .list(let list):
-                for item in list.items.reversed() {
-                    pending.append(contentsOf: item.placements.reversed().map(\.block))
-                }
-                continue
-            default: continue
-            }
-            guard let plan = text.mathPlan else { continue }
+        // All inline sequences share the same attempt budget and rebind path.
+        func prepareInline(_ text: NativeInlineText, paragraph: Bool) {
+            guard considered < 32, let plan = text.mathPlan else { return }
             let mathText = math?.resolvedText(for: text) ?? text
             var attachments = mathText.attachmentPresentation?.attachments ?? [:]
             var added = false
@@ -85,6 +71,31 @@ extension NativeMarkdownDocument {
             if added, let resolved = try? NativeInlineTextRenderer.prepare(
                 plan.projection, style: plan.style, attachments: attachments) {
                 inline[plan.identity] = resolved
+            }
+        }
+        while let block = pending.popLast(), considered < 32 {
+            switch block.content {
+            case .paragraph(let value):
+                prepareInline(value, paragraph: true)
+            case .heading(_, let value):
+                prepareInline(value, paragraph: false)
+            case .quote(let quote):
+                pending.append(contentsOf: quote.placements.reversed().map(\.block))
+            case .list(let list):
+                for item in list.items.reversed() {
+                    pending.append(contentsOf: item.placements.reversed().map(\.block))
+                }
+            case .table(let table):
+                // A cell is an inline sequence, never a standalone image block.
+                for row in table.rows {
+                    guard considered < 32 else { break }
+                    for cell in row.cells {
+                        guard considered < 32 else { break }
+                        prepareInline(cell.text, paragraph: false)
+                    }
+                }
+            default:
+                continue
             }
         }
         return .init(inline: inline, standalone: standalone)
