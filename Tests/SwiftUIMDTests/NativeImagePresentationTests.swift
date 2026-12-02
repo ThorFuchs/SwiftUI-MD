@@ -205,3 +205,127 @@ private func redBounds(_ image: CGImage) throws -> CGRect {
     }
 }
 #endif
+
+#if os(macOS)
+@Test @MainActor func tableCatalogBindsInlineImagesAndConservesCurrentMath() throws {
+    _ = NSApplication.shared
+    let source = """
+    | Mixed | Unauthorized |
+    | --- | --- |
+    | ![badge](asset.png) and $x$ | ![missing](other.png) |
+    | ![alone](asset.png) | plain |
+    """
+    let prepared = try MarkdownPreparer().prepare(source, mathRecognition: .enabledIncludingTableCells)
+    let doc = NativeMarkdownRenderer.prepare(prepared)
+    let block = try #require(doc.blocks.first)
+    guard case .table(let table) = block.content else {
+        Issue.record("Expected a native GFM table"); return
+    }
+    #expect(table.rows.count == 3)
+    let cells = table.rows.dropFirst().flatMap(\.cells)
+    try #require(cells.count == 4)
+    let mixed = cells[0].text
+    let missing = cells[1].text
+    let alone = cells[2].text
+    #expect(doc.source.utf8.elementsEqual(source.utf8))
+    #expect(doc.richOccurrences.count == 1)
+    let occurrence = try #require(doc.richOccurrences.first)
+    #expect(occurrence.source.source == "x")
+    let request = try #require(RichArtifactRequest(content: occurrence.source))
+    let pdf = try NativeRichPDF(request: request, pdf: formulaPDF(), width: 40, height: 30, baseline: 22)
+    let math = doc.prepareInlineMath(bindings: [occurrence.id: .ready(pdf)])
+    #expect(math.resolvedText(for: mixed).attachmentCount == 1)
+    let key = try #require(MarkdownImageResourceKey("asset.png"))
+    let asset = try NativeRasterImage(data: rasterData(width: 32, height: 16))
+    let catalog = try #require(NativeImageResources(source: source, images: [key: asset]))
+    let session = NativeImagePresentationSession()
+    let identity = NativeImagePresentationIdentity(document: doc.highlightIdentity,
+        catalog: catalog.identity, math: math.identity)
+    session.prepare(identity, document: doc, resources: catalog, math: math)
+    let combined = try #require(session.presentation(for: identity))
+    #expect(combined.inlineSequenceCount == 2)
+    #expect(combined.standaloneCount == 0)
+    #expect(combined.inlineText(for: mixed)?.attachmentCount == 2)
+    #expect(combined.inlineText(for: mixed)?.accessibleText == "badge and $x$")
+    #expect(combined.inlineText(for: alone)?.attachmentCount == 1)
+    #expect(combined.inlineText(for: missing) == nil)
+    #expect(missing.accessibleText == "[Image: missing]")
+    #expect(mixed.attachmentCount == 0)
+    if let resolved = combined.inlineText(for: mixed) {
+        #expect(String(resolved.attributedString.characters) == String(mixed.attributedString.characters))
+        let actualIDs = Set(resolved.attachmentPresentation?.attachments.keys.map { $0 } ?? [])
+        let plan = try #require(mixed.mathPlan)
+        let expectedIDs = Set(plan.projection.runs.filter {
+            $0.role == .imageFallback || $0.richSource != nil
+        }.map(\.id))
+        #expect(expectedIDs.count == 2)
+        #expect(actualIDs == expectedIDs)
+    }
+
+    let fallback = try captureMedia(MarkdownBlockView(block: block)
+        .nativeRichInlineMath(math), width: 440)
+    let rendered = try captureMedia(MarkdownBlockView(block: block)
+        .nativeRichInlineMath(math).nativePreparedImages(combined), width: 440)
+    #expect(try redBounds(fallback) == .zero)
+    let painted = try redBounds(rendered)
+    #expect(painted.width > 0 && painted.height > 0)
+
+    let otherStyle = NativeMarkdownRenderer.prepare(prepared, style: .system)
+    guard case .table(let styled) = try #require(otherStyle.blocks.first).content else {
+        Issue.record("Expected styled table"); return
+    }
+    #expect(combined.inlineText(for: styled.rows[1].cells[0].text) == nil)
+    let changed = NativeMarkdownRenderer.prepare(
+        try MarkdownPreparer().prepare(source + "\n\nChanged", mathRecognition: .enabledIncludingTableCells))
+    #expect(changed.prepareImages(resources: catalog).inlineSequenceCount == 0)
+
+    let empty = try #require(NativeImageResources(source: source, images: [:]))
+    let revoked = NativeImagePresentationIdentity(document: doc.highlightIdentity,
+        catalog: empty.identity, math: math.identity)
+    #expect(session.presentation(for: revoked) == nil)
+    session.prepare(revoked, document: doc, resources: empty, math: math)
+    #expect(session.presentation(for: identity) == nil)
+    let refused = try #require(session.presentation(for: revoked))
+    #expect(refused.inlineSequenceCount == 0 && refused.standaloneCount == 0)
+    #expect(math.resolvedText(for: mixed).attachmentCount == 1)
+    let revokedImage = try captureMedia(MarkdownBlockView(block: block)
+        .nativeRichInlineMath(math).nativePreparedImages(refused), width: 440)
+    #expect(try redBounds(revokedImage) == .zero)
+
+    if let path = ProcessInfo.processInfo.environment["SWIFTUIMD_NATIVE_EVIDENCE_DIR"] {
+        let dir = URL(fileURLWithPath: path, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for (name, image) in [("nr09b-table-catalog-fallback", fallback),
+                              ("nr09b-table-catalog-combined", rendered),
+                              ("nr09b-table-catalog-revoked", revokedImage)] {
+            let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+            try png.write(to: dir.appendingPathComponent(name + ".png"))
+        }
+    }
+}
+
+@Test @MainActor func tableCatalogSharesGlobalAttemptBudgetInSourceOrder() throws {
+    let source = "| Image |\n| --- |\n| ![missing](missing.png) |\n" +
+        Array(repeating: "| ![badge](asset.png) |", count: 32).joined(separator: "\n") +
+        "\n\n![later](asset.png)"
+    let doc = NativeMarkdownRenderer.prepare(try MarkdownPreparer().prepare(source))
+    guard doc.blocks.count == 2, case .table(let table) = doc.blocks[0].content,
+          case .paragraph(let later) = doc.blocks[1].content else {
+        Issue.record("Expected table followed by paragraph"); return
+    }
+    let body = table.rows.dropFirst().flatMap(\.cells)
+    try #require(body.count == 33)
+    let key = try #require(MarkdownImageResourceKey("asset.png"))
+    let asset = try NativeRasterImage(data: rasterData(width: 32, height: 16))
+    let catalog = try #require(NativeImageResources(source: source, images: [key: asset]))
+    let images = doc.prepareImages(resources: catalog)
+    // Refused catalog lookups count as attempts, as in the existing traversal.
+    let actual = body.map { images.inlineText(for: $0.text)?.attachmentCount ?? 0 }
+    let expected = [0] + Array(repeating: 1, count: 31) + [0]
+    #expect(actual == expected)
+    #expect(images.inlineSequenceCount == 31)
+    #expect(images.standaloneCount == 0)
+    #expect(images.standaloneImage(for: later) == nil)
+    #expect(doc.source.utf8.elementsEqual(source.utf8))
+}
+#endif
