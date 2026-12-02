@@ -1,0 +1,285 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import SwiftGFM
+
+public enum MarkdownPreparationError: Error, Sendable, Equatable {
+    case inputLimit
+    case nodeLimit
+    case depthLimit
+    case invalidStructure(path: [Int], expected: String)
+}
+
+/// Bounded, synchronous preparation. Consumers schedule it outside SwiftUI body.
+/// The limits bound input and Swift projection, not cmark's runtime/allocations.
+public struct MarkdownPreparer: Sendable {
+    public static let maximumInputBytes = 2 * 1024 * 1024
+    public static let maximumNodes = 100_000
+    public static let maximumDepth = 64
+
+    public init() {}
+
+    /// Parses the whole source once. Request backend positions and preserve
+    /// any stricter caller-supplied resource limits.
+    public func prepare(
+        _ source: String,
+        configuration: MarkdownConfiguration = .gfm,
+        mathRecognition: MarkdownMathRecognition = .disabled
+    ) throws -> PreparedMarkdownDocument {
+        guard source.utf8.count <= Self.maximumInputBytes else {
+            throw MarkdownPreparationError.inputLimit
+        }
+        var configuration = configuration
+        configuration.options.insert(.sourcePositions)
+        let limits = configuration.limits
+        configuration.limits = .init(
+            maximumInputUTF8Bytes: min(limits.maximumInputUTF8Bytes ?? Self.maximumInputBytes, Self.maximumInputBytes),
+            maximumASTNodes: min(limits.maximumASTNodes ?? Self.maximumNodes, Self.maximumNodes),
+            maximumASTDepth: min(limits.maximumASTDepth ?? Self.maximumDepth, Self.maximumDepth)
+        )
+        let engine = MarkdownEngine(configuration: configuration)
+        let parsed: MarkdownDocument
+        switch mathRecognition {
+        case .disabled: parsed = try engine.parse(source)
+        case .enabled: parsed = try engine.parseRecognizingMath(source)
+        case .enabledIncludingTableCells:
+            parsed = try engine.parseRecognizingMath(source, tableCells: .decodedCellContent)
+        }
+        return try prepare(parsed: parsed)
+    }
+
+    /// Consumes a genuine existing parse without parsing a second time.
+    /// Independently bounds its shape before recursive projection.
+    public func prepare(parsed: MarkdownDocument) throws -> PreparedMarkdownDocument {
+        guard parsed.source.utf8.count <= Self.maximumInputBytes else {
+            throw MarkdownPreparationError.inputLimit
+        }
+        var pending: [(MarkdownNode, Int)] = [(parsed.root, 1)]
+        var visited = 0
+        while let (node, depth) = pending.popLast() {
+            guard depth <= Self.maximumDepth else { throw MarkdownPreparationError.depthLimit }
+            visited += 1
+            guard visited <= Self.maximumNodes else { throw MarkdownPreparationError.nodeLimit }
+            let children = node.children
+            guard children.count <= Self.maximumNodes - visited - pending.count else {
+                throw MarkdownPreparationError.nodeLimit
+            }
+            for child in children.reversed() { pending.append((child, depth + 1)) }
+        }
+        var projection = Projection(revision: UUID())
+        guard case .document(let blocks) = try projection.project(parsed.root, path: []) else {
+            throw MarkdownPreparationError.invalidStructure(path: [], expected: "document")
+        }
+        let recognition: MarkdownMathRecognition
+        if !parsed.mathRecognitionEnabled {
+            recognition = .disabled
+        } else {
+            recognition = parsed.tableMathPolicy == .decodedCellContent ? .enabledIncludingTableCells : .enabled
+        }
+        return PreparedMarkdownDocument(
+            revision: projection.revision,
+            source: parsed.source,
+            configuration: parsed.configuration,
+            mathRecognition: recognition,
+            containsTablesWithoutMath: parsed.containsTablesWithoutMath,
+            blocks: blocks,
+            diagnostics: projection.diagnostics
+        )
+    }
+}
+
+private struct InlineContext {
+    var traits: InlineTraits = []
+    var roles: [SemanticStyleContract.DocumentStyleRole] = []
+    var link: LinkReference?
+}
+
+private enum ProjectedNode {
+    case document([PreparedBlock])
+    case block(PreparedBlock)
+    case inline([PreparedInline])
+    case item(PreparedListItem)
+    case row(PreparedTableRow)
+    case cell(PreparedTableCell)
+}
+
+private struct Projection {
+    let revision: UUID
+    var diagnostics: [RenderDiagnostic] = []
+
+    mutating func project(
+        _ node: MarkdownNode,
+        path: [Int],
+        context: InlineContext = .init()
+    ) throws -> ProjectedNode {
+        let id = PreparedNodeID(revision: revision, path: path)
+        let range = node.range
+        func block(_ content: PreparedBlock.Content) -> ProjectedNode {
+            .block(.init(id: id, sourceRange: range, content: content))
+        }
+        func inline(_ content: PreparedInline.Content) -> ProjectedNode {
+            let leaf: SemanticStyleContract.DocumentStyleRole?
+            switch content {
+            case .text, .softBreak, .hardBreak: leaf = nil
+            case .code: leaf = .inlineCode
+            case .mathInline: leaf = .inlineMath
+            case .image: leaf = .image
+            case .opaque: leaf = .unsupportedContent
+            case .footnoteReference: leaf = .footnoteReference
+            }
+            var roles = context.roles
+            if let leaf { roles.append(leaf) }
+            return .inline([.init(id: id, sourceRange: range, traits: context.traits,
+                                  semanticRolePath: roles, link: context.link, content: content)])
+        }
+        // The typed producer view is the authority; never interpret a custom
+        // node's enter text, HTML marker, source range or dollar substring.
+        switch node.semanticKind {
+        case .inlineMath(let formula):
+            return inline(.mathInline(.init(formula)))
+        case .displayMath(let formula):
+            return block(.mathDisplay(.init(formula)))
+        case .markdown: break
+        }
+        // Exhaustive over the pinned upstream node catalogue. Adding an AST
+        // case is an intentional compile-time review, not a silent fallback.
+        switch node.kind {
+        case .document:
+            return .document(try blocks(node, path: path))
+        case .blockQuote:
+            return block(.quote(try blocks(node, path: path)))
+        case .list(let style, let tight):
+            var items: [PreparedListItem] = []
+            for (index, child) in node.children.enumerated() {
+                let childPath = path + [index]
+                guard case .item(let item) = try project(child, path: childPath) else {
+                    throw invalid(childPath, "list item")
+                }
+                items.append(item)
+            }
+            return block(.list(.init(style: style, tight: tight, items: items)))
+        case .listItem(let index):
+            return .item(.init(id: id, sourceRange: range, backendIndex: index, checked: nil,
+                               blocks: try blocks(node, path: path)))
+        case .taskListItem(let index, let checked):
+            return .item(.init(id: id, sourceRange: range, backendIndex: index, checked: checked,
+                               blocks: try blocks(node, path: path)))
+        case .codeBlock(let literal, let info, let fence):
+            return block(.code(.init(literal: literal, info: info, fence: fence)))
+        case .htmlBlock(let literal):
+            diagnose(.rawHTML, id, range)
+            return block(.opaque(.html(literal)))
+        case .customBlock(let onEnter, let onExit):
+            diagnose(.customNode, id, range)
+            return block(.opaque(.custom(onEnter: onEnter, onExit: onExit, hasChildren: !node.children.isEmpty)))
+        case .paragraph:
+            return block(.paragraph(try inlines(node, path: path, context: .init())))
+        case .heading(let level):
+            guard (1...6).contains(level) else { throw invalid(path, "heading level 1...6") }
+            return block(.heading(level: level, content: try inlines(node, path: path, context: .init())))
+        case .thematicBreak:
+            return block(.thematicBreak)
+        case .text(let literal):
+            return inline(.text(literal))
+        case .softBreak:
+            return inline(.softBreak)
+        case .lineBreak:
+            return inline(.hardBreak)
+        case .code(let literal):
+            return inline(.code(literal))
+        case .htmlInline(let literal):
+            diagnose(.rawHTML, id, range)
+            return inline(.opaque(.html(literal)))
+        case .customInline(let onEnter, let onExit):
+            diagnose(.customNode, id, range)
+            return inline(.opaque(.custom(onEnter: onEnter, onExit: onExit, hasChildren: !node.children.isEmpty)))
+        case .emphasis, .strong, .strikethrough:
+            var nested = context
+            switch node.kind {
+            case .emphasis:
+                nested.traits.insert(.emphasis)
+                nested.roles.append(.emphasis)
+            case .strong:
+                nested.traits.insert(.strong)
+                nested.roles.append(.strong)
+            case .strikethrough:
+                nested.traits.insert(.strikethrough)
+                nested.roles.append(.strikethrough)
+            default: throw invalid(path, "inline trait")
+            }
+            return .inline(try inlines(node, path: path, context: nested))
+        case .link(let destination, let title):
+            var nested = context
+            nested.link = .init(destination: destination, title: title)
+            nested.roles.append(.link)
+            return .inline(try inlines(node, path: path, context: nested))
+        case .image(let destination, let title):
+            let alt = try inlines(node, path: path, context: .init())
+            return inline(.image(.init(destination: destination, title: title, alt: alt)))
+        case .table(let alignments):
+            var rows: [PreparedTableRow] = []
+            for (index, child) in node.children.enumerated() {
+                let childPath = path + [index]
+                guard case .row(let row) = try project(child, path: childPath) else {
+                    throw invalid(childPath, "table row")
+                }
+                rows.append(row)
+            }
+            return block(.table(.init(alignments: alignments, rows: rows)))
+        case .tableRow(let isHeader):
+            var cells: [PreparedTableCell] = []
+            for (index, child) in node.children.enumerated() {
+                let childPath = path + [index]
+                guard case .cell(let cell) = try project(child, path: childPath) else {
+                    throw invalid(childPath, "table cell")
+                }
+                cells.append(cell)
+            }
+            return .row(.init(id: id, sourceRange: range, isHeader: isHeader, cells: cells))
+        case .tableCell:
+            return .cell(.init(id: id, sourceRange: range,
+                               content: try inlines(node, path: path, context: .init())))
+        case .footnoteDefinition(let literal):
+            diagnose(.deferredFootnote, id, range)
+            return block(.footnoteDefinition(literal: literal, blocks: try blocks(node, path: path)))
+        case .footnoteReference(let literal):
+            diagnose(.deferredFootnote, id, range)
+            return inline(.footnoteReference(literal: literal))
+        }
+    }
+
+    private mutating func blocks(_ node: MarkdownNode, path: [Int]) throws -> [PreparedBlock] {
+        var result: [PreparedBlock] = []
+        for (index, child) in node.children.enumerated() {
+            let childPath = path + [index]
+            guard case .block(let block) = try project(child, path: childPath) else {
+                throw invalid(childPath, "block")
+            }
+            result.append(block)
+        }
+        return result
+    }
+
+    private mutating func inlines(
+        _ node: MarkdownNode, path: [Int], context: InlineContext
+    ) throws -> [PreparedInline] {
+        var result: [PreparedInline] = []
+        for (index, child) in node.children.enumerated() {
+            let childPath = path + [index]
+            guard case .inline(let values) = try project(child, path: childPath, context: context) else {
+                throw invalid(childPath, "inline")
+            }
+            result.append(contentsOf: values)
+        }
+        return result
+    }
+
+    private mutating func diagnose(
+        _ kind: RenderDiagnostic.Kind, _ id: PreparedNodeID, _ range: MarkdownSourceRange?
+    ) {
+        diagnostics.append(.init(kind: kind, nodeID: id, sourceRange: range))
+    }
+
+    private func invalid(_ path: [Int], _ expected: String) -> MarkdownPreparationError {
+        .invalidStructure(path: path, expected: expected)
+    }
+}

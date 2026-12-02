@@ -1,0 +1,139 @@
+name: NR portable and native qualification
+on:
+  push:
+    branches: [main, wave/nr09b-table-math-native]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, xcode-27]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      QUALIFY_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Select and verify Xcode 27.2
+        if: runner.os == 'macOS'
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/swiftuimd-evidence"
+          export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version | tee "$RUNNER_TEMP/swiftuimd-evidence/xcode-version.txt"
+          grep -Fx 'Xcode 27.2' "$RUNNER_TEMP/swiftuimd-evidence/xcode-version.txt"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+      - name: Toolchain and exact source
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/swiftuimd-evidence"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/swiftuimd-evidence/source-sha.txt"
+          test "$(git rev-parse HEAD)" = "$QUALIFY_SHA"
+          swift --version | tee "$RUNNER_TEMP/swiftuimd-evidence/swift-version.txt"
+          python3 - <<'PY'
+          import re, subprocess
+          version = subprocess.check_output(['swift', '--version'], text=True)
+          m = re.search(r'Swift version (\d+)\.(\d+)', version)
+          if m is None or tuple(map(int, m.groups())) < (6, 4):
+              raise SystemExit('HOLD: runner needs Swift tools 6.4 or later')
+          PY
+      - name: Resolve exact SwiftGFM revision
+        run: |
+          swift package resolve
+          python3 Scripts/verify-nr09b-producer.py root
+      - name: Portable and platform-native tests
+        env:
+          SWIFTUIMD_NATIVE_EVIDENCE_DIR: ${{ runner.temp }}/swiftuimd-evidence
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee "$SWIFTUIMD_NATIVE_EVIDENCE_DIR/nr09b-root-tests.log"
+          python3 Scripts/verify-nr09b-context.py root "$SWIFTUIMD_NATIVE_EVIDENCE_DIR/nr09b-root-tests.log"
+      - name: Verify native table image evidence
+        if: runner.os == 'macOS'
+        run: |
+          for name in math-attachment image-overflow row-gradient cell-layer; do
+            test -s "$RUNNER_TEMP/swiftuimd-evidence/nr09b6c1-$name.png"
+          done
+      - name: Resolve optional highlight adapter
+        run: |
+          swift package --package-path Adapters/SwiftUIMDHighlight resolve
+          python3 Scripts/verify-nr09b-producer.py highlight
+      - name: Highlight adapter tests
+        env:
+          SWIFTUIMD_HIGHLIGHT_EVIDENCE_DIR: ${{ runner.temp }}/swiftuimd-evidence/highlight
+        run: |
+          mkdir -p "$SWIFTUIMD_HIGHLIGHT_EVIDENCE_DIR"
+          set -o pipefail
+          swift test --package-path Adapters/SwiftUIMDHighlight 2>&1 | tee "$SWIFTUIMD_HIGHLIGHT_EVIDENCE_DIR/tests.log"
+          python3 Scripts/verify-nr09b-context.py highlight "$SWIFTUIMD_HIGHLIGHT_EVIDENCE_DIR/tests.log"
+          python3 Scripts/verify-nr09b-producer.py highlight
+      - name: Verify canonical semantic style transfer
+        run: |
+          set -o pipefail
+          python3 Scripts/generate-nr09a-style-contract.py --check
+          swift package --package-path Qualification/NR09A resolve
+          python3 Scripts/verify-nr09b-producer.py witness
+          swift test --package-path Qualification/NR09A 2>&1 | tee "$RUNNER_TEMP/swiftuimd-evidence/nr09a-witness-tests.log"
+          python3 Scripts/verify-nr09b-context.py witness "$RUNNER_TEMP/swiftuimd-evidence/nr09a-witness-tests.log"
+          python3 Scripts/verify-nr09b-producer.py witness
+      - name: Build highlight specimen
+        if: runner.os == 'macOS'
+        run: swift build --package-path Adapters/SwiftUIMDHighlight --product SwiftUIMDHighlightSpecimen
+      - name: Build native specimen
+        if: runner.os == 'macOS'
+        run: swift build --product SwiftUIMDSpecimen
+      - name: Resolve optional rich adapter
+        if: runner.os == 'macOS'
+        run: |
+          swift package --package-path Adapters/SwiftUIMDRich resolve
+          python3 Scripts/verify-nr09b-producer.py adapter
+      - name: Rich adapter tests
+        if: runner.os == 'macOS'
+        env:
+          SWIFTUIMD_RICH_EVIDENCE_DIR: ${{ runner.temp }}/swiftuimd-evidence/rich
+        run: |
+          mkdir -p "$SWIFTUIMD_RICH_EVIDENCE_DIR"
+          set -o pipefail
+          swift test --package-path Adapters/SwiftUIMDRich 2>&1 | tee "$SWIFTUIMD_RICH_EVIDENCE_DIR/tests.log"
+          python3 Scripts/verify-nr08d-evidence.py tests adapter "$SWIFTUIMD_RICH_EVIDENCE_DIR/tests.log"
+          python3 Scripts/verify-nr09b-producer.py adapter
+      - name: Build rich specimen
+        if: runner.os == 'macOS'
+        run: swift build --package-path Adapters/SwiftUIMDRich --product SwiftUIMDRichSpecimen
+      - name: Resolve integrated qualification consumer
+        if: runner.os == 'macOS'
+        run: |
+          swift package --package-path Qualification/NR08D resolve
+          python3 Scripts/verify-nr09b-producer.py integrated
+      - name: Integrated real-provider tests
+        if: runner.os == 'macOS'
+        env:
+          SWIFTUIMD_INTEGRATED_EVIDENCE_DIR: ${{ runner.temp }}/swiftuimd-evidence/integrated
+        run: |
+          mkdir -p "$SWIFTUIMD_INTEGRATED_EVIDENCE_DIR"
+          set -o pipefail
+          swift test --package-path Qualification/NR08D 2>&1 | tee "$SWIFTUIMD_INTEGRATED_EVIDENCE_DIR/tests.log"
+          python3 Scripts/verify-nr08d-evidence.py tests integrated "$SWIFTUIMD_INTEGRATED_EVIDENCE_DIR/tests.log"
+          python3 Scripts/verify-nr08d-evidence.py integrated-receipt "$SWIFTUIMD_INTEGRATED_EVIDENCE_DIR"
+          python3 Scripts/verify-nr09b-producer.py integrated
+      - name: Build integrated specimen
+        if: runner.os == 'macOS'
+        run: swift build --package-path Qualification/NR08D --product SwiftUIMDIntegratedSpecimen
+      - name: Reverify root producer custody
+        run: python3 Scripts/verify-nr09b-producer.py root
+      - name: Retain qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: swiftuimd-qualification-${{ matrix.os }}
+          path: ${{ runner.temp }}/swiftuimd-evidence/
+          if-no-files-found: warn
