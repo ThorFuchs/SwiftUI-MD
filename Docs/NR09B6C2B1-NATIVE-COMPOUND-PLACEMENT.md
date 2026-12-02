@@ -16,3 +16,9 @@ Three native methods on real prepared GFM fixtures:
 3. Actual nested quote → list → semantic paragraph rendering at wide/narrow widths, full ancestor roles and revision, visible inherited ink and reflow.
 
 Expected 78 native starts (75 prior pass, exactly three new failures at nil preparation); 103 portable regression pass. Retain four new PNGs after GREEN. Deliberate nil preparation and EmptyView scaffolds are uncalled outside the new tests; no accepted rendering change. Compiler/runner/inventory/missing evidence or unrelated failure is HOLD. No test weakening. Native GREEN only after observed named RED. Current inventory checker unchanged in this RED slice. No release, editor or pagination.
+
+## Observed RED and GREEN candidate
+
+The exact RED `6b2b95db61751a95f12b4b9c6ef973a486edf033` compiled under Xcode 27.2 and [macOS job 143626971205](https://github.com/ThorFuchs/SwiftUI-MD/actions/runs/46927674949/job/143626971205) executed 78 native methods: 75 prior passes, precisely the three expected nil-preparation failures (one issue each), and 103 portable passes. No missing or duplicate events in the observed log. Linux full regression passed. [RED evidence](https://github.com/ThorFuchs/SwiftUI-MD/actions/runs/46927674949/artifacts/15632098256).
+
+GREEN prepares exact outside markers using the existing renderer and native intrinsic measurement, shares a finite gutter, preserves child sequence order and original geometry, and paints quote surface/rail over internal padding before outer spacing. Views consume already prepared content, without parsing or provider calls. Initial layout is explicitly LTR; inside markers refuse. Native inventory 78 and four required PNGs; original witness tests unchanged. The portable .2a plan remains independent until both tracks qualify; no combined reader/semantic zoom acceptance yet. Full exact-source native/Linux/iOS-SDK gates required. GREEN execution pending.
