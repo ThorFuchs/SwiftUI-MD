@@ -174,3 +174,163 @@ private func compoundInput(_ source: String) throws
     #expect(SemanticCompoundGeometry.list(list, context: foreignContext, selection: selection) == nil)
     #expect(Array(doc.document.source.utf8) == Array(source.utf8))
 }
+
+@Test func nr09bCompoundCompositionConservesDirectHierarchyAndFocusedContext() throws {
+    let source = "# Root\n\n> Intro\n>\n> 8. first\n>    - nested\n> 9. second\n>\n> > inner\n\n| A | B |\n| --- | --- |\n| x | y |\n"
+    let doc = PreparedDisplayDocument(try MarkdownPreparer().prepare(source))
+    let index = try #require(SemanticBlockSequenceIndex.prepare(doc))
+    let context = SemanticRoleContextIndex(doc)
+    let selection = try compoundSelection(explicitQuote: true)
+    let plan = try #require(SemanticCompoundCompositionPlan.prepare(doc, selection: selection))
+
+    #expect(plan.revision == doc.revision && plan.root == index.root)
+    #expect(plan.selection == selection && plan.context.revision == doc.revision)
+    let root = try #require(plan.sequence(plan.root))
+    #expect(root.id == index.root && root.parent == nil && root.containerBlockID == nil)
+    #expect(root.breadcrumbs == [index.root])
+    #expect(root.blocks.map(\.id) == doc.blocks.map(\.id))
+
+    var pending = [index.root]
+    var visited = Set<SemanticBlockSequenceID>()
+    var seenBlocks = Set<PreparedNodeID>()
+    var quoteCount = 0
+    var listCount = 0
+    var leafCount = 0
+    while let id = pending.popLast() {
+        try #require(visited.insert(id).inserted)
+        let expected = try #require(index.sequence(id))
+        let actual = try #require(plan.sequence(id))
+        #expect(actual.id == expected.id && actual.parent == expected.parent)
+        #expect(actual.containerBlockID == expected.containerBlockID)
+        #expect(actual.breadcrumbs == index.breadcrumbs(to: id))
+        #expect(actual.blocks.map(\.id) == expected.blocks.map(\.id))
+        for (entry, raw) in zip(actual.blocks, expected.blocks) {
+            #expect(seenBlocks.insert(entry.id).inserted)
+            #expect(entry.block.id == raw.id && entry.id.revision == doc.revision)
+            #expect(entry.rolePath == context.rolePath(for: raw.id))
+            #expect(plan.context.rolePath(for: raw.id) == entry.rolePath)
+            switch (entry.content, raw.content) {
+            case (.quote(let geometry, let sequence), .quote(let children)):
+                quoteCount += 1
+                #expect(geometry == SemanticCompoundGeometry.quote(raw, context: context, selection: selection))
+                #expect(sequence == .quote(raw.id))
+                #expect(index.childSequences(for: raw.id) == [sequence])
+                let child = try #require(plan.sequence(sequence))
+                #expect(child.blocks.map(\.id) == children.map(\.id))
+                pending.append(sequence)
+            case (.list(let geometry, let sequences), .list(let list)):
+                listCount += 1
+                #expect(geometry == SemanticCompoundGeometry.list(raw, context: context, selection: selection))
+                #expect(sequences == list.items.map { .listItem($0.id) })
+                #expect(sequences == index.childSequences(for: raw.id))
+                for (item, sequence) in zip(list.items, sequences) {
+                    let child = try #require(plan.sequence(sequence))
+                    #expect(child.blocks.map(\.id) == item.blocks.map(\.id))
+                }
+                pending.append(contentsOf: sequences.reversed())
+            case (.leaf, .quote), (.leaf, .list):
+                Issue.record("A compound was incorrectly flattened or left as a leaf")
+            case (.leaf, _):
+                leafCount += 1
+            default:
+                Issue.record("Composition kind differs from the original prepared block")
+            }
+        }
+    }
+    #expect(quoteCount == 2 && listCount == 2 && leafCount > 0)
+    #expect(seenBlocks.count > root.blocks.count)
+
+    let quote = try #require(root.blocks.first { if case .quote = $0.content { true } else { false } })
+    let quoteSequence = try #require(plan.sequence(.quote(quote.id)))
+    let listEntry = try #require(quoteSequence.blocks.first { if case .list = $0.content { true } else { false } })
+    guard case .list(_, let items) = listEntry.content else { Issue.record("Expected ordered list"); return }
+    let item = try #require(plan.sequence(try #require(items.first)))
+    let paragraph = try #require(item.blocks.first)
+    #expect(paragraph.rolePath == [.body, .quote, .orderedList, .listItem, .paragraph])
+    let font = try #require(SemanticTypographyProjection.resolve(selection: plan.selection,
+        rolePath: paragraph.rolePath))
+    #expect(font.font == .arial)
+    #expect(Array(doc.document.source.utf8) == Array(source.utf8))
+}
+
+@Test func nr09bCompoundCompositionPreservesProfileMarkersTightnessAndLocalGeometry() throws {
+    let source = "7. [x] checked\n8. [ ] unchecked\n9. ordinary\n"
+    let (doc, block, context) = try compoundInput(source)
+    guard case .list(let raw) = block.content else { Issue.record("Expected list"); return }
+    for profile in [CC.ThemeRoleProfile.markdownV1, .markdownV2] {
+        let selection = try compoundSelection(profile: profile, percent: 125)
+        let plan = try #require(SemanticCompoundCompositionPlan.prepare(doc, selection: selection))
+        let root = try #require(plan.sequence(plan.root))
+        let entry = try #require(root.blocks.first)
+        guard case .list(let geometry, let sequences) = entry.content else {
+            Issue.record("Expected list geometry"); return
+        }
+        let direct = try #require(SemanticCompoundGeometry.list(block, context: context, selection: selection))
+        #expect(geometry == direct && geometry.tight == raw.tight)
+        #expect(geometry.indent == 40 && geometry.markerPosition == .inside)
+        #expect(geometry.spacing.before == 0 && geometry.spacing.after == 12)
+        #expect(geometry.items.map(\.checked) == [true, false, nil])
+        #expect(geometry.items.map(\.originalMarker.text) == ["7.", "8.", "9."])
+        #expect(geometry.items.map(\.gapBefore) == (profile == .markdownV2 ? [0, 0, 8] : [0, 8, 8]))
+        #expect(sequences == raw.items.map { .listItem($0.id) })
+        #expect(geometry.items.map(\.childIDs) == raw.items.map { $0.blocks.map(\.id) })
+        for (item, id) in zip(raw.items, sequences) {
+            let itemPlan = try #require(plan.sequence(id))
+            #expect(itemPlan.containerBlockID == block.id && itemPlan.parent == root.id)
+            #expect(itemPlan.blocks.map(\.id) == item.blocks.map(\.id))
+            for child in itemPlan.blocks {
+                let itemRole: CC.DocumentStyleRole = item.checked == nil ? .listItem : .taskListItem
+                #expect(child.rolePath.starts(with: [.body, .orderedList, itemRole]))
+            }
+        }
+        #expect(plan.selection == selection)
+    }
+
+    let (nestedDoc, nestedRoot, nestedContext) = try compoundInput("8. first\n   - [x] done\n   - [ ] todo\n9. second\n")
+    guard case .list(let outer) = nestedRoot.content else { Issue.record("Expected outer list"); return }
+    let first = try #require(outer.items.first)
+    let nested = try #require(first.blocks.first { if case .list = $0.content { true } else { false } })
+    for explicitAfter: Double? in [nil, 6] {
+        let selection = try compoundSelection(nestedAfter: explicitAfter)
+        let plan = try #require(SemanticCompoundCompositionPlan.prepare(nestedDoc, selection: selection))
+        let item = try #require(plan.sequence(.listItem(first.id)))
+        let entry = try #require(item.blocks.first { $0.id == nested.id })
+        guard case .list(let geometry, _) = entry.content else { Issue.record("Expected nested list"); return }
+        #expect(geometry == SemanticCompoundGeometry.list(nested, context: nestedContext, selection: selection))
+        #expect(geometry.spacing.after == (explicitAfter ?? 0))
+        #expect(geometry.indent == 24 && geometry.markerPosition == .outside)
+    }
+    let (looseDoc, _, _) = try compoundInput("- first\n\n- second\n")
+    let loosePlan = try #require(SemanticCompoundCompositionPlan.prepare(looseDoc, selection: compoundSelection()))
+    let looseEntry = try #require(loosePlan.sequence(loosePlan.root)?.blocks.first)
+    guard case .list(let looseGeometry, _) = looseEntry.content else { Issue.record("Expected loose list"); return }
+    #expect(!looseGeometry.tight)
+    #expect(looseGeometry.items.map(\.gapBefore) == [0, 8])
+}
+
+@Test func nr09bCompoundCompositionRejectsForeignFocusAndRetainsAtomicFallbacks() throws {
+    let source = "First[^b].\n\n| A | B |\n| --- | --- |\n| x | y |\n\n[^b]: Note.\n\n    > Nested quote.\n"
+    let configuration = MarkdownConfiguration(extensions: .gfm, options: [.footnotes])
+    let doc = PreparedDisplayDocument(try MarkdownPreparer().prepare(source, configuration: configuration))
+    let selection = try compoundSelection()
+    let plan = try #require(SemanticCompoundCompositionPlan.prepare(doc, selection: selection))
+    let root = try #require(plan.sequence(plan.root))
+    #expect(root.blocks.map(\.id) == doc.blocks.map(\.id))
+    let table = try #require(root.blocks.first { if case .table = $0.block.content { true } else { false } })
+    let note = try #require(root.blocks.last)
+    guard case .leaf = table.content, case .leaf = note.content,
+          case .deferred(let preview) = note.block.content, preview.kind == .footnote else {
+        Issue.record("Table and deferred endnote must retain their original leaf disposition"); return
+    }
+    #expect(plan.sequence(.quote(table.id)) == nil)
+    #expect(plan.sequence(.footnote(note.id)) == nil)
+    let index = try #require(SemanticBlockSequenceIndex.prepare(doc))
+    #expect(index.sequence(.footnote(note.id)) != nil)
+    let foreign = PreparedDisplayDocument(try MarkdownPreparer().prepare(source, configuration: configuration))
+    let foreignNote = try #require(foreign.blocks.last)
+    #expect(foreign.revision != plan.revision)
+    #expect(plan.sequence(.document(foreign.revision)) == nil)
+    #expect(plan.sequence(.footnote(foreignNote.id)) == nil)
+    #expect(plan.context.rolePath(for: foreignNote.id) == nil)
+    #expect(Array(doc.document.source.utf8) == Array(source.utf8))
+}
