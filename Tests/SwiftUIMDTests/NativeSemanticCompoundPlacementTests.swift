@@ -603,7 +603,16 @@ private func retainPlacementPNG(_ image: CGImage, name: String) throws {
     let bound = try placementImage(view)
     let boundPixels = try PlacementPixels(bound)
     #expect(boundPixels.bounds(0x00FF00) != .zero && boundPixels.bounds(0x0000FF) != .zero)
-    #expect(boundPixels.bounds(0xFF0000) == .zero && boundPixels.bounds(0xCCDDEE) == .zero)
+    #expect(boundPixels.bounds(0xFF0000) == .zero)
+    // The full quote surface is not part of this focus. Compare against
+    // the actual prepared leaf at the same width: tolerant RGB matching
+    // can otherwise mistake antialiased foreground edges for surface ink.
+    let direct = try placementImage(
+        NativeSemanticParagraphView(preparation: paragraph)
+            .frame(width: CGFloat(focused.availableWidth), alignment: .leading))
+    let directPixels = try PlacementPixels(direct)
+    #expect(bound.width == direct.width && bound.height == direct.height)
+    #expect(boundPixels.bytes == directPixels.bytes)
 
     // Same semantic revision, new explicit native preparation: revoked
     // art and new width must be taken from this preparation, not old focus.
