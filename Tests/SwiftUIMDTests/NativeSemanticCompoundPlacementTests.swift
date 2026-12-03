@@ -952,3 +952,215 @@ private func retainPlacementPNG(_ image: CGImage, name: String) throws {
     #expect(Array(display.document.source.utf8) == Array(source.utf8))
 }
 #endif
+
+#if os(macOS)
+// NR09B.6c.2c.3a: native semantic navigation session and button chrome.
+// The actual renderer, prior witness file prefix and all gates are conserved.
+
+@Test @MainActor func nr09bSemanticNavigationTraversesOriginalChildrenAndRejectsStaleActions() throws {
+    _ = NSApplication.shared
+    let source = "# Document\n\n> Introduction\n>\n> 8. First item with a substantial reading paragraph.\n>    - nested bullet\n> 9. Second item\n\n- Outside sibling\n"
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(source))
+    let selected = try placementSelection()
+    let plan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: selected))
+    let session = try #require(try NativeSemanticReaderNavigation(plan, availableWidth: 520))
+    let initial = session.snapshot
+    let rawRoot = try #require(plan.sequence(plan.root))
+    let quote = try #require(rawRoot.blocks.first { if case .quote = $0.content { true } else { false } })
+    let outside = try #require(rawRoot.blocks.first { if case .list = $0.content { true } else { false } })
+    guard case .quote(_, let quoteID) = quote.content,
+          case .list(_, let outsideIDs) = outside.content else {
+        Issue.record("Expected original root containers"); return
+    }
+    let outsideID = try #require(outsideIDs.first)
+    #expect(initial.preparation.focus == plan.root && initial.preparation.revision == display.revision)
+    #expect(initial.preparation.selection == selected)
+    #expect(initial.breadcrumbs.map(\.id) == [plan.root])
+    #expect(initial.breadcrumbs.map(\.title) == ["Document"])
+    #expect(initial.destinations.map(\.id) == [quoteID, outsideID])
+    #expect(initial.destinations.map(\.containerBlockID) == [quote.id, outside.id])
+    #expect(!initial.canGoBack)
+    let rootImage = try placementImage(NativeSemanticFocusedSequenceView(preparation: initial.preparation))
+    #expect(try !session.perform(.back, from: initial.token))
+    #expect(session.snapshot.token == initial.token)
+
+    #expect(try session.perform(.enter(quoteID), from: initial.token))
+    let quoted = session.snapshot
+    #expect(quoted.token != initial.token && quoted.preparation.focus == quoteID)
+    #expect(quoted.breadcrumbs.map(\.id) == [plan.root, quoteID] && quoted.canGoBack)
+    let quotedPlan = try #require(plan.sequence(quoteID))
+    let list = try #require(quotedPlan.blocks.first { if case .list = $0.content { true } else { false } })
+    guard case .list(let geometry, let itemIDs) = list.content else {
+        Issue.record("Expected original ordered list"); return
+    }
+    try #require(itemIDs.count == 2)
+    #expect(quoted.destinations.map(\.id) == itemIDs)
+    #expect(quoted.destinations.map(\.containerBlockID) == [list.id, list.id])
+    #expect(quoted.destinations.map(\.title) == geometry.items.map { "Item " + $0.originalMarker.text })
+    #expect(try !session.perform(.enter(outsideID), from: quoted.token))
+    #expect(try !session.perform(.ancestor(outsideID), from: quoted.token))
+    #expect(try !session.perform(.enter(itemIDs[0]), from: initial.token))
+    #expect(session.snapshot.token == quoted.token)
+
+    #expect(try session.perform(.enter(itemIDs[0]), from: quoted.token))
+    let item = session.snapshot
+    #expect(item.preparation.focus == itemIDs[0])
+    #expect(item.breadcrumbs.map(\.id) == [plan.root, quoteID, itemIDs[0]])
+    #expect(item.breadcrumbs.last?.title == "Item 8.")
+    let focused = try #require(item.preparation.sequence(itemIDs[0]))
+    let original = try #require(plan.sequence(itemIDs[0]))
+    #expect(focused.availableWidth == 520)
+    #expect(focused.blocks.map(\.id) == original.blocks.map(\.id))
+    #expect(focused.blocks.map(\.rolePath) == original.blocks.map(\.rolePath))
+    #expect(item.preparation.sequence(itemIDs[1]) == nil)
+    #expect(item.preparation.sequence(plan.root) == nil)
+    let nested = try #require(original.blocks.first { if case .list = $0.content { true } else { false } })
+    guard case .list(_, let nestedIDs) = nested.content else {
+        Issue.record("Expected nested bullet"); return
+    }
+    #expect(item.destinations.map(\.id) == nestedIDs)
+    #expect(try !session.perform(.enter(itemIDs[1]), from: item.token))
+    #expect(try !session.perform(.ancestor(itemIDs[0]), from: item.token))
+    #expect(session.snapshot.token == item.token)
+
+    #expect(try session.perform(.back, from: item.token))
+    let returnedQuote = session.snapshot
+    #expect(returnedQuote.preparation.focus == quoteID && returnedQuote.token != quoted.token)
+    // A previous action on the same focus ID still has the old generation.
+    #expect(try !session.perform(.enter(itemIDs[0]), from: quoted.token))
+    #expect(session.snapshot.token == returnedQuote.token)
+    #expect(try session.perform(.enter(itemIDs[0]), from: returnedQuote.token))
+    #expect(try session.perform(.ancestor(plan.root), from: session.snapshot.token))
+    let restored = session.snapshot
+    #expect(restored.preparation.focus == plan.root && !restored.canGoBack)
+    #expect(restored.destinations == initial.destinations)
+    let restoredImage = try placementImage(NativeSemanticFocusedSequenceView(preparation: restored.preparation))
+    let rootPixels = try PlacementPixels(rootImage)
+    let restoredPixels = try PlacementPixels(restoredImage)
+    #expect(rootImage.width == restoredImage.width && rootImage.height == restoredImage.height)
+    #expect(rootPixels.bytes == restoredPixels.bytes)
+    #expect(Array(display.document.source.utf8) == Array(source.utf8))
+}
+
+@Test @MainActor func nr09bSemanticNavigationScopesAdmittedArtAndRejectsObsoleteSessions() throws {
+    _ = NSApplication.shared
+    let source = "![outside](outside.png)\n\n> ![inside](inside.png) and $x$\n"
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(source, mathRecognition: .enabled))
+    let selection = try placementSelection()
+    let plan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: selection))
+    let root = try #require(plan.sequence(plan.root))
+    let outside = try #require(root.blocks.first)
+    guard case .paragraph(let outsideText) = outside.block.content else {
+        Issue.record("Expected root image"); return
+    }
+    let outsideRun = try #require(outsideText.runs.first { $0.role == .imageFallback })
+    let quote = try #require(root.blocks.first { if case .quote = $0.content { true } else { false } })
+    let target = SemanticBlockSequenceID.quote(quote.id)
+    let quoted = try #require(plan.sequence(target))
+    let original = try #require(quoted.blocks.first)
+    guard case .paragraph(let text) = original.block.content else {
+        Issue.record("Expected quoted inline art"); return
+    }
+    let insideRun = try #require(text.runs.first { $0.role == .imageFallback })
+    let mathRun = try #require(text.runs.first { $0.role == .mathInline })
+    func art(_ color: Color, label: String) throws -> NativeInlineAttachment {
+        let metrics = try #require(InlineAttachmentMetrics(width: 40, ascent: 24, descent: 6))
+        return try #require(NativeInlineAttachment(metrics: metrics,
+            artwork: Image(size: CGSize(width: 40, height: 30)) { cg in
+                cg.fill(Path(CGRect(x: 0, y: 0, width: 40, height: 30)), with: .color(color))
+            }, accessibilityLabel: label))
+    }
+    let bindings = [
+        outsideRun.id: try art(Color(.sRGB, red: 1, green: 0, blue: 1), label: "outside"),
+        insideRun.id: try art(Color(.sRGB, red: 0, green: 1, blue: 0), label: "inside"),
+        mathRun.id: try art(Color(.sRGB, red: 0, green: 0, blue: 1), label: "$x$")
+    ]
+    let session = try #require(try NativeSemanticReaderNavigation(plan, availableWidth: 520, attachments: bindings))
+    let rootState = session.snapshot
+    let initialImage = try placementImage(NativeSemanticFocusedSequenceView(preparation: rootState.preparation))
+    let initialPixels = try PlacementPixels(initialImage)
+    #expect(initialPixels.bounds(0xFF00FF) != .zero)
+    #expect(try session.perform(.enter(target), from: rootState.token))
+    let focused = session.snapshot
+    let native = try #require(focused.preparation.sequence(target))
+    let leaf = try #require(native.blocks.first)
+    guard case .paragraph(let paragraph) = leaf.content else {
+        Issue.record("Expected prepared quoted art"); return
+    }
+    #expect(leaf.id == original.id && leaf.rolePath == original.rolePath)
+    #expect(paragraph.vertical.paint.text.attachmentCount == 2)
+    #expect(paragraph.vertical.paint.text.accessibleText == "inside and $x$")
+    let boundImage = try placementImage(NativeSemanticFocusedSequenceView(preparation: focused.preparation))
+    let boundPixels = try PlacementPixels(boundImage)
+    #expect(boundPixels.bounds(0x00FF00) != .zero && boundPixels.bounds(0x0000FF) != .zero)
+    #expect(boundPixels.bounds(0xFF00FF) == .zero)
+    #expect(focused.preparation.sequence(plan.root) == nil)
+
+    // A new host input, even on the same semantic revision, is a new
+    // session. The old snapshot remains immutable, not live resource state.
+    let replacement = try #require(try NativeSemanticReaderNavigation(plan, availableWidth: 420))
+    let fresh = replacement.snapshot
+    #expect(fresh.token != rootState.token)
+    #expect(try !replacement.perform(.enter(target), from: rootState.token))
+    #expect(replacement.snapshot.token == fresh.token)
+    #expect(try replacement.perform(.enter(target), from: fresh.token))
+    let current = replacement.snapshot
+    let currentSequence = try #require(current.preparation.sequence(target))
+    let currentLeaf = try #require(currentSequence.blocks.first)
+    guard case .paragraph(let revoked) = currentLeaf.content else {
+        Issue.record("Expected literal fallback"); return
+    }
+    #expect(current.preparation.revision == focused.preparation.revision)
+    #expect(currentSequence.availableWidth == 420 && native.availableWidth == 520)
+    #expect(currentLeaf.id == leaf.id && revoked.vertical.paint.text.attachmentCount == 0)
+    #expect(revoked.vertical.paint.text.accessibleText == text.plainText)
+    let revokedImage = try placementImage(NativeSemanticFocusedSequenceView(preparation: current.preparation))
+    let revokedPixels = try PlacementPixels(revokedImage)
+    #expect(revokedPixels.bounds(0x00FF00) == .zero && revokedPixels.bounds(0x0000FF) == .zero)
+    #expect(paragraph.vertical.paint.text.attachmentCount == 2)
+    #expect(try session.perform(.back, from: focused.token))
+    let restored = try placementImage(NativeSemanticFocusedSequenceView(preparation: session.snapshot.preparation))
+    let restoredPixels = try PlacementPixels(restored)
+    #expect(restoredPixels.bytes == initialPixels.bytes)
+    #expect(Array(display.document.source.utf8) == Array(source.utf8))
+}
+
+@Test @MainActor func nr09bSemanticNavigationRendersNativeChromeAndCurrentReader() throws {
+    _ = NSApplication.shared
+    let source = "# Root\n\n> 8. Focused reading paragraph.\n> 9. Sibling item\n"
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(source))
+    let selection = try placementSelection()
+    let plan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: selection))
+    let session = try #require(try NativeSemanticReaderNavigation(plan, availableWidth: 520))
+    let root = session.snapshot
+    let target = try #require(root.destinations.first)
+    let plainRoot = try placementImage(NativeSemanticFocusedSequenceView(preparation: root.preparation))
+    let rootImage = try placementImage(NativeSemanticReaderNavigationView(session: session))
+    let rootPixels = try PlacementPixels(rootImage)
+    #expect(rootImage.width == 520 && rootImage.height > plainRoot.height)
+    #expect(rootPixels.bounds(0xFF0000) != .zero && rootPixels.bounds(0xCCDDEE) != .zero)
+
+    // Drive the same command boundary consumed by the native Buttons.
+    // These are native raster and state witnesses, not simulated click/AX tests.
+    #expect(try session.perform(.enter(target.id), from: root.token))
+    let quote = session.snapshot
+    let item = try #require(quote.destinations.first)
+    #expect(try session.perform(.enter(item.id), from: quote.token))
+    let focused = session.snapshot
+    #expect(focused.breadcrumbs.last?.title == "Item 8.")
+    #expect(focused.destinations.isEmpty && focused.canGoBack)
+    let plainFocus = try placementImage(NativeSemanticFocusedSequenceView(preparation: focused.preparation))
+    let itemImage = try placementImage(NativeSemanticReaderNavigationView(session: session))
+    let itemPixels = try PlacementPixels(itemImage)
+    #expect(itemImage.width == 520 && itemImage.height > plainFocus.height)
+    #expect(itemPixels.bounds(0x663311) != .zero)
+    #expect(try session.perform(.ancestor(plan.root), from: focused.token))
+    let restoredImage = try placementImage(NativeSemanticReaderNavigationView(session: session))
+    let restoredPixels = try PlacementPixels(restoredImage)
+    #expect(restoredImage.width == rootImage.width && restoredImage.height == rootImage.height)
+    #expect(restoredPixels.bytes == rootPixels.bytes)
+    try retainPlacementPNG(rootImage, name: "navigation-root")
+    try retainPlacementPNG(itemImage, name: "navigation-item")
+    try retainPlacementPNG(restoredImage, name: "navigation-return")
+}
+#endif
