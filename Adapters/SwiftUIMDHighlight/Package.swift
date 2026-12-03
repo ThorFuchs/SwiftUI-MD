@@ -34,7 +34,7 @@ let package = Package(
     products: products,
     dependencies: [
         .package(name: "SwiftUI-MD", path: "../.."),
-        .package(url: "https://github.com/ThorFuchs/Swift-Highlight.git", exact: "1.1.0"),
+        .package(url: "https://github.com/ThorFuchs/Swift-Highlight.git", from: "1.1.0"),
     ],
     targets: targets,
     swiftLanguageModes: [.v6]

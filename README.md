@@ -2,7 +2,7 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status:** NR00–NR09B and table-cell mathematics are consolidated on main. The exact integration main commit `fa392d31e2026071d360df4f4cf931dc0dbf596a` passed [Linux and macOS qualification](https://github.com/ThorFuchs/SwiftUI-MD/actions/runs/46899134839). NR07C remains deferred. Not a release; SwiftGFM is pinned to an admitted immutable revision. Current iOS SDK and minimum-OS runtime qualification are separate gates.
+**Status:** NR00–NR09B and table-cell mathematics are consolidated on main. The exact integration main commit `fa392d31e2026071d360df4f4cf931dc0dbf596a` passed [Linux and macOS qualification](https://github.com/ThorFuchs/SwiftUI-MD/actions/runs/46899134839). NR07C remains deferred. Not a release; the next dependency-admission wave uses compatible published versions and exact resolver evidence. Current iOS SDK and minimum-OS runtime qualification are separate gates.
 
 ## Portable preparation
 
@@ -47,7 +47,7 @@ Native Text reserves space and a custom TextRenderer paints the artwork at the r
 
 ## Optional rich artwork (NR07A)
 
-`Adapters/SwiftUIMDRich` is an explicit Apple-only, Swift 6.4 local package. It pins Swift-KaTeX 0.2.1 and Swift-Mermaid 0.1.5, using their local offscreen WebKit hosts to prepare PDFs. The root remains WebKit-free. `NativeRichMarkdownView(markdown:provider:)` renders actual `math` and `mermaid` fences via native PDF drawing. Pending/failed blocks retain source. NR07B.2 opts into typed dollar math in NativeRichMarkdownView; inline formulas use the NR06 baseline-aware TextRenderer. Ordinary MarkdownView and MarkdownPreparer default to disabled math recognition. Pending/failed formulas retain delimited source. No extra Markdown parser.
+`Adapters/SwiftUIMDRich` is an explicit Apple-only, Swift 6.4 local package. It requires compatible Swift-KaTeX 0.2.1 and Swift-Mermaid 0.1.5 releases, using their local offscreen WebKit hosts to prepare PDFs. The root remains WebKit-free. `NativeRichMarkdownView(markdown:provider:)` renders actual `math` and `mermaid` fences via native PDF drawing. Pending/failed blocks retain source. NR07B.2 opts into typed dollar math in NativeRichMarkdownView; inline formulas use the NR06 baseline-aware TextRenderer. Ordinary MarkdownView and MarkdownPreparer default to disabled math recognition. Pending/failed formulas retain delimited source. No extra Markdown parser.
 
 See the [adapter README](Adapters/SwiftUIMDRich/README.md).
 
@@ -67,7 +67,7 @@ swift run SwiftUIMDSpecimen
 - [Source-driven math contract](Docs/NR07B2-SOURCE-DRIVEN-MATH.md)
 - [Wave plan](Docs/ROADMAP.md)
 
-Swift tools 6.4+ (Swift 6 language mode); SwiftGFM pinned exactly to revision `0cbe61ebe8cc513dc314ea121020a7133eb913c1`, an ancestor of Swift-GFM main; published release/pin decision remains open. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the minimum-OS runtime matrix is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
+Swift tools 6.4+ (Swift 6 language mode); SwiftGFM requires the compatible release range starting at 1.2.0 (typed AST and table mathematics). Until that release exists and the complete dependency matrix passes, this change remains a draft. Qualification retains exact resolved release, tag and checkout receipts. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the minimum-OS runtime matrix is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
 
 ## Optional native syntax highlighting (NR08A/B)
 

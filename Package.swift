@@ -35,7 +35,7 @@ let package = Package(
     platforms: [.macOS(.v15), .iOS(.v18)],
     products: products,
     dependencies: [
-        .package(url: "https://github.com/ThorFuchs/Swift-GFM.git", revision: "0cbe61ebe8cc513dc314ea121020a7133eb913c1"),
+        .package(url: "https://github.com/ThorFuchs/Swift-GFM.git", from: "1.2.0"),
     ],
     targets: targets,
     swiftLanguageModes: [.v6]
