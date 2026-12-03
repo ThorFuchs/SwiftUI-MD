@@ -255,3 +255,237 @@ private func retainPlacementPNG(_ image: CGImage, name: String) throws {
     try retainPlacementPNG(narrow, name: "nested-narrow")
 }
 #endif
+
+#if os(macOS)
+// Reuse the exact admitted placement fixture and pixel evidence helpers.
+// New tests are appended; all preceding witness bytes remain untouched.
+
+@Test @MainActor func nr09bIntegratedRecursiveRendererPreservesHierarchyWidthsAndPaint() throws {
+    _ = NSApplication.shared
+    let source = "# Root\n\n> Intro\n>\n> 8. First item has a long paragraph with enough ordinary words to wrap across several lines at a narrow reading width.\n>    - nested bullet\n> 9. Second item retains its original role path.\n>\n> > inner quote\n"
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(source))
+    let selected = try placementSelection()
+    let plan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: selected))
+    let wide = try #require(try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: 520))
+    let narrow = try #require(try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: 240))
+    for (prepared, width) in [(wide, 520.0), (narrow, 240.0)] {
+        #expect(prepared.revision == display.revision && prepared.selection == selected)
+        #expect(prepared.root == plan.root)
+        var pending: [(SemanticBlockSequenceID, Double)] = [(plan.root, width)]
+        var seenSequences = Set<SemanticBlockSequenceID>()
+        var seenBlocks = Set<PreparedNodeID>()
+        var quotes = 0, lists = 0, paragraphs = 0, headings = 0
+        while let (id, expectedWidth) = pending.popLast() {
+            try #require(seenSequences.insert(id).inserted)
+            let semantic = try #require(plan.sequence(id))
+            let native = try #require(prepared.sequence(id))
+            #expect(native.id == semantic.id && native.parent == semantic.parent)
+            #expect(native.containerBlockID == semantic.containerBlockID)
+            #expect(native.breadcrumbs == semantic.breadcrumbs)
+            #expect(native.availableWidth == expectedWidth)
+            #expect(native.blocks.map(\.id) == semantic.blocks.map(\.id))
+            for (entry, original) in zip(native.blocks, semantic.blocks) {
+                #expect(seenBlocks.insert(entry.id).inserted)
+                #expect(entry.rolePath == original.rolePath && entry.block.id == original.block.id)
+                #expect(entry.id.revision == display.revision)
+                switch (entry.content, original.content) {
+                case (.quote(let placement), .quote(let geometry, let sequence)):
+                    quotes += 1
+                    #expect(placement.geometry == geometry && placement.sequence == sequence)
+                    #expect(placement.availableWidth == expectedWidth)
+                    #expect(placement.childWidth == expectedWidth - geometry.paddingStart - geometry.paddingEnd)
+                    pending.append((sequence, placement.childWidth))
+                case (.list(let placement), .list(let geometry, let sequences)):
+                    lists += 1
+                    #expect(placement.geometry == geometry)
+                    #expect(placement.availableWidth == expectedWidth)
+                    #expect(placement.items.map(\.sequence) == sequences)
+                    #expect(placement.items.map(\.id) == geometry.items.map(\.id))
+                    #expect(placement.childWidth + placement.effectiveIndent == expectedWidth)
+                    pending.append(contentsOf: sequences.map { ($0, placement.childWidth) })
+                case (.paragraph(let leaf), .leaf):
+                    paragraphs += 1
+                    guard case .paragraph(let originalText) = original.block.content else {
+                        Issue.record("Expected original paragraph"); continue
+                    }
+                    #expect(leaf.vertical.blockID == entry.id)
+                    #expect(leaf.vertical.paint.revision == display.revision)
+                    #expect(leaf.vertical.paint.selection == selected)
+                    #expect(leaf.vertical.paint.text.accessibleText == originalText.plainText)
+                case (.heading(let leaf), .leaf):
+                    headings += 1
+                    #expect(leaf.blockID == entry.id && leaf.headingLevel == 1)
+                    #expect(leaf.paint.revision == display.revision)
+                default:
+                    Issue.record("Unexpected native disposition in fully admitted fixture")
+                }
+            }
+        }
+        #expect(quotes == 2 && lists == 2 && headings == 1 && paragraphs >= 5)
+    }
+    let wideImage = try placementImage(NativeSemanticSequenceView(preparation: wide))
+    let narrowImage = try placementImage(NativeSemanticSequenceView(preparation: narrow))
+    #expect(wideImage.width == 520 && narrowImage.width == 240)
+    #expect(narrowImage.height > wideImage.height)
+    for image in [wideImage, narrowImage] {
+        let pixels = try PlacementPixels(image)
+        #expect(pixels.bounds(0xFF0000).width >= 3)
+        #expect(pixels.bounds(0x663311) != .zero)
+        #expect(pixels.bounds(0xCCDDEE) != .zero)
+    }
+    #expect(Array(display.document.source.utf8) == Array(source.utf8))
+    try retainPlacementPNG(wideImage, name: "integrated-wide")
+    try retainPlacementPNG(narrowImage, name: "integrated-narrow")
+}
+
+@Test @MainActor func nr09bIntegratedRecursiveRendererRoutesExactAttachmentsAndRetainsFallbackLeaves() throws {
+    _ = NSApplication.shared
+    let source = """
+    # Document
+
+    > ![badge](asset.png) and $x$
+
+    | Formula | Other |
+    | --- | --- |
+    | $y$ | literal |
+
+    ```mermaid
+    graph LR
+    A --> B
+    ```
+
+    ---
+
+    <div>inert html</div>
+    """
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(
+        source, mathRecognition: .enabledIncludingTableCells))
+    let selection = try placementSelection()
+    let plan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: selection))
+    let root = try #require(plan.sequence(plan.root))
+    let quote = try #require(root.blocks.first { if case .quote = $0.content { true } else { false } })
+    let quoteID = SemanticBlockSequenceID.quote(quote.id)
+    let quoteSequence = try #require(plan.sequence(quoteID))
+    let paragraph = try #require(quoteSequence.blocks.first)
+    guard case .paragraph(let text) = paragraph.block.content else {
+        Issue.record("Expected quoted paragraph"); return
+    }
+    let imageRun = try #require(text.runs.first { $0.role == .imageFallback })
+    let inlineMath = try #require(text.runs.first { $0.role == .mathInline })
+    let table = try #require(root.blocks.first { if case .table = $0.block.content { true } else { false } })
+    guard case .table(let rawTable) = table.block.content else {
+        Issue.record("Expected actual typed table"); return
+    }
+    let cell = try #require(rawTable.rows.dropFirst().first?.cells.first)
+    let tableMath = try #require(cell.content.runs.first { $0.role == .mathInline })
+    func art(_ color: Color, label: String) throws -> NativeInlineAttachment {
+        let metrics = try #require(InlineAttachmentMetrics(width: 40, ascent: 24, descent: 6))
+        return try #require(NativeInlineAttachment(metrics: metrics,
+            artwork: Image(size: CGSize(width: 40, height: 30)) { cg in
+                cg.fill(Path(CGRect(x: 0, y: 0, width: 40, height: 30)), with: .color(color))
+            }, accessibilityLabel: label))
+    }
+    let bindings = [
+        imageRun.id: try art(Color(.sRGB, red: 0, green: 1, blue: 0), label: "badge"),
+        inlineMath.id: try art(Color(.sRGB, red: 0, green: 0, blue: 1), label: "$x$"),
+        tableMath.id: try art(Color(.sRGB, red: 0, green: 0, blue: 1), label: "$y$")
+    ]
+    let prepared = try #require(try NativeSemanticSequenceRenderer.prepare(
+        plan, availableWidth: 520, attachments: bindings))
+    let nativeRoot = try #require(prepared.sequence(prepared.root))
+    #expect(nativeRoot.blocks.map(\.id) == root.blocks.map(\.id))
+    let nested = try #require(prepared.sequence(quoteID))
+    let leaf = try #require(nested.blocks.first)
+    guard case .paragraph(let actual) = leaf.content else {
+        Issue.record("Expected semantic paragraph"); return
+    }
+    #expect(actual.vertical.paint.text.attachmentCount == 2)
+    #expect(actual.vertical.paint.text.accessibleText == "badge and $x$")
+    let nativeTable = try #require(nativeRoot.blocks.first { $0.id == table.id })
+    guard case .table(let measured) = nativeTable.content else {
+        Issue.record("Expected measured semantic table"); return
+    }
+    let measuredCell = try #require(measured.rows.dropFirst().first?.cells.first)
+    #expect(measuredCell.id == cell.id)
+    #expect(measuredCell.paint.text.attachmentCount == 1)
+    #expect(measuredCell.paint.text.accessibleText == "$y$")
+    var fallbackCount = 0
+    for entry in nativeRoot.blocks {
+        switch entry.content {
+        case .legacy(let block, let reason):
+            fallbackCount += 1
+            #expect(block.id == entry.id && reason == .deferredSemanticLeaf)
+            switch (entry.block.content, block.content) {
+            case (.code(let original), .code(let retained)):
+                #expect(original.literal == retained.literal && original.info == retained.info)
+            case (.thematicBreak, .thematicBreak): break
+            case (.deferred(let original), .deferred(let retained)):
+                #expect(original == retained.preview)
+            default: Issue.record("Unexpected fallback disposition")
+            }
+        default: break
+        }
+    }
+    #expect(fallbackCount == 3)
+    let image = try placementImage(NativeSemanticSequenceView(preparation: prepared))
+    let pixels = try PlacementPixels(image)
+    #expect(pixels.bounds(0x00FF00) != .zero && pixels.bounds(0x0000FF) != .zero)
+    try retainPlacementPNG(image, name: "integrated-rich")
+
+    // Removing host bindings re-prepares the same semantic plan; no old
+    // art survives and the source-backed fallback remains.
+    let unbound = try #require(try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: 520))
+    let unboundQuote = try #require(unbound.sequence(quoteID))
+    let unboundLeaf = try #require(unboundQuote.blocks.first)
+    guard case .paragraph(let fallback) = unboundLeaf.content else {
+        Issue.record("Expected source fallback paragraph"); return
+    }
+    #expect(fallback.vertical.paint.text.attachmentCount == 0)
+    #expect(fallback.vertical.paint.text.accessibleText == text.plainText)
+    #expect(unbound.revision == prepared.revision)
+    #expect(Array(display.document.source.utf8) == Array(source.utf8))
+}
+
+@Test @MainActor func nr09bIntegratedRecursiveRendererRefusesInvalidWidthForeignBindingAndUnsupportedCompound() throws {
+    _ = NSApplication.shared
+    let source = "8. first\n9. second\n\n| A | B |\n| --- | --- |\n| x | y |\n"
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(source))
+    let selected = try placementSelection()
+    let plan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: selected))
+    // Positive control prevents a universally nil implementation passing.
+    let valid = try #require(try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: 320))
+    #expect(valid.revision == display.revision)
+    #expect(try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: 0) == nil)
+    #expect(try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: .infinity) == nil)
+    #expect(try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: 1) == nil)
+    let inside = try placementSelection(position: .inside)
+    let insidePlan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: inside))
+    #expect(try NativeSemanticSequenceRenderer.prepare(insidePlan, availableWidth: 320) == nil)
+
+    let foreign = PreparedDisplayDocument(try MarkdownPreparer().prepare("![foreign](x.png)"))
+    let foreignBlock = try #require(foreign.blocks.first)
+    guard case .paragraph(let foreignText) = foreignBlock.content else {
+        Issue.record("Expected foreign image"); return
+    }
+    let foreignRun = try #require(foreignText.runs.first)
+    let metrics = try #require(InlineAttachmentMetrics(width: 20, ascent: 15, descent: 5))
+    let art = try #require(NativeInlineAttachment(metrics: metrics,
+        artwork: Image(size: CGSize(width: 20, height: 20)) { _ in },
+        accessibilityLabel: "foreign"))
+    #expect(throws: InlineAttachmentBindingError.unknownOccurrence(foreignRun.id)) {
+        try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: 320, attachments: [foreignRun.id: art])
+    }
+    #expect(valid.sequence(.document(foreign.revision)) == nil)
+
+    let legacySelection = try placementSelection(profile: .markdownV1)
+    let legacyPlan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: legacySelection))
+    let legacy = try #require(try NativeSemanticSequenceRenderer.prepare(legacyPlan, availableWidth: 320))
+    let root = try #require(legacy.sequence(legacy.root))
+    let table = try #require(root.blocks.first { if case .table = $0.block.content { true } else { false } })
+    guard case .legacy(let retained, let reason) = table.content,
+          case .table = retained.content else {
+        Issue.record("V1 table must retain explicit legacy disposition"); return
+    }
+    #expect(retained.id == table.id && reason == .legacyTableProfile)
+}
+#endif

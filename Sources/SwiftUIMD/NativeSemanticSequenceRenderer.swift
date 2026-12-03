@@ -1,0 +1,313 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import SwiftUI
+import SwiftUIMDCore
+
+/// Explicitly retained legacy leaf disposition, not a semantic paint claim.
+public enum NativeSemanticLeafFallbackReason: Equatable, Sendable {
+    case deferredSemanticLeaf
+    case legacyTableProfile
+}
+
+/// One prepared native block at its original semantic occurrence.
+/// No new source nodes, parse, provider requests or view-owned style.
+public struct NativeSemanticSequenceBlock: Identifiable {
+    public enum Content {
+        case paragraph(NativeSemanticParagraphPreparation)
+        case heading(NativeSemanticVerticalPreparation)
+        case table(NativeSemanticTablePreparation)
+        case quote(NativeSemanticQuotePlacement)
+        case list(NativeSemanticListPlacement)
+        case legacy(NativeMarkdownBlock, reason: NativeSemanticLeafFallbackReason)
+    }
+
+    public let block: BlockDisplayProjection
+    public var id: PreparedNodeID { block.id }
+    public let rolePath: [SemanticStyleContract.DocumentStyleRole]
+    public let content: Content
+}
+
+public struct NativeSemanticSequencePlacement {
+    public let id: SemanticBlockSequenceID
+    public let parent: SemanticBlockSequenceID?
+    public let containerBlockID: PreparedNodeID?
+    public let breadcrumbs: [SemanticBlockSequenceID]
+    public let availableWidth: Double
+    public let blocks: [NativeSemanticSequenceBlock]
+}
+
+/// Whole-document preparation. Sequence lookup exposes original prepared
+/// values, not a new layout request or a focused-reader feature claim.
+public struct NativeSemanticDocumentPreparation {
+    public let revision: UUID
+    public let selection: SemanticStyleSelection
+    public let root: SemanticBlockSequenceID
+    private let sequences: [SemanticBlockSequenceID: NativeSemanticSequencePlacement]
+
+    fileprivate init(revision: UUID, selection: SemanticStyleSelection,
+        root: SemanticBlockSequenceID,
+        sequences: [SemanticBlockSequenceID: NativeSemanticSequencePlacement]) {
+        self.revision = revision
+        self.selection = selection
+        self.root = root
+        self.sequences = sequences
+    }
+
+    public func sequence(_ id: SemanticBlockSequenceID) -> NativeSemanticSequencePlacement? {
+        sequences[id]
+    }
+}
+
+/// Native orchestration consumes one immutable semantic plan and already
+/// admitted host attachments. Preparation failure is atomic; the caller
+/// retains its previous reader. No parsing or provider access in this API.
+@MainActor
+public enum NativeSemanticSequenceRenderer {
+    /// Aggregate budget for this initial explicit host-binding profile,
+    /// separate from the existing per-inline assembly and table budgets.
+    public static let maximumAttachments = 128
+
+    private struct Request {
+        let id: SemanticBlockSequenceID
+        let parent: SemanticBlockSequenceID?
+        let container: PreparedNodeID?
+        let breadcrumbs: [SemanticBlockSequenceID]
+        let expectedBlockIDs: [PreparedNodeID]?
+        let width: Double
+    }
+
+    private static func validWidth(_ width: Double) -> Bool {
+        width.isFinite && width > 0 && width <= SemanticTableTrackLayout.maximumExtent
+    }
+
+    public static func prepare(_ plan: SemanticCompoundCompositionPlan,
+        availableWidth: Double,
+        attachments: [PreparedNodeID: NativeInlineAttachment] = [:],
+        fallbackStyle: NativeMarkdownStyle = .editorial) throws
+        -> NativeSemanticDocumentPreparation? {
+        guard validWidth(availableWidth), plan.context.revision == plan.revision,
+              plan.root == .document(plan.revision) else { return nil }
+        guard attachments.count <= maximumAttachments else {
+            throw InlineAttachmentBindingError.tooManyOccurrences
+        }
+        // Check the original revision/context before measuring any content.
+        // A path is an occurrence address, never an artwork fingerprint.
+        for id in attachments.keys.sorted(by: {
+            if $0.revision != $1.revision { return $0.revision.uuidString < $1.revision.uuidString }
+            return $0.path.lexicographicallyPrecedes($1.path)
+        }) {
+            guard id.revision == plan.revision, plan.context.rolePath(for: id) != nil else {
+                throw InlineAttachmentBindingError.unknownOccurrence(id)
+            }
+        }
+
+        var consumed = Set<PreparedNodeID>()
+        func localBindings(_ text: InlineTextProjection, admitted: Bool = true) throws
+            -> [PreparedNodeID: NativeInlineAttachment] {
+            var local: [PreparedNodeID: NativeInlineAttachment] = [:]
+            for run in text.runs {
+                guard let attachment = attachments[run.id] else { continue }
+                guard admitted,
+                      (run.role == .imageFallback && run.image != nil) ||
+                      (run.role == .mathInline && run.formula != nil) else {
+                    throw InlineAttachmentBindingError.unsupportedRole(run.id)
+                }
+                guard consumed.insert(run.id).inserted else {
+                    throw InlineAttachmentBindingError.duplicateOccurrence(run.id)
+                }
+                local[run.id] = attachment
+            }
+            return local
+        }
+
+        var pending = [Request(id: plan.root, parent: nil, container: nil,
+            breadcrumbs: [plan.root], expectedBlockIDs: nil, width: availableWidth)]
+        var sequences: [SemanticBlockSequenceID: NativeSemanticSequencePlacement] = [:]
+        var seenBlocks = Set<PreparedNodeID>()
+        while let request = pending.popLast() {
+            guard validWidth(request.width), sequences[request.id] == nil,
+                  let sequence = plan.sequence(request.id),
+                  sequence.id == request.id, sequence.parent == request.parent,
+                  sequence.containerBlockID == request.container,
+                  sequence.breadcrumbs == request.breadcrumbs else { return nil }
+            if let expected = request.expectedBlockIDs, sequence.blocks.map(\.id) != expected {
+                return nil
+            }
+
+            var blocks: [NativeSemanticSequenceBlock] = []
+            blocks.reserveCapacity(sequence.blocks.count)
+            var children: [Request] = []
+            for entry in sequence.blocks {
+                guard entry.id.revision == plan.revision,
+                      seenBlocks.insert(entry.id).inserted,
+                      plan.context.rolePath(for: entry.id) == entry.rolePath else { return nil }
+
+                let content: NativeSemanticSequenceBlock.Content
+                switch (entry.content, entry.block.content) {
+                case (.quote(let geometry, let childID), .quote(let raw)):
+                    guard geometry.blockID == entry.id, geometry.childIDs == raw.map(\.id),
+                          let placed = NativeSemanticCompoundPlacementRenderer.prepareQuote(
+                            geometry, sequence: childID, availableWidth: request.width) else { return nil }
+                    content = .quote(placed)
+                    children.append(.init(id: childID, parent: sequence.id, container: entry.id,
+                        breadcrumbs: sequence.breadcrumbs + [childID],
+                        expectedBlockIDs: geometry.childIDs, width: placed.childWidth))
+
+                case (.list(let geometry, let itemSequences), .list(let raw)):
+                    guard geometry.blockID == entry.id, geometry.tight == raw.tight,
+                          geometry.items.map(\.id) == raw.items.map(\.id),
+                          geometry.items.map(\.childIDs) == raw.items.map({ $0.blocks.map(\.id) }),
+                          itemSequences == raw.items.map({ SemanticBlockSequenceID.listItem($0.id) }),
+                          let placed = NativeSemanticCompoundPlacementRenderer.prepareList(
+                            geometry, itemSequences: itemSequences, availableWidth: request.width)
+                    else { return nil }
+                    content = .list(placed)
+                    for item in placed.items {
+                        children.append(.init(id: item.sequence, parent: sequence.id, container: entry.id,
+                            breadcrumbs: sequence.breadcrumbs + [item.sequence],
+                            expectedBlockIDs: item.geometry.childIDs, width: placed.childWidth))
+                    }
+
+                case (.leaf, .paragraph(let text)):
+                    let local = try localBindings(text)
+                    guard let paragraph = try NativeSemanticParagraphRenderer.prepare(entry.block,
+                        context: plan.context, selection: plan.selection, style: fallbackStyle.paragraph,
+                        attachments: local, layoutDirection: .leftToRight),
+                        paragraph.vertical.blockID == entry.id else { return nil }
+                    content = .paragraph(paragraph)
+
+                case (.leaf, .heading(let level, let text)):
+                    let local = try localBindings(text)
+                    guard let heading = try NativeSemanticVerticalRenderer.prepare(entry.block,
+                        context: plan.context, selection: plan.selection,
+                        style: fallbackStyle.headings.style(for: level), attachments: local),
+                        heading.blockID == entry.id else { return nil }
+                    content = .heading(heading)
+
+                case (.leaf, .table(let table)):
+                    let modern = plan.selection.snapshot.theme.profile == .markdownV2
+                    var local: [PreparedNodeID: NativeInlineAttachment] = [:]
+                    for row in table.rows {
+                        for cell in row.cells {
+                            let cellBindings = try localBindings(cell.content, admitted: modern)
+                            for (id, binding) in cellBindings { local[id] = binding }
+                        }
+                    }
+                    if modern {
+                        guard let measured = try NativeSemanticTableRenderer.prepare(entry.block,
+                            context: plan.context, selection: plan.selection, availableWidth: request.width,
+                            style: fallbackStyle.paragraph, attachments: local),
+                            measured.geometry.blockID == entry.id else { return nil }
+                        content = .table(measured)
+                    } else {
+                        content = .legacy(NativeMarkdownRenderer.prepare(entry.block, style: fallbackStyle),
+                            reason: .legacyTableProfile)
+                    }
+
+                case (.leaf, .code), (.leaf, .mathDisplay),
+                     (.leaf, .thematicBreak), (.leaf, .deferred):
+                    // Explicit legacy disposition, not a claim that the
+                    // semantic code/math/rule/endnote renderers are complete.
+                    content = .legacy(NativeMarkdownRenderer.prepare(entry.block, style: fallbackStyle),
+                        reason: .deferredSemanticLeaf)
+
+                default:
+                    // The admitted compound plan may not change block kind
+                    // or represent a compound as an opaque leaf.
+                    return nil
+                }
+                blocks.append(.init(block: entry.block, rolePath: entry.rolePath, content: content))
+            }
+            sequences[sequence.id] = .init(id: sequence.id, parent: sequence.parent,
+                containerBlockID: sequence.containerBlockID, breadcrumbs: sequence.breadcrumbs,
+                availableWidth: request.width, blocks: blocks)
+            // Preserve actual child order when consuming the worklist.
+            // Every sequence and block is admitted at most once.
+            pending.append(contentsOf: children.reversed())
+        }
+
+        if let unconsumed = attachments.keys.filter({ !consumed.contains($0) }).min(by: {
+            $0.path.lexicographicallyPrecedes($1.path)
+        }) {
+            throw InlineAttachmentBindingError.unknownOccurrence(unconsumed)
+        }
+        return .init(revision: plan.revision, selection: plan.selection,
+            root: plan.root, sequences: sequences)
+    }
+}
+
+@MainActor
+public struct NativeSemanticSequenceView: View {
+    public let preparation: NativeSemanticDocumentPreparation
+
+    public init(preparation: NativeSemanticDocumentPreparation) {
+        self.preparation = preparation
+    }
+
+    public var body: some View {
+        NativeSemanticSequenceContent(preparation: preparation, id: preparation.root)
+            // The immutable preparation is the sole binding authority in
+            // this slice. No inherited legacy provider state can rebind it.
+            .nativeRichArtifacts([:])
+            .nativeRichInlineMath(nil)
+            .nativeImageResources(nil)
+            .nativePreparedImages(nil)
+            .nativeCodeHighlights(nil)
+            .environment(\.layoutDirection, .leftToRight)
+            .textSelection(.disabled)
+    }
+}
+
+/// Root and nested containers use exactly the same composition. The stored
+/// document is an immutable value; no view recursively stores child views.
+@MainActor
+private struct NativeSemanticSequenceContent: View {
+    let preparation: NativeSemanticDocumentPreparation
+    let id: SemanticBlockSequenceID
+
+    var body: some View {
+        if let sequence = preparation.sequence(id) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(sequence.blocks) { block in
+                    NativeSemanticSequenceBlockContent(preparation: preparation, block: block)
+                        .frame(width: CGFloat(sequence.availableWidth), alignment: .leading)
+                }
+            }
+            .frame(width: CGFloat(sequence.availableWidth), alignment: .leading)
+        } else {
+            // Defensive visible invariant failure, unreachable for an
+            // admitted preparation. Never silently omit a missing child.
+            Text(verbatim: "Prepared block sequence unavailable")
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+@MainActor
+private struct NativeSemanticSequenceBlockContent: View {
+    let preparation: NativeSemanticDocumentPreparation
+    let block: NativeSemanticSequenceBlock
+
+    @ViewBuilder var body: some View {
+        switch block.content {
+        case .paragraph(let paragraph):
+            NativeSemanticParagraphView(preparation: paragraph)
+        case .heading(let heading):
+            NativeSemanticVerticalBlockView(preparation: heading)
+        case .table(let table):
+            NativeSemanticTableView(preparation: table)
+        case .quote(let quote):
+            NativeSemanticQuotePlacementView(preparation: quote) { id in
+                NativeSemanticSequenceContent(preparation: preparation, id: id)
+            }
+        case .list(let list):
+            NativeSemanticListPlacementView(preparation: list) { id in
+                NativeSemanticSequenceContent(preparation: preparation, id: id)
+            }
+        case .legacy(let fallback, _):
+            MarkdownBlockView(block: fallback)
+                .padding(.top, CGFloat(fallback.spacing.before))
+                .padding(.bottom, CGFloat(fallback.spacing.after))
+        }
+    }
+}
