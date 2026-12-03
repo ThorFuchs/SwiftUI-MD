@@ -46,7 +46,7 @@ jobs:
           if m is None or tuple(map(int, m.groups())) < (6, 4):
               raise SystemExit('HOLD: runner needs Swift tools 6.4 or later')
           PY
-      - name: Resolve exact SwiftGFM revision
+      - name: Resolve compatible released SwiftGFM and retain exact custody
         run: |
           swift package resolve
           python3 Scripts/verify-nr09b-producer.py root
