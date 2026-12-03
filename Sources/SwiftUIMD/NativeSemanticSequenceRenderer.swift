@@ -239,13 +239,27 @@ public enum NativeSemanticSequenceRenderer {
 @MainActor
 public struct NativeSemanticSequenceView: View {
     public let preparation: NativeSemanticDocumentPreparation
+    /// The selected original sequence, at its already prepared width.
+    public let sequenceID: SemanticBlockSequenceID
 
     public init(preparation: NativeSemanticDocumentPreparation) {
         self.preparation = preparation
+        self.sequenceID = preparation.root
+    }
+
+    /// Read-only structural focus on a sequence admitted by this exact
+    /// preparation. No new layout, parse, provider requests or edit grant.
+    public init?(preparation: NativeSemanticDocumentPreparation,
+        focusing sequenceID: SemanticBlockSequenceID) {
+        // Membership in the immutable preparation is the authority.
+        // Foreign revisions and unadmitted/deferred sequences have no entry.
+        guard preparation.sequence(sequenceID) != nil else { return nil }
+        self.preparation = preparation
+        self.sequenceID = sequenceID
     }
 
     public var body: some View {
-        NativeSemanticSequenceContent(preparation: preparation, id: preparation.root)
+        NativeSemanticSequenceContent(preparation: preparation, id: sequenceID)
             // The immutable preparation is the sole binding authority in
             // this slice. No inherited legacy provider state can rebind it.
             .nativeRichArtifacts([:])
