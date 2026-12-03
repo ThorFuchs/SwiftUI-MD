@@ -58,6 +58,21 @@ public struct NativeSemanticDocumentPreparation {
     }
 }
 
+/// One reflowed semantic subtree, not a synthetic document or a partial
+/// whole-document preparation. The original ancestor IDs are navigation
+/// context, not prepared sibling or parent views at the new width.
+public struct NativeSemanticFocusedPreparation {
+    public let revision: UUID
+    public let selection: SemanticStyleSelection
+    public let documentRoot: SemanticBlockSequenceID
+    public let focus: SemanticBlockSequenceID
+    private let sequences: [SemanticBlockSequenceID: NativeSemanticSequencePlacement]
+
+    public func sequence(_ id: SemanticBlockSequenceID) -> NativeSemanticSequencePlacement? {
+        sequences[id]
+    }
+}
+
 /// Native orchestration consumes one immutable semantic plan and already
 /// admitted host attachments. Preparation failure is atomic; the caller
 /// retains its previous reader. No parsing or provider access in this API.
@@ -234,6 +249,29 @@ public enum NativeSemanticSequenceRenderer {
         return .init(revision: plan.revision, selection: plan.selection,
             root: plan.root, sequences: sequences)
     }
+
+    /// Prepare exactly the admitted focus subtree at a host-supplied width.
+    /// Attachments must be current, explicitly admitted for actual inline
+    /// occurrences in this subtree; no implicit reuse of old art or layout.
+    public static func prepareFocused(_ plan: SemanticCompoundCompositionPlan,
+        focusing sequenceID: SemanticBlockSequenceID, availableWidth: Double,
+        attachments: [PreparedNodeID: NativeInlineAttachment] = [:],
+        fallbackStyle: NativeMarkdownStyle = .editorial) throws
+        -> NativeSemanticFocusedPreparation? {
+        // Deliberate RED scaffold. Implement only after named RED.
+        nil
+    }
+}
+
+@MainActor
+public struct NativeSemanticFocusedSequenceView: View {
+    public let preparation: NativeSemanticFocusedPreparation
+
+    public init(preparation: NativeSemanticFocusedPreparation) {
+        self.preparation = preparation
+    }
+
+    public var body: some View { EmptyView() } // RED scaffold
 }
 
 @MainActor

@@ -673,3 +673,282 @@ private func retainPlacementPNG(_ image: CGImage, name: String) throws {
     #expect(Array(display.document.source.utf8) == Array(source.utf8))
 }
 #endif
+
+#if os(macOS)
+// NR09B.6c.2c.2: explicit width-sensitive preparation of the original
+// semantic subtree, distinct from the already qualified same-width focus.
+
+@Test @MainActor func nr09bExpandedFocusReflowsActualSubtreeAndConservesAncestorContext() throws {
+    _ = NSApplication.shared
+    let source = "# Root\n\n> Intro\n>\n> 8. This focused item retains its original role path, while a longer reading paragraph demonstrates how the very same text wraps across fewer native lines after the available width increases. It must not be scaled or rendered as a newly parsed document.\n>    - nested bullet with its own original role context\n> 9. Sibling item\n"
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(source))
+    let selected = try placementSelection()
+    let plan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: selected))
+    let document = try #require(try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: 260))
+    let root = try #require(document.sequence(document.root))
+    let quote = try #require(root.blocks.first { if case .quote = $0.content { true } else { false } })
+    guard case .quote(let quotePlacement) = quote.content else {
+        Issue.record("Expected original quote"); return
+    }
+    let quoted = try #require(document.sequence(quotePlacement.sequence))
+    let list = try #require(quoted.blocks.first { if case .list = $0.content { true } else { false } })
+    guard case .list(let listPlacement) = list.content else {
+        Issue.record("Expected original ordered list"); return
+    }
+    try #require(listPlacement.items.count == 2)
+    let target = listPlacement.items[0].sequence
+    let sibling = listPlacement.items[1].sequence
+    let original = try #require(document.sequence(target))
+    let beforeView = try #require(NativeSemanticSequenceView(preparation: document, focusing: target))
+    let narrowImage = try placementImage(beforeView)
+
+    let same = try #require(try NativeSemanticSequenceRenderer.prepareFocused(
+        plan, focusing: target, availableWidth: original.availableWidth))
+    let wide = try #require(try NativeSemanticSequenceRenderer.prepareFocused(
+        plan, focusing: target, availableWidth: 520))
+    #expect(wide.revision == display.revision && wide.selection == selected)
+    #expect(wide.documentRoot == document.root && wide.focus == target)
+    #expect(wide.sequence(document.root) == nil)
+    #expect(wide.sequence(quoted.id) == nil && wide.sequence(sibling) == nil)
+
+    let focused = try #require(wide.sequence(target))
+    #expect(focused.availableWidth == 520 && original.availableWidth < 260)
+    #expect(focused.parent == original.parent && focused.containerBlockID == original.containerBlockID)
+    #expect(focused.breadcrumbs == [document.root, quoted.id, target])
+    #expect(focused.blocks.map(\.id) == original.blocks.map(\.id))
+    #expect(focused.blocks.map(\.rolePath) == original.blocks.map(\.rolePath))
+    let paragraph = try #require(focused.blocks.first)
+    let oldParagraph = try #require(original.blocks.first)
+    guard case .paragraph(let leaf) = paragraph.content,
+          case .paragraph(let oldLeaf) = oldParagraph.content else {
+        Issue.record("Expected original semantic paragraph"); return
+    }
+    #expect(paragraph.rolePath == [.body, .quote, .orderedList, .listItem, .paragraph])
+    #expect(leaf.vertical.blockID == oldLeaf.vertical.blockID)
+    #expect(leaf.vertical.paint.selection == selected)
+    #expect(leaf.vertical.paint.text.accessibleText == oldLeaf.vertical.paint.text.accessibleText)
+    #expect(leaf.vertical.geometry.requestedBaselinePoints == oldLeaf.vertical.geometry.requestedBaselinePoints)
+
+    let nested = try #require(focused.blocks.first { if case .list = $0.content { true } else { false } })
+    let originalNested = try #require(original.blocks.first { $0.id == nested.id })
+    guard case .list(let expandedList) = nested.content,
+          case .list(let oldList) = originalNested.content else {
+        Issue.record("Expected original nested list"); return
+    }
+    #expect(expandedList.geometry == oldList.geometry)
+    #expect(expandedList.availableWidth == 520)
+    #expect(expandedList.childWidth > oldList.childWidth)
+    #expect(expandedList.childWidth + expandedList.effectiveIndent == 520)
+    let nestedItem = try #require(expandedList.items.first)
+    let expandedChild = try #require(wide.sequence(nestedItem.sequence))
+    let originalChild = try #require(document.sequence(nestedItem.sequence))
+    #expect(expandedChild.availableWidth == expandedList.childWidth)
+    #expect(expandedChild.breadcrumbs == originalChild.breadcrumbs)
+    #expect(expandedChild.blocks.map(\.id) == originalChild.blocks.map(\.id))
+    #expect(expandedChild.blocks.map(\.rolePath) == originalChild.blocks.map(\.rolePath))
+
+    let sameImage = try placementImage(NativeSemanticFocusedSequenceView(preparation: same))
+    let wideImage = try placementImage(NativeSemanticFocusedSequenceView(preparation: wide))
+    let narrowPixels = try PlacementPixels(narrowImage)
+    let samePixels = try PlacementPixels(sameImage)
+    let widePixels = try PlacementPixels(wideImage)
+    #expect(sameImage.width == narrowImage.width && sameImage.height == narrowImage.height)
+    #expect(samePixels.bytes == narrowPixels.bytes)
+    #expect(wideImage.width == 520 && wideImage.height < narrowImage.height)
+    #expect(widePixels.bounds(0x663311) != .zero)
+    let restored = try placementImage(beforeView)
+    let restoredPixels = try PlacementPixels(restored)
+    #expect(restoredPixels.bytes == narrowPixels.bytes)
+    #expect(Array(display.document.source.utf8) == Array(source.utf8))
+    try retainPlacementPNG(narrowImage, name: "focus-reflow-narrow")
+    try retainPlacementPNG(wideImage, name: "focus-reflow-wide")
+}
+
+@Test @MainActor func nr09bExpandedFocusRemeasuresTableAndConservesCurrentScopedArt() throws {
+    _ = NSApplication.shared
+    let source = """
+    ![outside](outside.png)
+
+    > ![badge](asset.png)
+    >
+    > | Formula | Other |
+    > | --- | --- |
+    > | $y$ | z |
+    """
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(
+        source, mathRecognition: .enabledIncludingTableCells))
+    let selection = try placementSelection()
+    let plan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: selection))
+    let root = try #require(plan.sequence(plan.root))
+    let outside = try #require(root.blocks.first)
+    guard case .paragraph(let outsideText) = outside.block.content else {
+        Issue.record("Expected outside image paragraph"); return
+    }
+    let outsideRun = try #require(outsideText.runs.first { $0.role == .imageFallback })
+    let quote = try #require(root.blocks.first { if case .quote = $0.content { true } else { false } })
+    let target = SemanticBlockSequenceID.quote(quote.id)
+    let raw = try #require(plan.sequence(target))
+    let paragraph = try #require(raw.blocks.first)
+    guard case .paragraph(let text) = paragraph.block.content else {
+        Issue.record("Expected quoted image paragraph"); return
+    }
+    let imageRun = try #require(text.runs.first { $0.role == .imageFallback })
+    let table = try #require(raw.blocks.first { if case .table = $0.block.content { true } else { false } })
+    guard case .table(let originalTable) = table.block.content else {
+        Issue.record("Expected original quote table"); return
+    }
+    let cell = try #require(originalTable.rows.dropFirst().first?.cells.first)
+    let formula = try #require(cell.content.runs.first { $0.role == .mathInline })
+    func art(_ color: Color, width: Double, label: String) throws -> NativeInlineAttachment {
+        let metrics = try #require(InlineAttachmentMetrics(width: width, ascent: 24, descent: 6))
+        return try #require(NativeInlineAttachment(metrics: metrics,
+            artwork: Image(size: CGSize(width: width, height: 30)) { cg in
+                cg.fill(Path(CGRect(x: 0, y: 0, width: width, height: 30)), with: .color(color))
+            }, accessibilityLabel: label))
+    }
+    let badge = try art(Color(.sRGB, red: 0, green: 1, blue: 0), width: 40, label: "badge")
+    let math = try art(Color(.sRGB, red: 0, green: 0, blue: 1), width: 180, label: "$y$")
+    let bindings = [imageRun.id: badge, formula.id: math]
+    let document = try #require(try NativeSemanticSequenceRenderer.prepare(plan,
+        availableWidth: 200, attachments: bindings))
+    let old = try #require(document.sequence(target))
+    let oldTableBlock = try #require(old.blocks.first { $0.id == table.id })
+    guard case .table(let oldTable) = oldTableBlock.content else {
+        Issue.record("Expected original measured table"); return
+    }
+    #expect(old.availableWidth == 184)
+    #expect(oldTable.tracks.viewportWidth == 184 && oldTable.tracks.requiresHorizontalScroll)
+
+    let wide = try #require(try NativeSemanticSequenceRenderer.prepareFocused(
+        plan, focusing: target, availableWidth: 520, attachments: bindings))
+    let focused = try #require(wide.sequence(target))
+    let wideTableBlock = try #require(focused.blocks.first { $0.id == table.id })
+    guard case .table(let wideTable) = wideTableBlock.content else {
+        Issue.record("Expected expanded measured table"); return
+    }
+    #expect(wideTable.geometry == oldTable.geometry)
+    #expect(wideTable.tracks.viewportWidth == 520 && !wideTable.tracks.requiresHorizontalScroll)
+    #expect(wideTable.tracks.contentWidth == 520)
+    #expect(wideTable.tracks.columnWidths != oldTable.tracks.columnWidths)
+    let wideCell = try #require(wideTable.rows.dropFirst().first?.cells.first)
+    #expect(wideCell.id == cell.id && wideCell.paint.text.attachmentCount == 1)
+    #expect(wideCell.paint.text.accessibleText == "$y$")
+    let wideParagraph = try #require(focused.blocks.first)
+    guard case .paragraph(let leaf) = wideParagraph.content else {
+        Issue.record("Expected expanded prepared paragraph"); return
+    }
+    #expect(leaf.vertical.paint.text.attachmentCount == 1)
+    #expect(leaf.vertical.paint.text.accessibleText == "badge")
+    #expect(wideParagraph.id == paragraph.id && wideParagraph.rolePath == paragraph.rolePath)
+    let bound = try placementImage(NativeSemanticFocusedSequenceView(preparation: wide))
+    let pixels = try PlacementPixels(bound)
+    #expect(bound.width == 520)
+    #expect(pixels.bounds(0x00FF00) != .zero && pixels.bounds(0x0000FF) != .zero)
+
+    let revoked = try #require(try NativeSemanticSequenceRenderer.prepareFocused(
+        plan, focusing: target, availableWidth: 520))
+    let revokedSequence = try #require(revoked.sequence(target))
+    let revokedBlock = try #require(revokedSequence.blocks.first)
+    guard case .paragraph(let fallback) = revokedBlock.content else {
+        Issue.record("Expected revoked paragraph"); return
+    }
+    #expect(revoked.revision == wide.revision && revokedBlock.id == wideParagraph.id)
+    #expect(fallback.vertical.paint.text.attachmentCount == 0)
+    #expect(fallback.vertical.paint.text.accessibleText == text.plainText)
+    let revokedTableBlock = try #require(revokedSequence.blocks.first { $0.id == table.id })
+    guard case .table(let revokedTable) = revokedTableBlock.content else {
+        Issue.record("Expected revoked table"); return
+    }
+    let revokedCell = try #require(revokedTable.rows.dropFirst().first?.cells.first)
+    #expect(revokedCell.id == cell.id && revokedCell.paint.text.attachmentCount == 0)
+    #expect(revokedCell.paint.text.accessibleText == cell.content.plainText)
+    let revokedImage = try placementImage(NativeSemanticFocusedSequenceView(preparation: revoked))
+    let revokedPixels = try PlacementPixels(revokedImage)
+    #expect(revokedPixels.bounds(0x00FF00) == .zero && revokedPixels.bounds(0x0000FF) == .zero)
+    #expect(oldTable.tracks.requiresHorizontalScroll && wideTable.tracks.viewportWidth == 520)
+    #expect(leaf.vertical.paint.text.attachmentCount == 1)
+
+    var overbroad = bindings
+    overbroad[outsideRun.id] = badge
+    #expect(throws: InlineAttachmentBindingError.unknownOccurrence(outsideRun.id)) {
+        try NativeSemanticSequenceRenderer.prepareFocused(
+            plan, focusing: target, availableWidth: 520, attachments: overbroad)
+    }
+    #expect(Array(display.document.source.utf8) == Array(source.utf8))
+    try retainPlacementPNG(bound, name: "focus-reflow-rich")
+    try retainPlacementPNG(revokedImage, name: "focus-reflow-revoked")
+}
+
+@Test @MainActor func nr09bExpandedFocusAdmitsOnlyOriginalTargetsAndSkipsUnsupportedSiblings() throws {
+    _ = NSApplication.shared
+    let source = "> Readable quote.\n\n8. Outside item\n9. Other outside item\n"
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(source))
+    let selected = try placementSelection()
+    let plan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: selected))
+    let whole = try #require(try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: 420))
+    let explicitRoot = try #require(try NativeSemanticSequenceRenderer.prepareFocused(
+        plan, focusing: plan.root, availableWidth: 420))
+    #expect(explicitRoot.documentRoot == plan.root && explicitRoot.focus == plan.root)
+    let wholeImage = try placementImage(NativeSemanticSequenceView(preparation: whole))
+    let explicitImage = try placementImage(NativeSemanticFocusedSequenceView(preparation: explicitRoot))
+    let wholePixels = try PlacementPixels(wholeImage)
+    let explicitPixels = try PlacementPixels(explicitImage)
+    #expect(wholeImage.width == explicitImage.width && wholeImage.height == explicitImage.height)
+    #expect(wholePixels.bytes == explicitPixels.bytes)
+
+    let root = try #require(plan.sequence(plan.root))
+    let quote = try #require(root.blocks.first)
+    let list = try #require(root.blocks.last)
+    let target = SemanticBlockSequenceID.quote(quote.id)
+    let inside = try placementSelection(position: .inside)
+    let insidePlan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: inside))
+    #expect(try NativeSemanticSequenceRenderer.prepare(insidePlan, availableWidth: 420) == nil)
+    // Refusal of unrelated outside content must not prevent a valid
+    // focused subtree from being prepared on its own.
+    let isolated = try #require(try NativeSemanticSequenceRenderer.prepareFocused(
+        insidePlan, focusing: target, availableWidth: 520))
+    let actual = try #require(isolated.sequence(target))
+    #expect(isolated.selection == inside && isolated.revision == display.revision)
+    #expect(actual.availableWidth == 520 && actual.parent == plan.root)
+    #expect(actual.breadcrumbs == [plan.root, target])
+    #expect(isolated.sequence(plan.root) == nil)
+    #expect(try NativeSemanticSequenceRenderer.prepareFocused(
+        insidePlan, focusing: plan.root, availableWidth: 520) == nil)
+    #expect(try NativeSemanticSequenceRenderer.prepareFocused(
+        plan, focusing: .quote(list.id), availableWidth: 520) == nil)
+    #expect(try NativeSemanticSequenceRenderer.prepareFocused(
+        plan, focusing: target, availableWidth: 0) == nil)
+    #expect(try NativeSemanticSequenceRenderer.prepareFocused(
+        plan, focusing: target, availableWidth: .infinity) == nil)
+    #expect(try NativeSemanticSequenceRenderer.prepareFocused(
+        plan, focusing: target, availableWidth: SemanticTableTrackLayout.maximumExtent + 1) == nil)
+
+    let foreign = PreparedDisplayDocument(try MarkdownPreparer().prepare("![foreign](x.png)"))
+    let foreignBlock = try #require(foreign.blocks.first)
+    guard case .paragraph(let foreignText) = foreignBlock.content else {
+        Issue.record("Expected foreign image"); return
+    }
+    let foreignRun = try #require(foreignText.runs.first)
+    #expect(try NativeSemanticSequenceRenderer.prepareFocused(
+        plan, focusing: .document(foreign.revision), availableWidth: 520) == nil)
+    let metrics = try #require(InlineAttachmentMetrics(width: 20, ascent: 15, descent: 5))
+    let art = try #require(NativeInlineAttachment(metrics: metrics,
+        artwork: Image(size: CGSize(width: 20, height: 20)) { _ in },
+        accessibilityLabel: "foreign"))
+    #expect(throws: InlineAttachmentBindingError.unknownOccurrence(foreignRun.id)) {
+        try NativeSemanticSequenceRenderer.prepareFocused(
+            plan, focusing: target, availableWidth: 520, attachments: [foreignRun.id: art])
+    }
+    let originalQuote = try #require(plan.sequence(target))
+    let paragraph = try #require(originalQuote.blocks.first)
+    guard case .paragraph(let text) = paragraph.block.content else {
+        Issue.record("Expected ordinary paragraph"); return
+    }
+    let ordinary = try #require(text.runs.first { $0.role == .text })
+    #expect(throws: InlineAttachmentBindingError.unsupportedRole(ordinary.id)) {
+        try NativeSemanticSequenceRenderer.prepareFocused(
+            plan, focusing: target, availableWidth: 520, attachments: [ordinary.id: art])
+    }
+    #expect(Array(display.document.source.utf8) == Array(source.utf8))
+}
+#endif
