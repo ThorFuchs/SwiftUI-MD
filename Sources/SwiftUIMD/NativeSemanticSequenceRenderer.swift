@@ -251,12 +251,15 @@ public struct NativeSemanticSequenceView: View {
     /// preparation. No new layout, parse, provider requests or edit grant.
     public init?(preparation: NativeSemanticDocumentPreparation,
         focusing sequenceID: SemanticBlockSequenceID) {
-        // Deliberate RED scaffold; existing root rendering is unchanged.
-        return nil
+        // Membership in the immutable preparation is the authority.
+        // Foreign revisions and unadmitted/deferred sequences have no entry.
+        guard preparation.sequence(sequenceID) != nil else { return nil }
+        self.preparation = preparation
+        self.sequenceID = sequenceID
     }
 
     public var body: some View {
-        NativeSemanticSequenceContent(preparation: preparation, id: preparation.root)
+        NativeSemanticSequenceContent(preparation: preparation, id: sequenceID)
             // The immutable preparation is the sole binding authority in
             // this slice. No inherited legacy provider state can rebind it.
             .nativeRichArtifacts([:])
