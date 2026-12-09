@@ -78,4 +78,46 @@ change. WebKit stays in the separate qualification package.
 
 ## CI evidence
 
-Filled in after the runs.
+**RED** `209cde7`, run `48313211792`:
+
+- macOS job `148335589504` failed in exactly the 7 new `nr09e…` tests.
+  The other 92 native tests and all 120 Core tests passed.
+- Ubuntu job `148335589906` passed all 120 Core tests, but its log
+  verifier reported `Process count mismatch`: 44 test-passed lines were
+  missing from the captured log. The commit changes no Linux-compiled
+  code, and the GREEN Ubuntu run below verified completely, so this is
+  recorded as a lost-output incident, not a test failure.
+
+**GREEN** `53fa86c`, run `48313464203`:
+
+- Ubuntu job `148336484275`: 121 Core tests passed; the log verified
+  exactly.
+- macOS job `148336483748`: 99 native and 121 Core tests passed; all
+  adapter, witness, integrated and comparison steps passed.
+
+**NR09D.2 heights after NR09E** at a width of 720 pt, light and dark:
+
+| Renderer | Height |
+| --- | --- |
+| WebKit | 717.98 pt |
+| Native | 719 pt |
+
+The ratio is 1.001; before NR09E it was 1.137.
+
+Per block, each measured alone (root edges belong to the host):
+
+| # | WebKit box height | Native |
+| --- | --- | --- |
+| 1 | h1 40.80 | 41 |
+| 2 | p 25.5 | 26 |
+| 3 | h2 30 | 30 |
+| 4 | h3 25.19 | 26 |
+| 5 | blockquote 57.5 | 58 |
+| 6–8 | ul, ol, task ul 55 | 55 |
+| 9 | table 86 | 87 |
+| 10 | pre 57.5 | 58 |
+| 11 | hr 1 | 1 |
+| 12 | p 25.5 | 26 |
+
+The remaining differences are below 1 pt per block: native layout rounds
+to whole points.
