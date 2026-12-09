@@ -30,6 +30,10 @@ struct NativeSemanticPresentation {
     let codeHighlights: NativeSemanticCodeHighlights?
     let richArtwork: NativeSemanticRichArtwork?
     let images: NativeSemanticImages?
+    /// NR09C.1: revision-scoped host link grants; nil without an authority.
+    let links: NativeSemanticLinks?
+    /// NR09C.3: revision-scoped endnote navigation; nil without a navigator.
+    var notes: NativeSemanticNotes? = nil
 }
 
 /// Every value that selects what is shown. Provider and catalog identities
@@ -44,6 +48,12 @@ struct NativeSemanticPresentationInputs: Equatable {
     let codeTheme: NativeCodeTheme?
     let richProvider: ObjectIdentifier?
     let mathPointSize: Double
+    /// NR09C.1: identity of the host link authority, if any.
+    var linkAuthority: ObjectIdentifier? = nil
+    /// NR09C.3: identity of the host document navigator, if any.
+    var navigator: ObjectIdentifier? = nil
+    /// NR09C.3b: language of prepared spoken labels (inline attachments).
+    var language: SemanticAccessibilityStrings.Language = .english
 
     /// Inputs that make a previous result wrong rather than merely
     /// provisional (another width or binding set stays readable meanwhile).
@@ -88,6 +98,8 @@ final class NativeSemanticDocumentSession {
     @ObservationIgnored private var analysis: (key: AnalysisKey, value: PreparedCodeHighlights)?
     @ObservationIgnored private var rich: (key: RichKey, value: [PreparedNodeID: NativeRichResolution])?
     @ObservationIgnored private var native: (key: NativeKey, value: NativeSemanticDocumentPreparation)?
+    @ObservationIgnored private var links: (key: LinkKey, value: NativeSemanticLinks)?
+    @ObservationIgnored private var notes: (key: LinkKey, value: NativeSemanticNotes)?
 
     @ObservationIgnored private var planBuilds = 0
     @ObservationIgnored private var nativePreparations = 0
@@ -101,7 +113,11 @@ final class NativeSemanticDocumentSession {
         let adjustments: SemanticStyleContract.ReaderThemeAdjustments
         let mode: SemanticStyleContract.ResolvedThemeColorMode
     }
-    private struct ImageKey: Equatable { let revision: UUID; let catalog: UUID }
+    private struct ImageKey: Equatable {
+        let revision: UUID
+        let catalog: UUID
+        let language: SemanticAccessibilityStrings.Language
+    }
     private struct AnalysisKey: Equatable { let revision: UUID; let provider: ObjectIdentifier }
     private struct RichKey: Equatable {
         let revision: UUID
@@ -109,10 +125,14 @@ final class NativeSemanticDocumentSession {
         let mathPointSize: Double
         let provider: ObjectIdentifier
     }
+    private struct LinkKey: Equatable { let revision: UUID; let authority: ObjectIdentifier }
     private struct NativeKey: Equatable {
         let plan: PlanKey
         let width: Double
         let attachments: Set<PreparedNodeID>
+        let links: Set<PreparedNodeID>
+        let notes: Set<PreparedNodeID>
+        let language: SemanticAccessibilityStrings.Language
     }
 
     init(cache: MarkdownPreparationCache = .init()) {
@@ -138,7 +158,9 @@ final class NativeSemanticDocumentSession {
 
     func load(_ inputs: NativeSemanticPresentationInputs, resources: NativeImageResources?,
         highlighting: NativeCodeHighlightOptions?,
-        richProvider: (any NativeRichArtifactProvider)?) async {
+        richProvider: (any NativeRichArtifactProvider)?,
+        links linkAuthority: (any NativeLinkAuthority)? = nil,
+        navigator: (any NativeDocumentNavigator)? = nil) async {
         guard !Task.isCancelled else { return }
         if current == inputs, case .ready = phase { return }
         let token = UUID()
@@ -186,13 +208,41 @@ final class NativeSemanticDocumentSession {
         // 3. Source-exact image catalog (synchronous, no decoding).
         var images: NativeSemanticImages?
         if let resources {
-            let key = ImageKey(revision: display.revision, catalog: resources.identity)
+            let key = ImageKey(revision: display.revision, catalog: resources.identity,
+                language: inputs.language)
             if let cached = self.images, cached.key == key {
                 images = cached.value
             } else {
-                let value = NativeSemanticImages.prepare(resources: resources, display: display, plan: plan)
+                let value = NativeSemanticImages.prepare(resources: resources, display: display, plan: plan,
+                    strings: SemanticAccessibilityStrings(inputs.language))
                 self.images = (key, value)
                 images = value
+            }
+        }
+
+        // NR09C.1: host link admission once per revision and authority.
+        var links: NativeSemanticLinks?
+        if let linkAuthority {
+            let key = LinkKey(revision: display.revision, authority: ObjectIdentifier(linkAuthority))
+            if let cached = self.links, cached.key == key {
+                links = cached.value
+            } else {
+                let value = NativeSemanticLinks.prepare(authority: linkAuthority, plan: plan)
+                self.links = (key, value)
+                links = value
+            }
+        }
+
+        // NR09C.3: endnote navigation once per revision and navigator.
+        var notes: NativeSemanticNotes?
+        if let navigator {
+            let key = LinkKey(revision: display.revision, authority: ObjectIdentifier(navigator))
+            if let cached = self.notes, cached.key == key {
+                notes = cached.value
+            } else {
+                let value = NativeSemanticNotes.prepare(navigator: navigator, plan: plan)
+                self.notes = (key, value)
+                notes = value
             }
         }
 
@@ -205,12 +255,16 @@ final class NativeSemanticDocumentSession {
 
         var codeHighlights: NativeSemanticCodeHighlights?
         func publish() -> Bool {
-            let artwork = richKey == nil ? nil : NativeSemanticRichArtwork.prepare(resolutions, plan: plan)
+            let artwork = richKey == nil ? nil : NativeSemanticRichArtwork.prepare(resolutions, plan: plan,
+                strings: SemanticAccessibilityStrings(inputs.language))
             var attachments = images?.inlineAttachments ?? [:]
             for (id, value) in artwork?.inlineAttachments ?? [:] { attachments[id] = value }
             let nativeKey = NativeKey(plan: PlanKey(revision: plan.revision, style: inputs.request.style,
                 adjustments: inputs.request.adjustments, mode: inputs.mode),
-                width: inputs.width, attachments: Set(attachments.keys))
+                width: inputs.width, attachments: Set(attachments.keys),
+                links: Set(links?.tokensByRun.keys.map { $0 } ?? []),
+                notes: Set(notes?.tokensByRun.keys.map { $0 } ?? []),
+                language: inputs.language)
             let preparation: NativeSemanticDocumentPreparation
             if let cached = native, cached.key == nativeKey {
                 preparation = cached.value
@@ -218,7 +272,8 @@ final class NativeSemanticDocumentSession {
                 let value: NativeSemanticDocumentPreparation
                 do {
                     guard let prepared = try NativeSemanticSequenceRenderer.prepare(plan,
-                            availableWidth: inputs.width, attachments: attachments) else {
+                            availableWidth: inputs.width, attachments: attachments, links: links,
+                            notes: notes) else {
                         throw NativeSemanticSessionFailure.preparationRefused
                     }
                     value = prepared
@@ -243,7 +298,8 @@ final class NativeSemanticDocumentSession {
                 codeHighlights = nil
             }
             phase = .ready(.init(display: display, plan: plan, preparation: preparation,
-                codeHighlights: codeHighlights, richArtwork: artwork, images: images))
+                codeHighlights: codeHighlights, richArtwork: artwork, images: images, links: links,
+                notes: notes))
             return true
         }
         guard publish() else { return }

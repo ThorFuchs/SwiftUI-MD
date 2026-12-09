@@ -30,20 +30,23 @@ public final class NativeSemanticImages {
     }
 
     public static func prepare(resources: NativeImageResources, display: PreparedDisplayDocument,
-        plan: SemanticCompoundCompositionPlan) -> NativeSemanticImages {
+        plan: SemanticCompoundCompositionPlan,
+        strings: SemanticAccessibilityStrings = .english) -> NativeSemanticImages {
         guard plan.revision == display.revision,
               resources.matches(source: display.document.source) else {
             return .init(revision: plan.revision, inlineAttachments: [:], standalone: [:])
         }
         var inline: [PreparedNodeID: NativeInlineAttachment] = [:]
         var standalone: [PreparedNodeID: NativeStandaloneImage] = [:]
+        let spoken = plan.inlineAccessibility
         for occurrence in plan.imageOccurrences.prefix(maximumOccurrences) {
             guard occurrence.id.revision == plan.revision,
                   let image = resources.image(for: occurrence.reference) else { continue }
             let label = occurrence.reference.accessibilityLabel
             if occurrence.standalone {
                 standalone[occurrence.blockID] = .init(image: image, label: label)
-            } else if let attachment = image.attachment(label: label) {
+            } else if let attachment = image.attachment(
+                label: spoken[occurrence.id].map(strings.describe) ?? label) {
                 inline[occurrence.id] = attachment
             }
         }

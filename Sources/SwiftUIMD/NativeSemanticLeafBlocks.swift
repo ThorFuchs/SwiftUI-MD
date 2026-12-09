@@ -279,13 +279,14 @@ struct NativeSemanticDeferredView: View {
 @MainActor
 struct NativeSemanticRuleView: View {
     let preparation: NativeSemanticRulePreparation
+    @Environment(\.nativeSemanticStrings) private var strings
 
     var body: some View {
         Rectangle()
             .fill(nativePaintColor(preparation.foreground.color))
             .frame(maxWidth: .infinity)
             .frame(height: 1)
-            .accessibilityLabel("Thematic break")
+            .accessibilityLabel(Text(verbatim: strings.thematicBreak))
             .padding(.top, CGFloat(preparation.spacing.before))
             .padding(.bottom, CGFloat(preparation.spacing.after))
     }
@@ -340,6 +341,15 @@ public struct NativeSemanticEndnotePlacement {
     public let diagnostics: [NativeSemanticLeafIssue]
 }
 
+extension NativeSemanticEndnotePlacement {
+    /// NR09C.3: the same placement with host navigation bound.
+    func navigationBound() -> Self {
+        .init(blockID: blockID, number: number, sequence: sequence,
+            availableWidth: availableWidth, gutterWidth: gutterWidth, font: font,
+            foreground: foreground, diagnostics: diagnostics.filter { $0 != .endnoteNavigationDeferred })
+    }
+}
+
 @MainActor
 public enum NativeSemanticEndnoteRenderer {
     public static func prepare(_ block: BlockDisplayProjection, number: Int,
@@ -366,6 +376,8 @@ public enum NativeSemanticEndnoteRenderer {
 struct NativeSemanticEndnoteView<Content: View>: View {
     let preparation: NativeSemanticEndnotePlacement
     let content: (SemanticBlockSequenceID) -> Content
+    @Environment(\.nativeSemanticNotes) private var notes
+    @Environment(\.nativeSemanticStrings) private var strings
 
     init(preparation: NativeSemanticEndnotePlacement,
          @ViewBuilder content: @escaping (SemanticBlockSequenceID) -> Content) {
@@ -379,9 +391,35 @@ struct NativeSemanticEndnoteView<Content: View>: View {
                 .font(preparation.font.font)
                 .foregroundStyle(nativePaintColor(preparation.foreground.color))
                 .frame(width: CGFloat(preparation.gutterWidth), alignment: .leading)
-                .accessibilityLabel("Footnote \(preparation.number)")
-            content(preparation.sequence)
+                .accessibilityLabel(Text(verbatim: strings.footnote(number: preparation.number)))
+            VStack(alignment: .leading, spacing: 0) {
+                content(preparation.sequence)
+                backlinks
+            }
         }
         .frame(width: CGFloat(preparation.availableWidth), alignment: .leading)
+    }
+
+    /// NR09C.3: one backlink per actual reference, only with a navigator.
+    @ViewBuilder private var backlinks: some View {
+        let requests = notes?.backlinks(forNote: preparation.blockID) ?? []
+        if !requests.isEmpty {
+            HStack(spacing: 8) {
+                ForEach(requests, id: \.self) { request in
+                    if case .reference(let number, let ordinal, _) = request {
+                        Button {
+                            notes?.reveal(request)
+                        } label: {
+                            Text(verbatim: requests.count > 1 ? "\u{21A9}\u{FE0E}\(ordinal)" : "\u{21A9}\u{FE0E}")
+                                .font(preparation.font.font)
+                                .foregroundStyle(nativePaintColor(preparation.foreground.color))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(verbatim:
+                            strings.backlink(number: number, ordinal: ordinal, of: requests.count)))
+                    }
+                }
+            }
+        }
     }
 }

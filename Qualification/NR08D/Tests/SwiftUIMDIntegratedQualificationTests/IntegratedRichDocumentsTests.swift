@@ -181,7 +181,8 @@ private func checkComposition(_ presentation: NativeSemanticPresentation) throws
     let code = try #require(presentation.codeHighlights)
     let joined = try #require(text(blocks.mixed))
     #expect(joined.attachmentCount == 3)
-    #expect(joined.accessibleText == #"A badge and $\frac{1}{2}$, again $\frac{1}{2}$."#)
+    // NR09C.2: bound inline attachments announce their role.
+    #expect(joined.accessibleText == #"A Image, badge and Formula, \frac{1}{2}, again Formula, \frac{1}{2}."#)
     #expect(images.inlineAttachments.count == 1)
     #expect(images.standaloneBlockIDs.count == 1)
     #expect(text(blocks.nested)?.attachmentCount == 1)

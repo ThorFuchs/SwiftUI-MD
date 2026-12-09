@@ -50,10 +50,12 @@ public struct NativeSemanticRichArtwork {
 
     @MainActor
     public static func prepare(_ resolutions: [PreparedNodeID: NativeRichResolution],
-        plan: SemanticCompoundCompositionPlan) -> Self {
+        plan: SemanticCompoundCompositionPlan,
+        strings: SemanticAccessibilityStrings = .english) -> Self {
         var blocks: [PreparedNodeID: NativeRichResolution] = [:]
         var inline: [PreparedNodeID: NativeInlineAttachment] = [:]
         var bytes = 0
+        let spoken = plan.inlineAccessibility
         for occurrence in plan.richOccurrences.prefix(maximumOccurrences) {
             guard occurrence.id.revision == plan.revision,
                   let resolution = resolutions[occurrence.id],
@@ -67,7 +69,8 @@ public struct NativeSemanticRichArtwork {
                 blocks[occurrence.id] = resolution
             case (.inline, .ready(let art)):
                 guard art.pdf.count <= maximumArtworkBytes - bytes,
-                      let attachment = try? art.inlineAttachment(label: occurrence.fallback) else { continue }
+                      let attachment = try? art.inlineAttachment(
+                          label: spoken[occurrence.id].map(strings.describe) ?? occurrence.fallback) else { continue }
                 bytes += art.pdf.count
                 inline[occurrence.id] = attachment
             case (.inline, .failed):

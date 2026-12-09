@@ -115,6 +115,7 @@ public struct NativeSemanticParagraphView: View {
             let text = Text(reservation) + Text(preparation.vertical.paint.text.attributedString)
             indented(text)
                 .accessibilityLabel(Text(verbatim: preparation.vertical.paint.text.accessibleText))
+                .nativeInlineLinkActions(preparation.vertical.paint.text.linkTargets)
                 .textSelection(.disabled)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, CGFloat(preparation.vertical.geometry.spacing.before))

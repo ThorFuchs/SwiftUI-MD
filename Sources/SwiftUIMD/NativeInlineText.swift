@@ -12,6 +12,11 @@ public struct NativeInlineStyle: Equatable {
     public let codeForeground: Color
     public let fallbackForeground: Color
     public let referenceForeground: Color
+    /// NR09C.1: opaque tokens of host-admitted link runs of one revision.
+    /// Set only by the semantic sequence renderer; empty means inert links.
+    var linkTokens: [PreparedNodeID: URL] = [:]
+    /// NR09C.3: in-document endnote reference tokens; never external.
+    var noteTokens: [PreparedNodeID: URL] = [:]
 
     public init(
         font: Font = .body,
@@ -36,15 +41,68 @@ public struct NativeInlineStyle: Equatable {
 public struct NativeInlineText {
     public let attributedString: AttributedString
     let attachmentPresentation: PreparedAttachmentPresentation?
+    /// NR09C.2: admitted link targets in order, computed once at
+    /// preparation. Where a plain accessibility label replaces the text
+    /// (attachments, indent reservation) they stay reachable as actions.
+    public let linkTargets: [NativeInlineLinkTarget]
 
     init(attributedString: AttributedString, attachmentPresentation: PreparedAttachmentPresentation? = nil) {
         self.attributedString = attributedString
         self.attachmentPresentation = attachmentPresentation
+        self.linkTargets = NativeInlineLinkTarget.collect(attributedString)
     }
 
     public var attachmentCount: Int { attachmentPresentation?.attachments.count ?? 0 }
     public var accessibleText: String {
         attachmentPresentation?.accessibleText ?? String(attributedString.characters)
+    }
+}
+
+/// One admitted link of prepared text: its visible text and opaque token.
+public struct NativeInlineLinkTarget: Hashable, Sendable {
+    public let text: String
+    public let token: URL
+
+    static func collect(_ text: AttributedString) -> [NativeInlineLinkTarget] {
+        var result: [NativeInlineLinkTarget] = []
+        var current: (text: String, token: URL)?
+        for run in text.runs {
+            let piece = String(text[run.range].characters)
+            if let token = run.link, current?.token == token {
+                current?.text += piece
+                continue
+            }
+            if let done = current { result.append(.init(text: done.text, token: done.token)) }
+            current = run.link.map { (piece, $0) }
+        }
+        if let done = current { result.append(.init(text: done.text, token: done.token)) }
+        return result
+    }
+}
+
+extension View {
+    /// NR09C.2: one named action per admitted link, routed through the
+    /// presentation's openURL action (host authority only).
+    func nativeInlineLinkActions(_ targets: [NativeInlineLinkTarget]) -> some View {
+        modifier(NativeInlineLinkActions(targets: targets))
+    }
+}
+
+private struct NativeInlineLinkActions: ViewModifier {
+    let targets: [NativeInlineLinkTarget]
+    @Environment(\.openURL) private var openURL
+    @Environment(\.nativeSemanticStrings) private var strings
+
+    func body(content: Content) -> some View {
+        if targets.isEmpty {
+            content
+        } else {
+            content.accessibilityActions {
+                ForEach(Array(targets.enumerated()), id: \.offset) { _, target in
+                    Button(strings.linkAction(target.text)) { openURL(target.token) }
+                }
+            }
+        }
     }
 }
 
@@ -160,6 +218,10 @@ public enum NativeInlineTextRenderer {
         if run.traits.contains(.strikethrough) {
             segment.swiftUI.strikethroughStyle = .single
         }
+        // NR09C.1: only a host-admitted run carries an activation token.
+        if run.link != nil, let token = style.linkTokens[run.id] {
+            segment.link = token
+        }
         return segment
     }
 }
@@ -180,6 +242,7 @@ public struct MarkdownInlineView: View {
             prepared.text
                 .textRenderer(InlineAttachmentTextRenderer(attachments: prepared.attachments))
                 .accessibilityLabel(Text(verbatim: prepared.accessibleText))
+                .nativeInlineLinkActions(resolved.linkTargets)
                 .textSelection(.disabled)
         } else {
             Text(resolved.attributedString)
