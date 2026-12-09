@@ -107,6 +107,8 @@ jobs:
           swift test --package-path Qualification/NR09A 2>&1 | tee "$RUNNER_TEMP/swiftuimd-evidence/nr09a-witness-tests.log"
           python3 Scripts/verify-nr09b-context.py witness "$RUNNER_TEMP/swiftuimd-evidence/nr09a-witness-tests.log"
           python3 Scripts/verify-nr09b-producer.py witness
+      - name: Verify embedded canonical default style
+        run: python3 Scripts/generate-nr09b7-canonical-default.py --check
       - name: Build highlight specimen
         if: runner.os == 'macOS'
         run: swift build --package-path Adapters/SwiftUIMDHighlight --product SwiftUIMDHighlightSpecimen
