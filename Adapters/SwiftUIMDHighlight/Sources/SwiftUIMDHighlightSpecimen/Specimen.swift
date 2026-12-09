@@ -7,7 +7,6 @@ import SwiftUIMDHighlight
 struct HighlightSpecimen: App {
     @State private var analyzer = CodeHighlightPreparation()
     @State private var dark = false
-    @State private var systemStyle = false
     @State private var enabled = true
     @State private var width: Double = 560
 
@@ -47,13 +46,11 @@ struct HighlightSpecimen: App {
                 HStack {
                     Toggle("Highlight", isOn: $enabled)
                     Toggle("Dark", isOn: $dark)
-                    Toggle("System", isOn: $systemStyle)
                     Slider(value: $width, in: 200...620)
                     Text("\(Int(width)) pt").monospacedDigit()
                 }.padding()
                 ScrollView {
                     MarkdownView(markdown: Self.source,
-                                 style: systemStyle ? .system : .editorial,
                                  codeHighlighting: enabled ? .init(provider: analyzer) : nil)
                         .frame(width: width, alignment: .leading)
                         .padding(24)

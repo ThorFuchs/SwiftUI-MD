@@ -16,7 +16,9 @@ public struct MarkdownView: View {
     /// Non-nil for the explicit prepared-document initializer. Source-driven
     /// views manage their changing presentation inside a persistent session.
     public let document: NativeMarkdownDocument?
-    private let request: NativeMarkdownRequest?
+    /// NR09B.7c.3: the source-driven request, nil for a prepared document.
+    let semanticRequest: Result<SemanticMarkdownRequest, any Error>?
+    private let source: String
     private let layout: MarkdownLayoutMode
     private let codeHighlighting: NativeCodeHighlightOptions?
     @State private var codeSession = NativeCodeHighlightSession()
@@ -24,19 +26,26 @@ public struct MarkdownView: View {
     public init(document: NativeMarkdownDocument, layout: MarkdownLayoutMode = .eager,
                 codeHighlighting: NativeCodeHighlightOptions? = nil) {
         self.document = document
-        self.request = nil
+        self.semanticRequest = nil
+        self.source = ""
         self.layout = layout
         self.codeHighlighting = codeHighlighting
     }
 
-    /// Convenience path; only source/profile/style changes trigger a task.
-    /// The native session and its bounded caches survive view reevaluation.
+    /// Source-driven semantic presentation. Without `style`, the embedded
+    /// canonical default resolved theme is used; the color mode follows
+    /// the environment's color scheme. Only `markdownV2` is admitted.
     public init(markdown: String, configuration: MarkdownConfiguration = .gfm,
-                style: NativeMarkdownStyle = .editorial, layout: MarkdownLayoutMode = .eager,
+                style: SemanticStyleSnapshot? = nil,
+                adjustments: SemanticStyleContract.ReaderThemeAdjustments = .init(),
+                layout: MarkdownLayoutMode = .eager,
                 mathRecognition: MarkdownMathRecognition = .disabled,
                 codeHighlighting: NativeCodeHighlightOptions? = nil) {
         self.document = nil
-        self.request = .init(source: .init(markdown, configuration: configuration, mathRecognition: mathRecognition), style: style)
+        self.semanticRequest = NativeSemanticSourceRequest.make(markdown: markdown,
+            configuration: configuration, mathRecognition: mathRecognition, style: style,
+            adjustments: adjustments)
+        self.source = markdown
         self.layout = layout
         self.codeHighlighting = codeHighlighting
     }
@@ -45,9 +54,9 @@ public struct MarkdownView: View {
         if let document {
             PreparedMarkdownContent(document: document, layout: layout, codeHighlighting: codeHighlighting,
                                     codeSession: codeSession)
-        } else if let request {
-            SourceMarkdownContent(request: request, layout: layout, codeHighlighting: codeHighlighting,
-                                  codeSession: codeSession)
+        } else if let semanticRequest {
+            NativeSemanticSourceContent(request: semanticRequest, layout: layout,
+                highlighting: codeHighlighting, richProvider: nil, mathPointSize: 0, source: source)
         }
     }
 }
@@ -96,38 +105,6 @@ private struct MarkdownDocumentContent: View {
             }
         }
         .textSelection(.disabled)
-    }
-}
-
-@MainActor
-private struct SourceMarkdownContent: View {
-    let request: NativeMarkdownRequest
-    let layout: MarkdownLayoutMode
-    let codeHighlighting: NativeCodeHighlightOptions?
-    let codeSession: NativeCodeHighlightSession
-    @State private var session = MarkdownPresentationSession()
-
-    var body: some View {
-        Group {
-            switch session.phase(for: request) {
-            case .idle, .loading:
-                ProgressView("Preparing Markdown…")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            case .ready(let document):
-                PreparedMarkdownContent(document: document, layout: layout, codeHighlighting: codeHighlighting,
-                                        codeSession: codeSession)
-            case .failed(let description):
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("Markdown preparation failed", systemImage: "exclamationmark.triangle")
-                        .font(.headline)
-                    Text(verbatim: description)
-                        .font(.caption)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .task(id: request) { await session.load(request) }
     }
 }
 

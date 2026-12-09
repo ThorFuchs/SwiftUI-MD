@@ -14,7 +14,6 @@ struct IntegratedSpecimen: App {
     @State private var catalog: NativeImageResources?
     @State private var issue: String?
     @State private var dark = false
-    @State private var system = false
     @State private var lazyBlocks = false
     @State private var images = true
     @State private var highlighting = true
@@ -44,7 +43,6 @@ struct IntegratedSpecimen: App {
             VStack(spacing: 8) {
                 HStack {
                     Toggle("Dark", isOn: $dark)
-                    Toggle("System style", isOn: $system)
                     Toggle("Lazy blocks", isOn: $lazyBlocks)
                     Toggle("Edit source", isOn: $edited)
                 }
@@ -60,7 +58,6 @@ struct IntegratedSpecimen: App {
                 ScrollView {
                     IntegratedReader(source: source, rich: rich, analyzer: analyzer,
                         resources: images ? catalog : nil,
-                        style: system ? .system : .editorial,
                         layout: lazyBlocks ? .lazy : .eager,
                         diagrams: natural ? .naturalWidth : .fit,
                         highlighting: highlighting)

@@ -434,13 +434,19 @@ public struct NativeSemanticSequenceView: View {
     private let blockArtwork: NativeSemanticBlockArtwork?
     private let images: NativeSemanticImages?
 
+    /// Lazy creates only the root block views SwiftUI currently needs;
+    /// nested containers keep their eager composition (NR09B.7c.3).
+    public let layout: MarkdownLayoutMode
+
     /// Bindings of another revision are not bound.
     public init(preparation: NativeSemanticDocumentPreparation,
         codeHighlights: NativeSemanticCodeHighlights? = nil,
         richArtwork: NativeSemanticRichArtwork? = nil,
-        images: NativeSemanticImages? = nil) {
+        images: NativeSemanticImages? = nil,
+        layout: MarkdownLayoutMode = .eager) {
         self.preparation = preparation
         self.sequenceID = preparation.root
+        self.layout = layout
         self.codeHighlights = codeHighlights?.revision == preparation.revision ? codeHighlights : nil
         self.blockArtwork = richArtwork?.revision == preparation.revision ? richArtwork?.blocks : nil
         self.images = images?.revision == preparation.revision ? images : nil
@@ -459,6 +465,7 @@ public struct NativeSemanticSequenceView: View {
         guard preparation.sequence(sequenceID) != nil else { return nil }
         self.preparation = preparation
         self.sequenceID = sequenceID
+        self.layout = .eager
         self.codeHighlights = codeHighlights?.revision == preparation.revision ? codeHighlights : nil
         self.blockArtwork = richArtwork?.revision == preparation.revision ? richArtwork?.blocks : nil
         self.images = images?.revision == preparation.revision ? images : nil
@@ -466,7 +473,8 @@ public struct NativeSemanticSequenceView: View {
 
     public var body: some View {
         NativeSemanticSequencePresentation(sequences: preparation.sequences, id: sequenceID,
-            codeHighlights: codeHighlights, blockArtwork: blockArtwork, images: images)
+            codeHighlights: codeHighlights, blockArtwork: blockArtwork, images: images,
+            lazy: layout == .lazy)
     }
 }
 
@@ -479,9 +487,10 @@ private struct NativeSemanticSequencePresentation: View {
     let codeHighlights: NativeSemanticCodeHighlights?
     let blockArtwork: NativeSemanticBlockArtwork?
     let images: NativeSemanticImages?
+    var lazy = false
 
     var body: some View {
-        NativeSemanticSequenceContent(sequences: sequences, id: id)
+        NativeSemanticSequenceContent(sequences: sequences, id: id, lazy: lazy)
             .environment(\.nativeSemanticCodeHighlights, codeHighlights)
             .environment(\.nativeSemanticBlockArtwork, blockArtwork)
             .environment(\.nativeSemanticImages, images)
@@ -503,13 +512,16 @@ private struct NativeSemanticSequencePresentation: View {
 private struct NativeSemanticSequenceContent: View {
     let sequences: [SemanticBlockSequenceID: NativeSemanticSequencePlacement]
     let id: SemanticBlockSequenceID
+    /// Only the presentation root may be lazy; nested content stays eager.
+    var lazy = false
 
     var body: some View {
         if let sequence = sequences[id] {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(sequence.blocks) { block in
-                    NativeSemanticSequenceBlockContent(sequences: sequences, block: block)
-                        .frame(width: CGFloat(sequence.availableWidth), alignment: .leading)
+            Group {
+                if lazy {
+                    LazyVStack(alignment: .leading, spacing: 0) { rows(sequence) }
+                } else {
+                    VStack(alignment: .leading, spacing: 0) { rows(sequence) }
                 }
             }
             .frame(width: CGFloat(sequence.availableWidth), alignment: .leading)
@@ -518,6 +530,13 @@ private struct NativeSemanticSequenceContent: View {
             // admitted preparation. Never silently omit a missing child.
             Text(verbatim: "Prepared block sequence unavailable")
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    private func rows(_ sequence: NativeSemanticSequencePlacement) -> some View {
+        ForEach(sequence.blocks) { block in
+            NativeSemanticSequenceBlockContent(sequences: sequences, block: block)
+                .frame(width: CGFloat(sequence.availableWidth), alignment: .leading)
         }
     }
 }
