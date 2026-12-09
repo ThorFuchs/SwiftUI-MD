@@ -47,3 +47,11 @@ GREEN implements the preview and removes the legacy disposition and the
 `fallbackStyle` parameters. The semantic renderer no longer references
 `NativeMarkdownStyle`, `NativeMarkdownRenderer` or `MarkdownBlockView`. The
 native result is confirmed only by macOS CI.
+
+## Observed CI evidence
+
+- RED `fb5c9bf` and GREEN `0ec0d4b` both failed to compile on macOS. The
+  new witness uses the internal `NativeSemanticDeferredView`, but the test
+  file imported `SwiftUIMD` without `@testable`. The fix changes only that
+  import. The production code is unchanged. Because of this, the RED
+  failure was not observed as a test failure.

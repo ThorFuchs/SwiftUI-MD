@@ -44,3 +44,9 @@ GREEN throws the refusal in the single subtree preparation engine before
 width validation, and removes the V1 table and leaf branches. The session
 publishes the refusal description as is. The native result is confirmed
 only by macOS CI.
+
+## Observed CI evidence
+
+- RED `60d02ac` on macOS: native 105 start, exactly the four predicted
+  witnesses failed. Portable passed 112/112. Linux passed.
+- GREEN `7b7f262`: macOS and Linux both green.
