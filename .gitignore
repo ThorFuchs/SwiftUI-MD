@@ -60,3 +60,9 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# SwiftUI-MD local artifacts
+.DS_Store
+.swiftpm/
+__pycache__/
+*.doccarchive

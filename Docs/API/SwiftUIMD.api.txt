@@ -1,0 +1,499 @@
+InlineAttachmentBindingError | enum InlineAttachmentBindingError
+InlineAttachmentBindingError.duplicateOccurrence(_:) | case duplicateOccurrence(PreparedNodeID)
+InlineAttachmentBindingError.tooManyOccurrences | case tooManyOccurrences
+InlineAttachmentBindingError.unknownOccurrence(_:) | case unknownOccurrence(PreparedNodeID)
+InlineAttachmentBindingError.unsupportedRole(_:) | case unsupportedRole(PreparedNodeID)
+MarkdownInlineView | @MainActor struct MarkdownInlineView
+MarkdownInlineView.body | @MainActor var body: some View { get }
+MarkdownInlineView.content | @MainActor let content: NativeInlineText
+MarkdownInlineView.init(content:) | @MainActor init(content: NativeInlineText)
+MarkdownLayoutMode | enum MarkdownLayoutMode
+MarkdownLayoutMode.eager | case eager
+MarkdownLayoutMode.lazy | case lazy
+MarkdownView | @MainActor struct MarkdownView
+MarkdownView.body | @MainActor var body: some View { get }
+MarkdownView.init(markdown:configuration:style:adjustments:layout:mathRecognition:codeHighlighting:links:navigator:) | @MainActor init(markdown: String, configuration: MarkdownConfiguration = .gfm, style: SemanticStyleSnapshot? = nil, adjustments: SemanticStyleContract.ReaderThemeAdjustments = .init(), layout: MarkdownLayoutMode = .eager, mathRecognition: MarkdownMathRecognition = .disabled, codeHighlighting: NativeCodeHighlightOptions? = nil, links: (any NativeLinkAuthority)? = nil, navigator: (any NativeDocumentNavigator)? = nil)
+NativeCodeHighlightOptions | struct NativeCodeHighlightOptions
+NativeCodeHighlightOptions.dark | let dark: NativeCodeTheme
+NativeCodeHighlightOptions.init(provider:light:dark:) | init(provider: any CodeHighlightProvider, light: NativeCodeTheme = .light, dark: NativeCodeTheme = .dark)
+NativeCodeHighlightOptions.light | let light: NativeCodeTheme
+NativeCodeHighlightOptions.provider | let provider: any CodeHighlightProvider
+NativeCodeScopeStyle | struct NativeCodeScopeStyle
+NativeCodeScopeStyle.bold | var bold: Bool
+NativeCodeScopeStyle.color | var color: Color?
+NativeCodeScopeStyle.init(color:bold:italic:) | init(color: Color? = nil, bold: Bool = false, italic: Bool = false)
+NativeCodeScopeStyle.italic | var italic: Bool
+NativeCodeTheme | struct NativeCodeTheme
+NativeCodeTheme.background | var background: Color
+NativeCodeTheme.dark | static var dark: `Self` { get }
+NativeCodeTheme.foreground | var foreground: Color
+NativeCodeTheme.init(foreground:background:scopes:) | init(foreground: Color, background: Color, scopes: [String : NativeCodeScopeStyle])
+NativeCodeTheme.light | static var light: `Self` { get }
+NativeCodeTheme.scopes | var scopes: [String : NativeCodeScopeStyle]
+NativeCodeTheme.style(for:) | func style(for scopes: [String]) -> NativeCodeScopeStyle?
+NativeDiagramView | @MainActor struct NativeDiagramView
+NativeDiagramView.artwork | @MainActor let artwork: NativeRichPDF
+NativeDiagramView.body | @MainActor var body: some View { get }
+NativeDiagramView.init(artwork:layout:) | @MainActor init(artwork: NativeRichPDF, layout: NativeDiagramLayout = .fit)
+NativeDiagramView.layout | @MainActor let layout: NativeDiagramLayout
+NativeDocumentNavigator | @MainActor protocol NativeDocumentNavigator : AnyObject
+NativeDocumentNavigator.reveal(_:) | @MainActor func reveal(_ request: NativeSemanticNavigationRequest)
+NativeImageAdmissionError | enum NativeImageAdmissionError
+NativeImageAdmissionError.decodedBudget | case decodedBudget
+NativeImageAdmissionError.encodedBudget | case encodedBudget
+NativeImageAdmissionError.invalidDimensions | case invalidDimensions
+NativeImageAdmissionError.invalidImage | case invalidImage
+NativeImageAdmissionError.unsupportedFormat | case unsupportedFormat
+NativeImageResources | @MainActor final class NativeImageResources
+NativeImageResources.init(source:images:) | @MainActor init?(source: String, images: [MarkdownImageResourceKey : NativeRasterImage])
+NativeInlineAttachment | struct NativeInlineAttachment
+NativeInlineAttachment.accessibilityLabel | let accessibilityLabel: String
+NativeInlineAttachment.artwork | let artwork: Image
+NativeInlineAttachment.init(metrics:artwork:accessibilityLabel:) | init?(metrics: InlineAttachmentMetrics, artwork: Image, accessibilityLabel: String)
+NativeInlineAttachment.metrics | let metrics: InlineAttachmentMetrics
+NativeInlineLinkTarget | struct NativeInlineLinkTarget
+NativeInlineLinkTarget.text | let text: String
+NativeInlineLinkTarget.token | let token: URL
+NativeInlineStyle | struct NativeInlineStyle
+NativeInlineStyle.codeFont | let codeFont: Font
+NativeInlineStyle.codeForeground | let codeForeground: Color
+NativeInlineStyle.fallbackForeground | let fallbackForeground: Color
+NativeInlineStyle.font | let font: Font
+NativeInlineStyle.foreground | let foreground: Color
+NativeInlineStyle.init(font:codeFont:foreground:codeForeground:fallbackForeground:referenceForeground:) | init(font: Font = .body, codeFont: Font = .system(.body, design: .monospaced), foreground: Color = .primary, codeForeground: Color = .primary, fallbackForeground: Color = .secondary, referenceForeground: Color = .secondary)
+NativeInlineStyle.referenceForeground | let referenceForeground: Color
+NativeInlineText | struct NativeInlineText
+NativeInlineText.accessibleText | var accessibleText: String { get }
+NativeInlineText.attachmentCount | var attachmentCount: Int { get }
+NativeInlineText.attributedString | let attributedString: AttributedString
+NativeInlineText.linkTargets | let linkTargets: [NativeInlineLinkTarget]
+NativeInlineTextRenderer | @MainActor enum NativeInlineTextRenderer
+NativeInlineTextRenderer.prepare(_:style:) | @MainActor static func prepare(_ projection: InlineTextProjection, style: NativeInlineStyle = .init()) -> NativeInlineText
+NativeInlineTextRenderer.prepare(_:style:attachments:) | @MainActor static func prepare(_ projection: InlineTextProjection, style: NativeInlineStyle = .init(), attachments: [PreparedNodeID : NativeInlineAttachment]) throws -> NativeInlineText
+NativeLinkAuthority | @MainActor protocol NativeLinkAuthority : AnyObject
+NativeLinkAuthority.activate(_:) | @MainActor func activate(_ link: SemanticLinkOccurrence)
+NativeLinkAuthority.admits(_:) | @MainActor func admits(_ link: SemanticLinkOccurrence) -> Bool
+NativeRasterImage | struct NativeRasterImage
+NativeRasterImage.decodedBytes | let decodedBytes: Int
+NativeRasterImage.init(data:) | init(data: Data) throws
+NativeRasterImage.pixelSize | let pixelSize: MediaDisplaySize
+NativeRasterImageView | @MainActor struct NativeRasterImageView
+NativeRasterImageView.body | @MainActor var body: some View { get }
+NativeRasterImageView.image | @MainActor let image: NativeRasterImage
+NativeRasterImageView.init(image:label:) | @MainActor init(image: NativeRasterImage, label: String)
+NativeRasterImageView.label | @MainActor let label: String
+NativeRichArtifactProvider | @MainActor protocol NativeRichArtifactProvider : AnyObject
+NativeRichArtifactProvider.render(_:) | @MainActor func render(_ request: RichArtifactRequest) async throws -> NativeRichPDF
+NativeRichMarkdownView | @MainActor struct NativeRichMarkdownView
+NativeRichMarkdownView.body | @MainActor var body: some View { get }
+NativeRichMarkdownView.init(markdown:provider:configuration:style:adjustments:mathPointSize:layout:mathRecognition:codeHighlighting:links:navigator:) | @MainActor init(markdown: String, provider: any NativeRichArtifactProvider, configuration: MarkdownConfiguration = .gfm, style: SemanticStyleSnapshot? = nil, adjustments: SemanticStyleContract.ReaderThemeAdjustments = .init(), mathPointSize: Double = 18, layout: MarkdownLayoutMode = .eager, mathRecognition: MarkdownMathRecognition = .enabled, codeHighlighting: NativeCodeHighlightOptions? = nil, links: (any NativeLinkAuthority)? = nil, navigator: (any NativeDocumentNavigator)? = nil)
+NativeRichPDF | struct NativeRichPDF
+NativeRichPDF.baseline | let baseline: Double
+NativeRichPDF.height | let height: Double
+NativeRichPDF.init(request:pdf:width:height:baseline:) | init(request: RichArtifactRequest, pdf: Data, width: Double, height: Double, baseline: Double) throws
+NativeRichPDF.inlineAttachment(label:) | @MainActor func inlineAttachment(label: String) throws -> NativeInlineAttachment
+NativeRichPDF.inlineMetrics | var inlineMetrics: InlineAttachmentMetrics? { get }
+NativeRichPDF.pdf | let pdf: Data
+NativeRichPDF.request | let request: RichArtifactRequest
+NativeRichPDF.width | let width: Double
+NativeRichPDFView | @MainActor struct NativeRichPDFView
+NativeRichPDFView.artwork | @MainActor let artwork: NativeRichPDF
+NativeRichPDFView.body | @MainActor var body: some View { get }
+NativeRichPDFView.init(artwork:) | @MainActor init(artwork: NativeRichPDF)
+NativeRichResolution | enum NativeRichResolution
+NativeRichResolution.failed(_:_:) | case failed(RichArtifactSource, String)
+NativeRichResolution.ready(_:) | case ready(NativeRichPDF)
+NativeRichResolution.source | var source: RichArtifactSource { get }
+NativeSemanticAnchor | struct NativeSemanticAnchor
+NativeSemanticAnchor.blockID | let blockID: PreparedNodeID
+NativeSemanticAnchor.init(blockID:) | init(blockID: PreparedNodeID)
+NativeSemanticCodeBlockPreparation | struct NativeSemanticCodeBlockPreparation
+NativeSemanticCodeBlockPreparation.artifact | let artifact: RichArtifactSource?
+NativeSemanticCodeBlockPreparation.blockID | let blockID: PreparedNodeID
+NativeSemanticCodeBlockPreparation.diagnostics | let diagnostics: [NativeSemanticLeafIssue]
+NativeSemanticCodeBlockPreparation.displayLiteral | var displayLiteral: String { get }
+NativeSemanticCodeBlockPreparation.font | let font: NativeSemanticFontResolution
+NativeSemanticCodeBlockPreparation.foreground | let foreground: SemanticForegroundValue
+NativeSemanticCodeBlockPreparation.info | let info: String
+NativeSemanticCodeBlockPreparation.insetPoints | let insetPoints: Double
+NativeSemanticCodeBlockPreparation.lineBox | let lineBox: NativeSemanticLineBox?
+NativeSemanticCodeBlockPreparation.literal | let literal: String
+NativeSemanticCodeBlockPreparation.rolePath | let rolePath: [SemanticStyleContract.DocumentStyleRole]
+NativeSemanticCodeBlockPreparation.spacing | let spacing: SemanticLocalBlockSpacing
+NativeSemanticCodeBlockPreparation.surface | let surface: SemanticSurfacePaint
+NativeSemanticCodeHighlights | struct NativeSemanticCodeHighlights
+NativeSemanticCodeHighlights.blockIDs | var blockIDs: Set<PreparedNodeID> { get }
+NativeSemanticCodeHighlights.count | var count: Int { get }
+NativeSemanticCodeHighlights.maximumBytes | static let maximumBytes: Int
+NativeSemanticCodeHighlights.maximumRuns | static let maximumRuns: Int
+NativeSemanticCodeHighlights.prepare(_:display:preparation:theme:) | @MainActor static func prepare(_ highlights: PreparedCodeHighlights, display: PreparedDisplayDocument, preparation: NativeSemanticDocumentPreparation, theme: NativeCodeTheme) -> NativeSemanticCodeHighlights
+NativeSemanticCodeHighlights.prepare(_:display:preparation:theme:) | @MainActor static func prepare(_ highlights: PreparedCodeHighlights, display: PreparedDisplayDocument, preparation: NativeSemanticFocusedPreparation, theme: NativeCodeTheme) -> NativeSemanticCodeHighlights
+NativeSemanticCodeHighlights.revision | let revision: UUID
+NativeSemanticCompoundPlacementRenderer | @MainActor enum NativeSemanticCompoundPlacementRenderer
+NativeSemanticCompoundPlacementRenderer.prepareList(_:itemSequences:availableWidth:markerTopInset:) | @MainActor static func prepareList(_ geometry: SemanticListGeometry, itemSequences: [SemanticBlockSequenceID], availableWidth: Double, markerTopInset: Double = 0) -> NativeSemanticListPlacement?
+NativeSemanticCompoundPlacementRenderer.prepareQuote(_:sequence:availableWidth:) | @MainActor static func prepareQuote(_ geometry: SemanticQuoteGeometry, sequence: SemanticBlockSequenceID, availableWidth: Double) -> NativeSemanticQuotePlacement?
+NativeSemanticDeferredPreparation | struct NativeSemanticDeferredPreparation
+NativeSemanticDeferredPreparation.blockID | let blockID: PreparedNodeID
+NativeSemanticDeferredPreparation.diagnostics | let diagnostics: [NativeSemanticLeafIssue]
+NativeSemanticDeferredPreparation.font | let font: NativeSemanticFontResolution
+NativeSemanticDeferredPreparation.foreground | let foreground: SemanticForegroundValue
+NativeSemanticDeferredPreparation.kind | let kind: DeferredBlockPreview.Kind
+NativeSemanticDeferredPreparation.label | let label: String
+NativeSemanticDeferredPreparation.rolePath | let rolePath: [SemanticStyleContract.DocumentStyleRole]
+NativeSemanticDeferredPreparation.spacing | let spacing: SemanticLocalBlockSpacing
+NativeSemanticDeferredPreparation.text | let text: String
+NativeSemanticDisplayMathPreparation | struct NativeSemanticDisplayMathPreparation
+NativeSemanticDisplayMathPreparation.artifact | let artifact: RichArtifactSource
+NativeSemanticDisplayMathPreparation.blockID | let blockID: PreparedNodeID
+NativeSemanticDisplayMathPreparation.diagnostics | let diagnostics: [NativeSemanticLeafIssue]
+NativeSemanticDisplayMathPreparation.font | let font: NativeSemanticFontResolution
+NativeSemanticDisplayMathPreparation.foreground | let foreground: SemanticForegroundValue
+NativeSemanticDisplayMathPreparation.rolePath | let rolePath: [SemanticStyleContract.DocumentStyleRole]
+NativeSemanticDisplayMathPreparation.source | let source: String
+NativeSemanticDisplayMathPreparation.spacing | let spacing: SemanticLocalBlockSpacing
+NativeSemanticDocumentPreparation | struct NativeSemanticDocumentPreparation
+NativeSemanticDocumentPreparation.revision | let revision: UUID
+NativeSemanticDocumentPreparation.root | let root: SemanticBlockSequenceID
+NativeSemanticDocumentPreparation.selection | let selection: SemanticStyleSelection
+NativeSemanticDocumentPreparation.sequence(_:) | func sequence(_ id: SemanticBlockSequenceID) -> NativeSemanticSequencePlacement?
+NativeSemanticEndnotePlacement | struct NativeSemanticEndnotePlacement
+NativeSemanticEndnotePlacement.availableWidth | let availableWidth: Double
+NativeSemanticEndnotePlacement.blockID | let blockID: PreparedNodeID
+NativeSemanticEndnotePlacement.childWidth | var childWidth: Double { get }
+NativeSemanticEndnotePlacement.diagnostics | let diagnostics: [NativeSemanticLeafIssue]
+NativeSemanticEndnotePlacement.font | let font: NativeSemanticFontResolution
+NativeSemanticEndnotePlacement.foreground | let foreground: SemanticForegroundValue
+NativeSemanticEndnotePlacement.gutterWidth | let gutterWidth: Double
+NativeSemanticEndnotePlacement.number | let number: Int
+NativeSemanticEndnotePlacement.sequence | let sequence: SemanticBlockSequenceID
+NativeSemanticEndnoteRenderer | @MainActor enum NativeSemanticEndnoteRenderer
+NativeSemanticEndnoteRenderer.prepare(_:number:sequence:rolePath:selection:availableWidth:) | @MainActor static func prepare(_ block: BlockDisplayProjection, number: Int, sequence: SemanticBlockSequenceID, rolePath: [SemanticStyleContract.DocumentStyleRole], selection: SemanticStyleSelection, availableWidth: Double) -> NativeSemanticEndnotePlacement?
+NativeSemanticFocusedPreparation | struct NativeSemanticFocusedPreparation
+NativeSemanticFocusedPreparation.documentRoot | let documentRoot: SemanticBlockSequenceID
+NativeSemanticFocusedPreparation.focus | let focus: SemanticBlockSequenceID
+NativeSemanticFocusedPreparation.revision | let revision: UUID
+NativeSemanticFocusedPreparation.selection | let selection: SemanticStyleSelection
+NativeSemanticFocusedPreparation.sequence(_:) | func sequence(_ id: SemanticBlockSequenceID) -> NativeSemanticSequencePlacement?
+NativeSemanticFocusedSequenceView | @MainActor struct NativeSemanticFocusedSequenceView
+NativeSemanticFocusedSequenceView.body | @MainActor var body: some View { get }
+NativeSemanticFocusedSequenceView.init(preparation:codeHighlights:richArtwork:images:links:notes:) | @MainActor init(preparation: NativeSemanticFocusedPreparation, codeHighlights: NativeSemanticCodeHighlights? = nil, richArtwork: NativeSemanticRichArtwork? = nil, images: NativeSemanticImages? = nil, links: NativeSemanticLinks? = nil, notes: NativeSemanticNotes? = nil)
+NativeSemanticFocusedSequenceView.preparation | @MainActor let preparation: NativeSemanticFocusedPreparation
+NativeSemanticFontIssue | enum NativeSemanticFontIssue
+NativeSemanticFontIssue.faceNotVerified | case faceNotVerified
+NativeSemanticFontIssue.legacyFallbackTypography | case legacyFallbackTypography
+NativeSemanticFontIssue.namedFamilySubstituted | case namedFamilySubstituted
+NativeSemanticFontIssue.requestedFamilyUnavailable | case requestedFamilyUnavailable
+NativeSemanticFontResolution | struct NativeSemanticFontResolution
+NativeSemanticFontResolution.actualFamily | let actualFamily: String?
+NativeSemanticFontResolution.actualPostScriptName | let actualPostScriptName: String?
+NativeSemanticFontResolution.diagnostics | let diagnostics: [NativeSemanticFontIssue]
+NativeSemanticFontResolution.font | let font: Font
+NativeSemanticFontResolution.plan | let plan: SemanticNativeFontPlan
+NativeSemanticFontResolver | @MainActor enum NativeSemanticFontResolver
+NativeSemanticFontResolver.resolve(_:) | @MainActor static func resolve(_ plan: SemanticNativeFontPlan) -> NativeSemanticFontResolution?
+NativeSemanticImages | @MainActor final class NativeSemanticImages
+NativeSemanticImages.inlineAttachments | @MainActor let inlineAttachments: [PreparedNodeID : NativeInlineAttachment]
+NativeSemanticImages.maximumOccurrences | @MainActor static let maximumOccurrences: Int
+NativeSemanticImages.prepare(resources:display:plan:strings:) | @MainActor static func prepare(resources: NativeImageResources, display: PreparedDisplayDocument, plan: SemanticCompoundCompositionPlan, strings: SemanticAccessibilityStrings = .english) -> NativeSemanticImages
+NativeSemanticImages.revision | @MainActor let revision: UUID
+NativeSemanticImages.standaloneBlockIDs | @MainActor var standaloneBlockIDs: Set<PreparedNodeID> { get }
+NativeSemanticInlinePaintReceipt | struct NativeSemanticInlinePaintReceipt
+NativeSemanticInlinePaintReceipt.decoration | let decoration: SemanticInlineDecoration?
+NativeSemanticInlinePaintReceipt.diagnostics | let diagnostics: [NativeSemanticPaintIssue]
+NativeSemanticInlinePaintReceipt.foreground | let foreground: SemanticForegroundValue?
+NativeSemanticInlinePaintReceipt.surface | let surface: SemanticSurfacePaint
+NativeSemanticLeafIssue | enum NativeSemanticLeafIssue
+NativeSemanticLeafIssue.codeInsetNotProjected | case codeInsetNotProjected
+NativeSemanticLeafIssue.deferredShownAsTextPreview | case deferredShownAsTextPreview
+NativeSemanticLeafIssue.displayMathSpacingFromParagraph | case displayMathSpacingFromParagraph
+NativeSemanticLeafIssue.endnoteGutterFixed | case endnoteGutterFixed
+NativeSemanticLeafIssue.endnoteNavigationDeferred | case endnoteNavigationDeferred
+NativeSemanticLeafIssue.endnoteSectionChromeDeferred | case endnoteSectionChromeDeferred
+NativeSemanticLeafIssue.rawHTMLShownAsSource | case rawHTMLShownAsSource
+NativeSemanticLeafRenderer | @MainActor enum NativeSemanticLeafRenderer
+NativeSemanticLeafRenderer.prepareCode(_:context:selection:) | @MainActor static func prepareCode(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex, selection: SemanticStyleSelection) -> NativeSemanticCodeBlockPreparation?
+NativeSemanticLeafRenderer.prepareDeferred(_:context:selection:) | @MainActor static func prepareDeferred(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex, selection: SemanticStyleSelection) -> NativeSemanticDeferredPreparation?
+NativeSemanticLeafRenderer.prepareDisplayMath(_:context:selection:) | @MainActor static func prepareDisplayMath(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex, selection: SemanticStyleSelection) -> NativeSemanticDisplayMathPreparation?
+NativeSemanticLeafRenderer.prepareRawHTML(_:context:selection:) | @MainActor static func prepareRawHTML(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex, selection: SemanticStyleSelection) -> NativeSemanticCodeBlockPreparation?
+NativeSemanticLeafRenderer.prepareRule(_:context:selection:) | @MainActor static func prepareRule(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex, selection: SemanticStyleSelection) -> NativeSemanticRulePreparation?
+NativeSemanticLineBox | struct NativeSemanticLineBox
+NativeSemanticLineBox.halfLeadingPoints | var halfLeadingPoints: Double { get }
+NativeSemanticLineBox.lineSpacingPoints | var lineSpacingPoints: Double { get }
+NativeSemanticLineBox.naturalPoints | let naturalPoints: Double
+NativeSemanticLineBox.requestedPoints | let requestedPoints: Double
+NativeSemanticLinkError | enum NativeSemanticLinkError
+NativeSemanticLinkError.foreignRevision | case foreignRevision
+NativeSemanticLinks | @MainActor struct NativeSemanticLinks
+NativeSemanticLinks.admitted | @MainActor let admitted: [SemanticLinkOccurrence]
+NativeSemanticLinks.maximumOccurrences | @MainActor static let maximumOccurrences: Int
+NativeSemanticLinks.prepare(authority:plan:) | @MainActor static func prepare(authority: (any NativeLinkAuthority)?, plan: SemanticCompoundCompositionPlan) -> NativeSemanticLinks
+NativeSemanticLinks.refused | @MainActor let refused: [SemanticLinkOccurrence]
+NativeSemanticLinks.revision | @MainActor let revision: UUID
+NativeSemanticLinks.route(_:) | @discardableResult @MainActor func route(_ url: URL) -> OpenURLAction.Result
+NativeSemanticLinks.token(forRun:) | @MainActor func token(forRun id: PreparedNodeID) -> URL?
+NativeSemanticLinks.tokenScheme | @MainActor static let tokenScheme: String
+NativeSemanticListItemPlacement | struct NativeSemanticListItemPlacement
+NativeSemanticListItemPlacement.geometry | let geometry: SemanticListItemGeometry
+NativeSemanticListItemPlacement.id | var id: PreparedNodeID { get }
+NativeSemanticListItemPlacement.marker | let marker: NativeSemanticMarkerPreparation
+NativeSemanticListItemPlacement.sequence | let sequence: SemanticBlockSequenceID
+NativeSemanticListPlacement | struct NativeSemanticListPlacement
+NativeSemanticListPlacement.availableWidth | let availableWidth: Double
+NativeSemanticListPlacement.childWidth | let childWidth: Double
+NativeSemanticListPlacement.effectiveIndent | let effectiveIndent: Double
+NativeSemanticListPlacement.geometry | let geometry: SemanticListGeometry
+NativeSemanticListPlacement.items | let items: [NativeSemanticListItemPlacement]
+NativeSemanticListPlacement.markerGap | let markerGap: Double
+NativeSemanticListPlacement.markerTopInset | var markerTopInset: Double
+NativeSemanticListPlacementView | @MainActor struct NativeSemanticListPlacementView<Content> where Content : View
+NativeSemanticListPlacementView.body | @MainActor var body: some View { get }
+NativeSemanticListPlacementView.init(preparation:content:) | @MainActor init(preparation: NativeSemanticListPlacement, @ViewBuilder content: @escaping (SemanticBlockSequenceID) -> Content)
+NativeSemanticListPlacementView.preparation | @MainActor let preparation: NativeSemanticListPlacement
+NativeSemanticMarkerPreparation | struct NativeSemanticMarkerPreparation
+NativeSemanticMarkerPreparation.count | let count: Int?
+NativeSemanticMarkerPreparation.itemID | let itemID: PreparedNodeID
+NativeSemanticMarkerPreparation.ordinaryFont | let ordinaryFont: NativeSemanticFontResolution?
+NativeSemanticMarkerPreparation.ordinaryForeground | let ordinaryForeground: SemanticForegroundValue?
+NativeSemanticMarkerPreparation.ordinaryGlyphSizePoints | let ordinaryGlyphSizePoints: Double?
+NativeSemanticMarkerPreparation.ordinaryLabel | let ordinaryLabel: SemanticMarkerLabel?
+NativeSemanticMarkerPreparation.position | let position: Int?
+NativeSemanticMarkerPreparation.spokenLabel(_:) | func spokenLabel(_ strings: SemanticAccessibilityStrings) -> String?
+NativeSemanticMarkerPreparation.taskMarker | let taskMarker: SemanticTaskMarkerRequest?
+NativeSemanticMarkerRenderer | @MainActor enum NativeSemanticMarkerRenderer
+NativeSemanticMarkerRenderer.prepare(_:position:of:) | @MainActor static func prepare(_ item: SemanticListItemGeometry, position: Int? = nil, of count: Int? = nil) -> NativeSemanticMarkerPreparation?
+NativeSemanticMarkerView | @MainActor struct NativeSemanticMarkerView
+NativeSemanticMarkerView.body | @MainActor var body: some View { get }
+NativeSemanticMarkerView.init(preparation:) | @MainActor init(preparation: NativeSemanticMarkerPreparation)
+NativeSemanticMarkerView.preparation | @MainActor let preparation: NativeSemanticMarkerPreparation
+NativeSemanticNavigationAction | enum NativeSemanticNavigationAction
+NativeSemanticNavigationAction.ancestor(_:) | case ancestor(SemanticBlockSequenceID)
+NativeSemanticNavigationAction.back | case back
+NativeSemanticNavigationAction.enter(_:) | case enter(SemanticBlockSequenceID)
+NativeSemanticNavigationDestination | struct NativeSemanticNavigationDestination
+NativeSemanticNavigationDestination.containerBlockID | let containerBlockID: PreparedNodeID?
+NativeSemanticNavigationDestination.id | let id: SemanticBlockSequenceID
+NativeSemanticNavigationDestination.title | let title: String
+NativeSemanticNavigationRequest | enum NativeSemanticNavigationRequest
+NativeSemanticNavigationRequest.anchor | var anchor: NativeSemanticAnchor { get }
+NativeSemanticNavigationRequest.endnote(number:anchor:) | case endnote(number: Int, anchor: NativeSemanticAnchor)
+NativeSemanticNavigationRequest.reference(number:ordinal:anchor:) | case reference(number: Int, ordinal: Int, anchor: NativeSemanticAnchor)
+NativeSemanticNavigationSnapshot | struct NativeSemanticNavigationSnapshot
+NativeSemanticNavigationSnapshot.breadcrumbs | let breadcrumbs: [NativeSemanticNavigationDestination]
+NativeSemanticNavigationSnapshot.canGoBack | var canGoBack: Bool { get }
+NativeSemanticNavigationSnapshot.destinations | let destinations: [NativeSemanticNavigationDestination]
+NativeSemanticNavigationSnapshot.preparation | let preparation: NativeSemanticFocusedPreparation
+NativeSemanticNavigationSnapshot.token | let token: UUID
+NativeSemanticNotes | @MainActor struct NativeSemanticNotes
+NativeSemanticNotes.backlinks(forNote:) | @MainActor func backlinks(forNote definitionBlockID: PreparedNodeID) -> [NativeSemanticNavigationRequest]
+NativeSemanticNotes.prepare(navigator:plan:) | @MainActor static func prepare(navigator: (any NativeDocumentNavigator)?, plan: SemanticCompoundCompositionPlan) -> NativeSemanticNotes
+NativeSemanticNotes.reveal(_:) | @discardableResult @MainActor func reveal(_ request: NativeSemanticNavigationRequest) -> Bool
+NativeSemanticNotes.revision | @MainActor let revision: UUID
+NativeSemanticNotes.route(_:) | @MainActor func route(_ url: URL) -> OpenURLAction.Result?
+NativeSemanticNotes.targets | @MainActor let targets: [SemanticEndnoteTarget]
+NativeSemanticNotes.token(forRun:) | @MainActor func token(forRun id: PreparedNodeID) -> URL?
+NativeSemanticNotes.tokenScheme | @MainActor static let tokenScheme: String
+NativeSemanticPaintIssue | enum NativeSemanticPaintIssue
+NativeSemanticPaintIssue.decorationFlattened | case decorationFlattened
+NativeSemanticPaintIssue.endnoteReferenceSuperscript | case endnoteReferenceSuperscript
+NativeSemanticPaintIssue.inlineBoxGeometryDeferred | case inlineBoxGeometryDeferred
+NativeSemanticPaintIssue.inlineGradientUnsupported | case inlineGradientUnsupported
+NativeSemanticPaintIssue.legacyFallbackPaint | case legacyFallbackPaint
+NativeSemanticPaintPreparation | struct NativeSemanticPaintPreparation
+NativeSemanticPaintPreparation.fonts | let fonts: [PreparedNodeID : NativeSemanticFontResolution]
+NativeSemanticPaintPreparation.paints | let paints: [PreparedNodeID : NativeSemanticInlinePaintReceipt]
+NativeSemanticPaintPreparation.revision | let revision: UUID
+NativeSemanticPaintPreparation.selection | let selection: SemanticStyleSelection
+NativeSemanticPaintPreparation.text | let text: NativeInlineText
+NativeSemanticPaintRenderer | @MainActor enum NativeSemanticPaintRenderer
+NativeSemanticPaintRenderer.prepare(_:context:selection:style:attachments:) | @MainActor static func prepare(_ projection: InlineTextProjection, context: SemanticRoleContextIndex, selection: SemanticStyleSelection, style: NativeInlineStyle = .init(), attachments: [PreparedNodeID : NativeInlineAttachment] = [:]) throws -> NativeSemanticPaintPreparation?
+NativeSemanticParagraphIssue | enum NativeSemanticParagraphIssue
+NativeSemanticParagraphIssue.firstLineIndentDeferred | case firstLineIndentDeferred
+NativeSemanticParagraphIssue.justificationDeferred | case justificationDeferred
+NativeSemanticParagraphPreparation | struct NativeSemanticParagraphPreparation
+NativeSemanticParagraphPreparation.appliedAlignment | let appliedAlignment: SemanticStyleContract.StyleAlignment
+NativeSemanticParagraphPreparation.appliedFirstLineIndentPoints | let appliedFirstLineIndentPoints: Double
+NativeSemanticParagraphPreparation.diagnostics | let diagnostics: [NativeSemanticParagraphIssue]
+NativeSemanticParagraphPreparation.horizontal | let horizontal: SemanticParagraphHorizontalGeometry
+NativeSemanticParagraphPreparation.layoutDirection | let layoutDirection: LayoutDirection
+NativeSemanticParagraphPreparation.vertical | let vertical: NativeSemanticVerticalPreparation
+NativeSemanticParagraphRenderer | @MainActor enum NativeSemanticParagraphRenderer
+NativeSemanticParagraphRenderer.prepare(_:context:selection:style:attachments:layoutDirection:) | @MainActor static func prepare(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex, selection: SemanticStyleSelection, style: NativeInlineStyle = .init(), attachments: [PreparedNodeID : NativeInlineAttachment] = [:], layoutDirection: LayoutDirection = .leftToRight) throws -> NativeSemanticParagraphPreparation?
+NativeSemanticParagraphView | @MainActor struct NativeSemanticParagraphView
+NativeSemanticParagraphView.body | @MainActor var body: some View { get }
+NativeSemanticParagraphView.init(preparation:) | @MainActor init(preparation: NativeSemanticParagraphPreparation)
+NativeSemanticParagraphView.preparation | @MainActor let preparation: NativeSemanticParagraphPreparation
+NativeSemanticProfileRefusal | enum NativeSemanticProfileRefusal
+NativeSemanticProfileRefusal.description | var description: String { get }
+NativeSemanticProfileRefusal.markdownV1 | case markdownV1
+NativeSemanticQuotePlacement | struct NativeSemanticQuotePlacement
+NativeSemanticQuotePlacement.availableWidth | let availableWidth: Double
+NativeSemanticQuotePlacement.childWidth | let childWidth: Double
+NativeSemanticQuotePlacement.geometry | let geometry: SemanticQuoteGeometry
+NativeSemanticQuotePlacement.railColor | let railColor: Color
+NativeSemanticQuotePlacement.sequence | let sequence: SemanticBlockSequenceID
+NativeSemanticQuotePlacement.surface | let surface: NativeSemanticSurfaceView
+NativeSemanticQuotePlacementView | @MainActor struct NativeSemanticQuotePlacementView<Content> where Content : View
+NativeSemanticQuotePlacementView.body | @MainActor var body: some View { get }
+NativeSemanticQuotePlacementView.init(preparation:content:) | @MainActor init(preparation: NativeSemanticQuotePlacement, @ViewBuilder content: @escaping (SemanticBlockSequenceID) -> Content)
+NativeSemanticQuotePlacementView.preparation | @MainActor let preparation: NativeSemanticQuotePlacement
+NativeSemanticReaderNavigation | @MainActor final class NativeSemanticReaderNavigation
+NativeSemanticReaderNavigation.init(_:availableWidth:attachments:strings:) | @MainActor init?(_ plan: SemanticCompoundCompositionPlan, availableWidth: Double, attachments: [PreparedNodeID : NativeInlineAttachment] = [:], strings: SemanticAccessibilityStrings = .english) throws
+NativeSemanticReaderNavigation.perform(_:from:) | @discardableResult @MainActor func perform(_ action: NativeSemanticNavigationAction, from token: UUID) throws -> Bool
+NativeSemanticReaderNavigation.snapshot | @MainActor var snapshot: NativeSemanticNavigationSnapshot { get set }
+NativeSemanticReaderNavigation.strings | @MainActor let strings: SemanticAccessibilityStrings
+NativeSemanticReaderNavigationView | @MainActor struct NativeSemanticReaderNavigationView
+NativeSemanticReaderNavigationView.body | @MainActor var body: some View { get }
+NativeSemanticReaderNavigationView.init(session:) | @MainActor init(session: NativeSemanticReaderNavigation)
+NativeSemanticReaderNavigationView.session | @MainActor let session: NativeSemanticReaderNavigation
+NativeSemanticReadingColumn | @MainActor struct NativeSemanticReadingColumn<Content> where Content : View
+NativeSemanticReadingColumn.body | @MainActor var body: some View { get }
+NativeSemanticReadingColumn.init(geometry:availableWidth:content:) | @MainActor init?(geometry: NativeSemanticReadingGeometry, availableWidth: Double? = nil, @ViewBuilder content: () -> Content)
+NativeSemanticReadingColumn.widthPoints | @MainActor let widthPoints: Double
+NativeSemanticReadingGeometry | struct NativeSemanticReadingGeometry
+NativeSemanticReadingGeometry.bodyFont | let bodyFont: NativeSemanticFontResolution
+NativeSemanticReadingGeometry.logical | let logical: SemanticReadingGeometry
+NativeSemanticReadingGeometry.metricSource | let metricSource: NativeSemanticReadingMetricSource
+NativeSemanticReadingGeometry.requestedWidthPoints | let requestedWidthPoints: Double
+NativeSemanticReadingGeometry.selection | let selection: SemanticStyleSelection
+NativeSemanticReadingGeometry.width(fitting:) | func width(fitting availableWidth: Double?) -> Double?
+NativeSemanticReadingGeometry.zeroWidthPoints | let zeroWidthPoints: Double?
+NativeSemanticReadingMetricSource | enum NativeSemanticReadingMetricSource
+NativeSemanticReadingMetricSource.coreTextNamedFace(postScriptName:) | case coreTextNamedFace(postScriptName: String)
+NativeSemanticReadingMetricSource.fixedLogicalLength | case fixedLogicalLength
+NativeSemanticReadingMetricSource.swiftUIIntrinsicZero | case swiftUIIntrinsicZero
+NativeSemanticReadingRenderer | @MainActor enum NativeSemanticReadingRenderer
+NativeSemanticReadingRenderer.prepare(selection:) | @MainActor static func prepare(selection: SemanticStyleSelection) -> NativeSemanticReadingGeometry?
+NativeSemanticRichArtwork | struct NativeSemanticRichArtwork
+NativeSemanticRichArtwork.blockIDs | var blockIDs: Set<PreparedNodeID> { get }
+NativeSemanticRichArtwork.inlineAttachments | let inlineAttachments: [PreparedNodeID : NativeInlineAttachment]
+NativeSemanticRichArtwork.maximumArtworkBytes | static let maximumArtworkBytes: Int
+NativeSemanticRichArtwork.maximumOccurrences | static let maximumOccurrences: Int
+NativeSemanticRichArtwork.prepare(_:plan:strings:) | @MainActor static func prepare(_ resolutions: [PreparedNodeID : NativeRichResolution], plan: SemanticCompoundCompositionPlan, strings: SemanticAccessibilityStrings = .english) -> NativeSemanticRichArtwork
+NativeSemanticRichArtwork.revision | let revision: UUID
+NativeSemanticRulePreparation | struct NativeSemanticRulePreparation
+NativeSemanticRulePreparation.blockID | let blockID: PreparedNodeID
+NativeSemanticRulePreparation.foreground | let foreground: SemanticForegroundValue
+NativeSemanticRulePreparation.spacing | let spacing: SemanticLocalBlockSpacing
+NativeSemanticSequenceBlock | struct NativeSemanticSequenceBlock
+NativeSemanticSequenceBlock.Content | enum Content
+NativeSemanticSequenceBlock.Content.code(_:) | case code(NativeSemanticCodeBlockPreparation)
+NativeSemanticSequenceBlock.Content.deferred(_:) | case deferred(NativeSemanticDeferredPreparation)
+NativeSemanticSequenceBlock.Content.displayMath(_:) | case displayMath(NativeSemanticDisplayMathPreparation)
+NativeSemanticSequenceBlock.Content.endnote(_:) | case endnote(NativeSemanticEndnotePlacement)
+NativeSemanticSequenceBlock.Content.heading(_:) | case heading(NativeSemanticVerticalPreparation)
+NativeSemanticSequenceBlock.Content.list(_:) | case list(NativeSemanticListPlacement)
+NativeSemanticSequenceBlock.Content.paragraph(_:) | case paragraph(NativeSemanticParagraphPreparation)
+NativeSemanticSequenceBlock.Content.quote(_:) | case quote(NativeSemanticQuotePlacement)
+NativeSemanticSequenceBlock.Content.rawHTML(_:) | case rawHTML(NativeSemanticCodeBlockPreparation)
+NativeSemanticSequenceBlock.Content.rule(_:) | case rule(NativeSemanticRulePreparation)
+NativeSemanticSequenceBlock.Content.table(_:) | case table(NativeSemanticTablePreparation)
+NativeSemanticSequenceBlock.accessibility | let accessibility: SemanticBlockAccessibility?
+NativeSemanticSequenceBlock.block | let block: BlockDisplayProjection
+NativeSemanticSequenceBlock.content | let content: Content
+NativeSemanticSequenceBlock.id | var id: PreparedNodeID { get }
+NativeSemanticSequenceBlock.ownSpacing | var ownSpacing: SemanticLocalBlockSpacing { get }
+NativeSemanticSequenceBlock.placementSpacing | var placementSpacing: SemanticLocalBlockSpacing { get }
+NativeSemanticSequenceBlock.rolePath | let rolePath: [SemanticStyleContract.DocumentStyleRole]
+NativeSemanticSequencePlacement | struct NativeSemanticSequencePlacement
+NativeSemanticSequencePlacement.availableWidth | let availableWidth: Double
+NativeSemanticSequencePlacement.blocks | let blocks: [NativeSemanticSequenceBlock]
+NativeSemanticSequencePlacement.breadcrumbs | let breadcrumbs: [SemanticBlockSequenceID]
+NativeSemanticSequencePlacement.containerBlockID | let containerBlockID: PreparedNodeID?
+NativeSemanticSequencePlacement.id | let id: SemanticBlockSequenceID
+NativeSemanticSequencePlacement.parent | let parent: SemanticBlockSequenceID?
+NativeSemanticSequenceRenderer | @MainActor enum NativeSemanticSequenceRenderer
+NativeSemanticSequenceRenderer.maximumAttachments | @MainActor static let maximumAttachments: Int
+NativeSemanticSequenceRenderer.prepare(_:availableWidth:attachments:links:notes:) | @MainActor static func prepare(_ plan: SemanticCompoundCompositionPlan, availableWidth: Double, attachments: [PreparedNodeID : NativeInlineAttachment] = [:], links: NativeSemanticLinks? = nil, notes: NativeSemanticNotes? = nil) throws -> NativeSemanticDocumentPreparation?
+NativeSemanticSequenceRenderer.prepareFocused(_:focusing:availableWidth:attachments:links:notes:) | @MainActor static func prepareFocused(_ plan: SemanticCompoundCompositionPlan, focusing sequenceID: SemanticBlockSequenceID, availableWidth: Double, attachments: [PreparedNodeID : NativeInlineAttachment] = [:], links: NativeSemanticLinks? = nil, notes: NativeSemanticNotes? = nil) throws -> NativeSemanticFocusedPreparation?
+NativeSemanticSequenceView | @MainActor struct NativeSemanticSequenceView
+NativeSemanticSequenceView.body | @MainActor var body: some View { get }
+NativeSemanticSequenceView.init(preparation:codeHighlights:richArtwork:images:layout:links:notes:) | @MainActor init(preparation: NativeSemanticDocumentPreparation, codeHighlights: NativeSemanticCodeHighlights? = nil, richArtwork: NativeSemanticRichArtwork? = nil, images: NativeSemanticImages? = nil, layout: MarkdownLayoutMode = .eager, links: NativeSemanticLinks? = nil, notes: NativeSemanticNotes? = nil)
+NativeSemanticSequenceView.init(preparation:focusing:codeHighlights:richArtwork:images:links:notes:) | @MainActor init?(preparation: NativeSemanticDocumentPreparation, focusing sequenceID: SemanticBlockSequenceID, codeHighlights: NativeSemanticCodeHighlights? = nil, richArtwork: NativeSemanticRichArtwork? = nil, images: NativeSemanticImages? = nil, links: NativeSemanticLinks? = nil, notes: NativeSemanticNotes? = nil)
+NativeSemanticSequenceView.layout | @MainActor let layout: MarkdownLayoutMode
+NativeSemanticSequenceView.preparation | @MainActor let preparation: NativeSemanticDocumentPreparation
+NativeSemanticSequenceView.sequenceID | @MainActor let sequenceID: SemanticBlockSequenceID
+NativeSemanticSurfaceRenderer | @MainActor enum NativeSemanticSurfaceRenderer
+NativeSemanticSurfaceRenderer.prepare(_:) | @MainActor static func prepare(_ paint: SemanticSurfacePaint) -> NativeSemanticSurfaceView?
+NativeSemanticSurfaceView | @MainActor struct NativeSemanticSurfaceView
+NativeSemanticSurfaceView.body | @ViewBuilder @MainActor var body: some View { get }
+NativeSemanticSurfaceView.paint | @MainActor let paint: SemanticSurfacePaint
+NativeSemanticTableCellPreparation | struct NativeSemanticTableCellPreparation
+NativeSemanticTableCellPreparation.accessibility | let accessibility: SemanticTableCellAccessibility?
+NativeSemanticTableCellPreparation.geometry | let geometry: SemanticTableCellGeometry
+NativeSemanticTableCellPreparation.id | var id: PreparedNodeID { get }
+NativeSemanticTableCellPreparation.lineBox | let lineBox: NativeSemanticLineBox?
+NativeSemanticTableCellPreparation.measuredHeightPoints | let measuredHeightPoints: Double
+NativeSemanticTableCellPreparation.paint | let paint: NativeSemanticPaintPreparation
+NativeSemanticTableCellPreparation.widthPoints | let widthPoints: Double
+NativeSemanticTableContentView | @MainActor struct NativeSemanticTableContentView
+NativeSemanticTableContentView.body | @MainActor var body: some View { get }
+NativeSemanticTableContentView.init(preparation:) | @MainActor init(preparation: NativeSemanticTablePreparation)
+NativeSemanticTableContentView.preparation | @MainActor let preparation: NativeSemanticTablePreparation
+NativeSemanticTablePreparation | struct NativeSemanticTablePreparation
+NativeSemanticTablePreparation.contentHeightPoints | let contentHeightPoints: Double
+NativeSemanticTablePreparation.geometry | let geometry: SemanticTableGeometry
+NativeSemanticTablePreparation.revision | let revision: UUID
+NativeSemanticTablePreparation.rows | let rows: [NativeSemanticTableRowPreparation]
+NativeSemanticTablePreparation.selection | let selection: SemanticStyleSelection
+NativeSemanticTablePreparation.tracks | let tracks: SemanticTableTrackLayout
+NativeSemanticTableRenderer | @MainActor enum NativeSemanticTableRenderer
+NativeSemanticTableRenderer.maximumCells | @MainActor static let maximumCells: Int
+NativeSemanticTableRenderer.prepare(_:context:selection:availableWidth:style:attachments:) | @MainActor static func prepare(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex, selection: SemanticStyleSelection, availableWidth: Double, style: NativeInlineStyle = .init(), attachments: [PreparedNodeID : NativeInlineAttachment] = [:]) throws -> NativeSemanticTablePreparation?
+NativeSemanticTableRowPreparation | struct NativeSemanticTableRowPreparation
+NativeSemanticTableRowPreparation.cells | let cells: [NativeSemanticTableCellPreparation]
+NativeSemanticTableRowPreparation.geometry | let geometry: SemanticTableRowGeometry
+NativeSemanticTableRowPreparation.heightPoints | let heightPoints: Double
+NativeSemanticTableRowPreparation.id | var id: PreparedNodeID { get }
+NativeSemanticTableRowPreparation.originY | let originY: Double
+NativeSemanticTableView | @MainActor struct NativeSemanticTableView
+NativeSemanticTableView.body | @MainActor var body: some View { get }
+NativeSemanticTableView.init(preparation:) | @MainActor init(preparation: NativeSemanticTablePreparation)
+NativeSemanticTableView.preparation | @MainActor let preparation: NativeSemanticTablePreparation
+NativeSemanticTypographyPreparation | struct NativeSemanticTypographyPreparation
+NativeSemanticTypographyPreparation.fonts | let fonts: [PreparedNodeID : NativeSemanticFontResolution]
+NativeSemanticTypographyPreparation.revision | let revision: UUID
+NativeSemanticTypographyPreparation.selection | let selection: SemanticStyleSelection
+NativeSemanticTypographyPreparation.text | let text: NativeInlineText
+NativeSemanticTypographyRenderer | @MainActor enum NativeSemanticTypographyRenderer
+NativeSemanticTypographyRenderer.prepare(_:context:selection:style:attachments:) | @MainActor static func prepare(_ projection: InlineTextProjection, context: SemanticRoleContextIndex, selection: SemanticStyleSelection, style: NativeInlineStyle = .init(), attachments: [PreparedNodeID : NativeInlineAttachment] = [:]) throws -> NativeSemanticTypographyPreparation?
+NativeSemanticVerticalBlockView | @MainActor struct NativeSemanticVerticalBlockView
+NativeSemanticVerticalBlockView.body | @MainActor var body: some View { get }
+NativeSemanticVerticalBlockView.init(preparation:) | @MainActor init(preparation: NativeSemanticVerticalPreparation)
+NativeSemanticVerticalBlockView.preparation | @MainActor let preparation: NativeSemanticVerticalPreparation
+NativeSemanticVerticalGeometry | struct NativeSemanticVerticalGeometry
+NativeSemanticVerticalGeometry.additionalLineSpacingPoints | let additionalLineSpacingPoints: Double?
+NativeSemanticVerticalGeometry.diagnostics | let diagnostics: [NativeSemanticVerticalIssue]
+NativeSemanticVerticalGeometry.halfLeadingPoints | let halfLeadingPoints: Double
+NativeSemanticVerticalGeometry.leading | let leading: SemanticLeadingValue
+NativeSemanticVerticalGeometry.naturalBaselinePoints | let naturalBaselinePoints: Double?
+NativeSemanticVerticalGeometry.referenceFont | let referenceFont: NativeSemanticFontResolution
+NativeSemanticVerticalGeometry.requestedBaselinePoints | let requestedBaselinePoints: Double
+NativeSemanticVerticalGeometry.spacing | let spacing: SemanticLocalBlockSpacing
+NativeSemanticVerticalIssue | enum NativeSemanticVerticalIssue
+NativeSemanticVerticalIssue.attachmentLineMetricsDeferred | case attachmentLineMetricsDeferred
+NativeSemanticVerticalIssue.legacyFallbackMetricsDeferred | case legacyFallbackMetricsDeferred
+NativeSemanticVerticalIssue.mixedLineMetricsDeferred | case mixedLineMetricsDeferred
+NativeSemanticVerticalIssue.nativeMinimumRetained | case nativeMinimumRetained
+NativeSemanticVerticalPreparation | struct NativeSemanticVerticalPreparation
+NativeSemanticVerticalPreparation.blockID | let blockID: PreparedNodeID
+NativeSemanticVerticalPreparation.geometry | let geometry: NativeSemanticVerticalGeometry
+NativeSemanticVerticalPreparation.headingLevel | let headingLevel: Int?
+NativeSemanticVerticalPreparation.paint | let paint: NativeSemanticPaintPreparation
+NativeSemanticVerticalPreparation.role | let role: SemanticStyleContract.DocumentStyleRole
+NativeSemanticVerticalRenderer | @MainActor enum NativeSemanticVerticalRenderer
+NativeSemanticVerticalRenderer.prepare(_:context:selection:style:attachments:) | @MainActor static func prepare(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex, selection: SemanticStyleSelection, style: NativeInlineStyle = .init(), attachments: [PreparedNodeID : NativeInlineAttachment] = [:]) throws -> NativeSemanticVerticalPreparation?
+NativeStandaloneImage | struct NativeStandaloneImage
+NativeStandaloneImage.image | let image: NativeRasterImage
+NativeStandaloneImage.label | let label: String
+RichArtifactError | enum RichArtifactError
+RichArtifactError.busy | case busy
+RichArtifactError.invalidArtwork | case invalidArtwork
+RichArtifactError.invalidInlineMetrics | case invalidInlineMetrics
+RichArtifactError.invalidRequest | case invalidRequest
+SemanticMarkdownRequest | struct SemanticMarkdownRequest
+SemanticMarkdownRequest.adjustments | let adjustments: SemanticStyleContract.ReaderThemeAdjustments
+SemanticMarkdownRequest.init(source:style:adjustments:) | init(source: MarkdownSourceRequest, style: SemanticStyleSnapshot, adjustments: SemanticStyleContract.ReaderThemeAdjustments = .init())
+SemanticMarkdownRequest.source | let source: MarkdownSourceRequest
+SemanticMarkdownRequest.style | let style: SemanticStyleSnapshot
+View.nativeDiagramLayout(_:) | @MainActor func nativeDiagramLayout(_ layout: NativeDiagramLayout) -> some View
+View.nativeImageResources(_:) | @MainActor func nativeImageResources(_ resources: NativeImageResources?) -> some View

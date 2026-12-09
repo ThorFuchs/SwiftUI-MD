@@ -2,7 +2,15 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status:** NR00–NR09B.6c.2c.3a (semantic style, tables, list/quote composition, focus and navigation) and compatible published dependency requirements are on main; main `3fe00ae1` passed [Linux and macOS qualification](https://github.com/ThorFuchs/SwiftUI-MD/actions/runs/47097536933). Not a release. The legacy `NativeMarkdownStyle`/`NativeMarkdownRenderer` path is removed on the NR10 branch; the semantic style is the only native style and only the markdownV2 profile is admitted; NR07C (Swift Math Engine provider) is reopened. See the [audit and completion plan](Docs/NR10-AUDIT-2026-12-09.md). Current iOS SDK and minimum-OS runtime qualification are separate gates.
+**Status: pre-release.** No version is published, and the API is not yet stable. Main contains:
+
+- the semantic native renderer (the View Markdown resolved theme, with an embedded canonical default; `markdownV2` only);
+- tables, lists, quotes, code, endnotes and images;
+- host-authorized links, with accessibility and localized navigation;
+- the optional Swift Math Engine, highlighting and rich-artwork adapters;
+- a cross-renderer comparison against View Markdown (NR09D/NR09E).
+
+The remaining work toward a first release is the public API review, DocC, the minimum-OS runtime matrix and the release itself (NR10). See the [audit and completion plan](Docs/NR10-AUDIT-2026-12-09.md) and [ROADMAP](Docs/ROADMAP.md).
 
 ## Portable preparation
 
