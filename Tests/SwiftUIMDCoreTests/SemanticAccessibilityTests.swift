@@ -36,7 +36,7 @@ $$
     #expect(values == [.heading(level: 1), .heading(level: 3),
                        .list(ordered: false, items: 3, checkedTasks: 1, uncheckedTasks: 1),
                        .table(rows: 3, columns: 2, headerRows: 1),
-                       .displayFormula(source: "a+b")])
+                       .displayFormula(source: "a+b\n")])
     #expect(Set(blocks.values).contains(.list(ordered: true, items: 2, checkedTasks: 0, uncheckedTasks: 0)))
     #expect(blocks.count == 6)
     #expect(blocks.keys.allSatisfy { $0.revision == display.revision })
@@ -53,7 +53,8 @@ $$
         == "Numbered list, 1 item")
     #expect(T.describe(.table(rows: 3, columns: 2, headerRows: 1)) == "Table, 3 rows, 2 columns")
     #expect(T.describe(.table(rows: 1, columns: 1, headerRows: 1)) == "Table, 1 row, 1 column")
-    #expect(T.describe(.displayFormula(source: "a+b")) == "Formula, a+b")
+    // The exact literal is conserved; only the spoken text is trimmed.
+    #expect(T.describe(.displayFormula(source: "a+b\n")) == "Formula, a+b")
     #expect(T.describe(.formula(source: "x^2")) == "Formula, x^2")
     #expect(T.describe(.image(alt: "chart")) == "Image, chart")
     #expect(T.describe(.image(alt: "")) == "Image")

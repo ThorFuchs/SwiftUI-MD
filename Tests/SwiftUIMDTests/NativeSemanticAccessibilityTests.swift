@@ -60,7 +60,7 @@ private func accessibilityPNG(width: Int, height: Int) throws -> Data {
         .heading(level: 2),
         .list(ordered: false, items: 2, checkedTasks: 1, uncheckedTasks: 1),
         .table(rows: 2, columns: 2, headerRows: 1),
-        .displayFormula(source: "a+b"),
+        .displayFormula(source: "a+b\n"),
         nil,
     ])
     // Every carrier equals the plan's own derivation; nothing is inferred in a view.

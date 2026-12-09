@@ -62,7 +62,19 @@ public struct NativeInlineLinkTarget: Hashable, Sendable {
     public let token: URL
 
     static func collect(_ text: AttributedString) -> [NativeInlineLinkTarget] {
-        []
+        var result: [NativeInlineLinkTarget] = []
+        var current: (text: String, token: URL)?
+        for run in text.runs {
+            let piece = String(text[run.range].characters)
+            if let token = run.link, current?.token == token {
+                current?.text += piece
+                continue
+            }
+            if let done = current { result.append(.init(text: done.text, token: done.token)) }
+            current = run.link.map { (piece, $0) }
+        }
+        if let done = current { result.append(.init(text: done.text, token: done.token)) }
+        return result
     }
 }
 
