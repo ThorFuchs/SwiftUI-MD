@@ -120,7 +120,14 @@ test stays as a regression guard.
   - the native table-cell and list-marker tests failed;
   - the link tint measurement passed. It is a measurement, not a RED test.
 
-**GREEN:** pending, recorded below.
+**GREEN `009d795`:** run `48303693774`.
+
+- Ubuntu job `148302400544`: 120 Core tests passed.
+- macOS job `148302401061`: 92 native and 120 Core tests passed, along
+  with the adapter suites.
+
+The later commits only add documentation and the specimen review fixture
+(an ordered list with the `)` delimiter starting at 3).
 
 ## Known limitations (disclosed)
 
