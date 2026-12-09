@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import RhoeMathHeadless
+import SwiftUIMD
+import SwiftUIMDCore
+
+public enum SwiftMathEngineProviderError: Error, Equatable, Sendable {
+    /// Mermaid stays in the rich adapter; this provider owns only math.
+    case unsupportedKind(RichArtifactKind)
+    /// The engine refused the formula at the named stage.
+    case engineRefused(stage: String, message: String)
+    /// The engine returned no PDF viewport for a PDF request.
+    case missingGeometry
+}
+
+public struct SwiftMathEngineStatistics: Sendable, Equatable {
+    public let hits: Int
+    public let producerCalls: Int
+    public let retainedEntries: Int
+    public let retainedPDFBytes: Int
+}
+
+/// NR07C: native math artwork and metrics from the exact Swift Math Engine
+/// revision. Markdown math recognition stays in SwiftGFM. The engine receives
+/// only the typed formula literal, mode, point size and appearance colour.
+@MainActor
+public final class SwiftMathEngineProvider: NativeRichArtifactProvider {
+    public nonisolated static let revision =
+        "swift-math-engine-2af331d4d36fa7c80f202a95d049267c105b20c6/math-opentype-pdf-1"
+
+    private struct Entry {
+        let key: RichArtifactRequest
+        let value: NativeRichPDF
+    }
+    private struct Output: Sendable {
+        let pdf: Data
+        let width: Double
+        let height: Double
+        let baseline: Double
+    }
+
+    private static let maximumEntries = 16
+    private static let maximumBytes = 16 * 1024 * 1024
+    private let engine = HeadlessEngine(openTypeResources: .packaged)
+    private var cache: [Entry] = []
+    private var bytes = 0
+    private var hits = 0
+    private var calls = 0
+
+    public init() {}
+
+    public func render(_ request: RichArtifactRequest) async throws -> NativeRichPDF {
+        try Task.checkCancellation()
+        let mode: HeadlessMode
+        switch request.content.kind {
+        case .mathInline: mode = .inline
+        case .mathDisplay: mode = .display
+        case .mermaid: throw SwiftMathEngineProviderError.unsupportedKind(.mermaid)
+        }
+        if let index = cache.firstIndex(where: { $0.key == request }) {
+            let entry = cache.remove(at: index)
+            cache.append(entry)
+            hits += 1
+            return entry.value
+        }
+        calls += 1
+        let headless = HeadlessRequest(source: request.content.source, documentID: "swiftuimd-math",
+            input: .math, mode: mode, output: .pdf(.openType), pointSize: request.mathPointSize,
+            padding: 0, foreground: request.appearance == .dark ? .init(red: 1, green: 1, blue: 1) : .black,
+            background: .clear)
+        let engine = self.engine
+        // The engine is synchronous and keeps its native resources on the
+        // calling thread: one detached task per render, cancellation forwarded.
+        let work = Task.detached(priority: .userInitiated) { () throws -> Output in
+            let result: HeadlessResult
+            do {
+                result = try engine.render(headless)
+            } catch let failure as HeadlessFailure {
+                throw SwiftMathEngineProviderError.engineRefused(stage: failure.stage.rawValue,
+                    message: String(failure.message.prefix(500)))
+            }
+            guard let viewport = result.viewport else { throw SwiftMathEngineProviderError.missingGeometry }
+            return Output(pdf: result.data, width: viewport.width, height: viewport.height,
+                          baseline: viewport.baselineY)
+        }
+        let output = try await withTaskCancellationHandler {
+            try await work.value
+        } onCancel: {
+            work.cancel()
+        }
+        try Task.checkCancellation()
+        let value = try NativeRichPDF(request: request, pdf: output.pdf, width: output.width,
+                                      height: output.height, baseline: output.baseline)
+        if let existing = cache.firstIndex(where: { $0.key == request }) {
+            bytes -= cache.remove(at: existing).value.pdf.count
+        }
+        while !cache.isEmpty && (cache.count >= Self.maximumEntries
+                                 || bytes + value.pdf.count > Self.maximumBytes) {
+            bytes -= cache.removeFirst().value.pdf.count
+        }
+        cache.append(.init(key: request, value: value))
+        bytes += value.pdf.count
+        return value
+    }
+
+    public func statistics() -> SwiftMathEngineStatistics {
+        .init(hits: hits, producerCalls: calls, retainedEntries: cache.count, retainedPDFBytes: bytes)
+    }
+}

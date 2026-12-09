@@ -172,6 +172,22 @@ jobs:
           ) 2>&1 | tee "$evidence/ios-integrated-build.log"
           python3 Scripts/verify-nr08d-evidence.py ios-floors integrated "$evidence/ios-integrated-build.log"
           python3 Scripts/verify-nr09b-producer.py integrated "$ioswork/packages/checkouts"
+      - name: Resolve optional Swift Math Engine adapter (NR07C)
+        if: runner.os == 'macOS'
+        run: |
+          sw_vers | tee "$RUNNER_TEMP/swiftuimd-evidence/math-runner-os.txt"
+          swift package --package-path Adapters/SwiftUIMDMath resolve
+          python3 Scripts/verify-nr07c-math.py custody
+      - name: Swift Math Engine adapter tests (NR07C)
+        if: runner.os == 'macOS'
+        env:
+          SWIFTUIMD_MATH_EVIDENCE_DIR: ${{ runner.temp }}/swiftuimd-evidence/math
+        run: |
+          mkdir -p "$SWIFTUIMD_MATH_EVIDENCE_DIR"
+          set -o pipefail
+          swift test --package-path Adapters/SwiftUIMDMath 2>&1 | tee "$SWIFTUIMD_MATH_EVIDENCE_DIR/tests.log"
+          python3 Scripts/verify-nr07c-math.py tests "$SWIFTUIMD_MATH_EVIDENCE_DIR/tests.log" "$SWIFTUIMD_MATH_EVIDENCE_DIR"
+          python3 Scripts/verify-nr07c-math.py custody
       - name: Reverify root producer custody
         run: python3 Scripts/verify-nr09b-producer.py root
       - name: Retain qualification evidence
