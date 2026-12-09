@@ -18,27 +18,32 @@ public struct MarkdownView: View {
     private let source: String
     private let layout: MarkdownLayoutMode
     private let codeHighlighting: NativeCodeHighlightOptions?
+    private let links: (any NativeLinkAuthority)?
 
     /// Source-driven semantic presentation. Without `style`, the embedded
     /// canonical default resolved theme is used; the color mode follows
     /// the environment's color scheme. Only `markdownV2` is admitted.
     /// Explicitly prepared documents use `NativeSemanticSequenceView`.
+    /// Links stay inert unless a host `links` authority admits them (NR09C.1);
+    /// activation reaches only that authority, never the system.
     public init(markdown: String, configuration: MarkdownConfiguration = .gfm,
                 style: SemanticStyleSnapshot? = nil,
                 adjustments: SemanticStyleContract.ReaderThemeAdjustments = .init(),
                 layout: MarkdownLayoutMode = .eager,
                 mathRecognition: MarkdownMathRecognition = .disabled,
-                codeHighlighting: NativeCodeHighlightOptions? = nil) {
+                codeHighlighting: NativeCodeHighlightOptions? = nil,
+                links: (any NativeLinkAuthority)? = nil) {
         self.semanticRequest = NativeSemanticSourceRequest.make(markdown: markdown,
             configuration: configuration, mathRecognition: mathRecognition, style: style,
             adjustments: adjustments)
         self.source = markdown
         self.layout = layout
         self.codeHighlighting = codeHighlighting
+        self.links = links
     }
 
     public var body: some View {
         NativeSemanticSourceContent(request: semanticRequest, layout: layout,
-            highlighting: codeHighlighting, richProvider: nil, mathPointSize: 0, source: source)
+            highlighting: codeHighlighting, richProvider: nil, mathPointSize: 0, source: source, links: links)
     }
 }

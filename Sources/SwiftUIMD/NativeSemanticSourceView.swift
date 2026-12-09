@@ -23,7 +23,8 @@ enum NativeSemanticSourceRequest {
     @MainActor
     static func inputs(_ request: SemanticMarkdownRequest, colorScheme: ColorScheme, width: Double,
         resources: NativeImageResources?, highlighting: NativeCodeHighlightOptions?,
-        richProvider: (any NativeRichArtifactProvider)?, mathPointSize: Double)
+        richProvider: (any NativeRichArtifactProvider)?, mathPointSize: Double,
+        links: (any NativeLinkAuthority)? = nil)
         -> NativeSemanticPresentationInputs {
         let dark = colorScheme == .dark
         return .init(request: request, mode: dark ? .dark : .light, width: width,
@@ -31,7 +32,7 @@ enum NativeSemanticSourceRequest {
             highlightProvider: highlighting.map { ObjectIdentifier($0.provider) },
             codeTheme: highlighting.map { dark ? $0.dark : $0.light },
             richProvider: richProvider.map { ObjectIdentifier($0) },
-            mathPointSize: mathPointSize)
+            mathPointSize: mathPointSize, linkAuthority: links.map { ObjectIdentifier($0) })
     }
 }
 
@@ -44,7 +45,7 @@ struct NativeSemanticPresentationView: View {
     var body: some View {
         NativeSemanticSequenceView(preparation: presentation.preparation,
             codeHighlights: presentation.codeHighlights, richArtwork: presentation.richArtwork,
-            images: presentation.images, layout: layout)
+            images: presentation.images, layout: layout, links: presentation.links)
     }
 }
 
@@ -56,6 +57,7 @@ struct NativeSemanticSourceContent: View {
     let richProvider: (any NativeRichArtifactProvider)?
     let mathPointSize: Double
     let source: String
+    var links: (any NativeLinkAuthority)? = nil
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.nativeImageResources) private var resources
     @State private var session = NativeSemanticDocumentSession()
@@ -76,7 +78,7 @@ struct NativeSemanticSourceContent: View {
         case .success(let request):
             let inputs = NativeSemanticSourceRequest.inputs(request, colorScheme: colorScheme,
                 width: width, resources: resources, highlighting: highlighting,
-                richProvider: richProvider, mathPointSize: mathPointSize)
+                richProvider: richProvider, mathPointSize: mathPointSize, links: links)
             Group {
                 switch session.phase(for: inputs) {
                 case .idle, .loading:
@@ -92,7 +94,7 @@ struct NativeSemanticSourceContent: View {
                 // No preparation before the container has a real width.
                 guard inputs.width > 0 else { return }
                 await session.load(inputs, resources: resources, highlighting: highlighting,
-                    richProvider: richProvider)
+                    richProvider: richProvider, links: links)
             }
         }
     }

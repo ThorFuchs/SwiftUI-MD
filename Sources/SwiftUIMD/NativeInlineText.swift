@@ -12,6 +12,9 @@ public struct NativeInlineStyle: Equatable {
     public let codeForeground: Color
     public let fallbackForeground: Color
     public let referenceForeground: Color
+    /// NR09C.1: opaque tokens of host-admitted link runs of one revision.
+    /// Set only by the semantic sequence renderer; empty means inert links.
+    var linkTokens: [PreparedNodeID: URL] = [:]
 
     public init(
         font: Font = .body,
@@ -159,6 +162,10 @@ public enum NativeInlineTextRenderer {
         segment.swiftUI.foregroundColor = color
         if run.traits.contains(.strikethrough) {
             segment.swiftUI.strikethroughStyle = .single
+        }
+        // NR09C.1: only a host-admitted run carries an activation token.
+        if run.link != nil, let token = style.linkTokens[run.id] {
+            segment.link = token
         }
         return segment
     }

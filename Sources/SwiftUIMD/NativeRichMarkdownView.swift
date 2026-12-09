@@ -15,6 +15,7 @@ public struct NativeRichMarkdownView: View {
     private let mathPointSize: Double
     private let layout: MarkdownLayoutMode
     private let codeHighlighting: NativeCodeHighlightOptions?
+    private let links: (any NativeLinkAuthority)?
 
     /// Without `style`, the embedded canonical default resolved theme is
     /// used; the color mode follows the environment's color scheme.
@@ -25,7 +26,8 @@ public struct NativeRichMarkdownView: View {
                 mathPointSize: Double = 18,
                 layout: MarkdownLayoutMode = .eager,
                 mathRecognition: MarkdownMathRecognition = .enabled,
-                codeHighlighting: NativeCodeHighlightOptions? = nil) {
+                codeHighlighting: NativeCodeHighlightOptions? = nil,
+                links: (any NativeLinkAuthority)? = nil) {
         self.semanticRequest = NativeSemanticSourceRequest.make(markdown: markdown,
             configuration: configuration, mathRecognition: mathRecognition, style: style,
             adjustments: adjustments)
@@ -34,11 +36,12 @@ public struct NativeRichMarkdownView: View {
         self.mathPointSize = mathPointSize.isFinite ? mathPointSize : 0
         self.layout = layout
         self.codeHighlighting = codeHighlighting
+        self.links = links
     }
 
     public var body: some View {
         NativeSemanticSourceContent(request: semanticRequest, layout: layout,
             highlighting: codeHighlighting, richProvider: provider, mathPointSize: mathPointSize,
-            source: source)
+            source: source, links: links)
     }
 }
