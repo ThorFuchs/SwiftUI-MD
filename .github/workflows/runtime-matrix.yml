@@ -1,0 +1,36 @@
+name: NR10.3 minimum-OS runtime matrix
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: runtime-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, xcode-27]
+    name: probe (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Runner environment
+        run: |
+          set -x
+          sw_vers
+          uname -m
+          ls -d /Applications/Xcode*.app || true
+          xcode-select -p
+          xcodebuild -version || true
+          swift --version || true
+          xcrun --show-sdk-version --sdk macosx || true
+          xcodebuild -showsdks || true
+          xcrun simctl list runtimes || true
+          xcrun simctl list devicetypes | head -40 || true
+          for x in /Applications/Xcode*.app; do echo "== $x"; DEVELOPER_DIR="$x/Contents/Developer" xcrun swift --version 2>&1 | head -2; done
+          which swiftly || true
+          df -h / || true
