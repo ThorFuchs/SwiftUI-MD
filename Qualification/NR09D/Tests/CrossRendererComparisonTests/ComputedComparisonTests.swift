@@ -152,6 +152,13 @@ for (const [name, selector] of Object.entries(probes)) {
     marginBottom: s.marginBottom, backgroundColor: s.backgroundColor, backgroundImage: s.backgroundImage };
 }
 out.__mainHeight = String(document.querySelector("main").getBoundingClientRect().height);
+const blocks = [];
+for (const element of document.querySelector("main").children) {
+  const s = getComputedStyle(element);
+  blocks.push([element.tagName.toLowerCase(), String(element.getBoundingClientRect().height),
+    s.marginTop, s.marginBottom].join(" "));
+}
+out.__blocks = blocks.join("|");
 return JSON.stringify(out);
 """
 
@@ -183,8 +190,12 @@ private func loadDonor(css: String, html: String) async throws -> (WKWebView, [S
     let heightText = try #require(json["__mainHeight"] as? String)
     let height = try #require(Double(heightText))
     withExtendedLifetime(loader) {}
+    donorBlocks = (json["__blocks"] as? String)?.split(separator: "|").map(String.init) ?? []
     return (view, result, height)
 }
+
+/// Top-level DOM blocks as "tag height marginTop marginBottom" (diagnostic).
+@MainActor private var donorBlocks: [String] = []
 
 // MARK: Value normalization
 
@@ -304,7 +315,12 @@ private let blockRoles: Set<Contract.DocumentStyleRole> = [.paragraph, .h1, .h2,
 
 /// Every computed difference, explicitly classified (NR09D.2). A new or
 /// vanished difference fails the test.
-private let expectedComputedDifferences: [String: String] = [:]
+private let expectedComputedDifferences: [String: String] = {
+    // WebKit stores lengths in 1/64 px layout units: the requested 9.6 px
+    // heading-2 margin computes as 9.594 px. Same request, not a semantic difference.
+    let quantized = "WebKit 1/64 px layout-unit quantization of the same 9.6 px request"
+    return ["light|heading.2|margin-bottom": quantized, "dark|heading.2|margin-bottom": quantized]
+}()
 
 private func key(_ r: ComputedRecord) -> String { "\(r.mode)|\(r.path)|\(r.property)" }
 
@@ -351,6 +367,7 @@ private func writeSideBySide(donor: NSImage, native: NSImage, to url: URL) throw
     let evidence = ProcessInfo.processInfo.environment["SWIFTUIMD_NR09D_EVIDENCE_DIR"].map(URL.init(fileURLWithPath:))
     var records: [ComputedRecord] = []
     var heights: [String] = []
+    var blockRows: [String] = []
 
     for mode in [Contract.ResolvedThemeColorMode.light, .dark] {
         let selection = try SemanticStyleSelection(snapshot: snapshot, mode: mode)
@@ -378,6 +395,21 @@ private func writeSideBySide(donor: NSImage, native: NSImage, to url: URL) throw
         let host = NSHostingView(rootView: nativeView(preparation, paper: selection.resolvedMode.paper))
         let nativeHeight = Double(host.fittingSize.height)
         let ratio = nativeHeight / donorHeight
+        // Diagnostic per-block heights: each top-level source block is
+        // prepared and measured alone natively (its own spacing included),
+        // next to the WebKit element box and its computed margins.
+        if mode == .light {
+            let chunks = comparisonSource.components(separatedBy: "\n\n")
+            for (index, chunk) in chunks.enumerated() {
+                let single = PreparedDisplayDocument(try MarkdownPreparer().prepare(chunk))
+                guard let singlePlan = SemanticCompoundCompositionPlan.prepare(single, selection: selection),
+                      let singlePrep = try NativeSemanticSequenceRenderer.prepare(singlePlan, availableWidth: pageWidth)
+                else { continue }
+                let measured = NSHostingView(rootView: nativeView(singlePrep, paper: selection.resolvedMode.paper))
+                let dom = index < donorBlocks.count ? donorBlocks[index] : "?"
+                blockRows.append("| \(index + 1) | `\(dom)` | \(format(Double(measured.fittingSize.height))) |")
+            }
+        }
         heights.append("\(mode.rawValue): donor \(format(donorHeight)) pt, native \(format(nativeHeight)) pt, ratio \(format(ratio))")
         #expect(ratio > 0.8 && ratio < 1.25, "Document height outside the disclosed bound: \(heights.last!)")
 
@@ -399,6 +431,7 @@ private func writeSideBySide(donor: NSImage, native: NSImage, to url: URL) throw
     let unexpected = found.keys.filter { expectedComputedDifferences[$0] == nil }.sorted()
     let vanished = expectedComputedDifferences.keys.filter { found[$0] == nil }.sorted()
     print("NR09D-HEIGHTS " + heights.joined(separator: "; "))
+    for row in blockRows { print("NR09D-BLOCK " + row) }
     print("NR09D-COMPARISONS \(records.count) equal \(records.count - differences.count)")
     for k in unexpected { print("NR09D-UNCLASSIFIED \(k) :: \(found[k]!)") }
     #expect(unexpected.isEmpty, "Unclassified computed differences: \(unexpected.count)")
@@ -412,6 +445,8 @@ private func writeSideBySide(donor: NSImage, native: NSImage, to url: URL) throw
         }
         lines.append("")
         lines.append("Heights: " + heights.joined(separator: "; "))
+        lines += ["", "| Block | WebKit tag, box height, margin-top, margin-bottom | Native height alone (spacing included) |",
+                  "| --- | --- | --- |"] + blockRows
         try (lines.joined(separator: "\n") + "\n").write(
             to: evidence.appendingPathComponent("nr09d-computed-matrix.md"), atomically: true, encoding: .utf8)
     }
