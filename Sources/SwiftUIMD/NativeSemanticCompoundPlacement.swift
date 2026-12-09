@@ -24,6 +24,9 @@ public struct NativeSemanticListPlacement {
     public let markerGap: Double
     public let childWidth: Double
     public let items: [NativeSemanticListItemPlacement]
+    /// NR09E: the item paragraph's half-leading, so the top-aligned marker
+    /// keeps its position relative to the first line box.
+    public var markerTopInset: Double = 0
 }
 
 public struct NativeSemanticQuotePlacement {
@@ -41,14 +44,16 @@ public struct NativeSemanticQuotePlacement {
 @MainActor
 public enum NativeSemanticCompoundPlacementRenderer {
     public static func prepareList(_ geometry: SemanticListGeometry,
-        itemSequences: [SemanticBlockSequenceID], availableWidth: Double)
+        itemSequences: [SemanticBlockSequenceID], availableWidth: Double,
+        markerTopInset: Double = 0)
         -> NativeSemanticListPlacement? {
         let gap = 9.0
         guard validWidth(availableWidth), geometry.markerPosition == .outside,
               validExtent(geometry.indent), validSpacing(geometry.spacing),
               itemSequences.count == geometry.items.count,
               itemSequences == geometry.items.map({ .listItem($0.id) }),
-              Set(itemSequences).count == itemSequences.count else { return nil }
+              Set(itemSequences).count == itemSequences.count,
+              validExtent(markerTopInset) else { return nil }
 
         var items: [NativeSemanticListItemPlacement] = []
         items.reserveCapacity(geometry.items.count)
@@ -67,7 +72,8 @@ public enum NativeSemanticCompoundPlacementRenderer {
         let childWidth = availableWidth - indent
         guard validWidth(childWidth) else { return nil }
         return .init(geometry: geometry, availableWidth: availableWidth,
-            effectiveIndent: indent, markerGap: gap, childWidth: childWidth, items: items)
+            effectiveIndent: indent, markerGap: gap, childWidth: childWidth, items: items,
+            markerTopInset: markerTopInset)
     }
 
     public static func prepareQuote(_ geometry: SemanticQuoteGeometry,
@@ -137,6 +143,7 @@ public struct NativeSemanticListPlacementView<Content: View>: View {
                     NativeSemanticMarkerView(preparation: item.marker)
                         .frame(width: CGFloat(preparation.effectiveIndent - preparation.markerGap),
                             alignment: .trailing)
+                        .padding(.top, CGFloat(preparation.markerTopInset))
                     content(item.sequence)
                         .frame(width: CGFloat(preparation.childWidth), alignment: .leading)
                 }

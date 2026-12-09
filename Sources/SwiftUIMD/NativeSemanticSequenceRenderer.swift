@@ -38,6 +38,38 @@ public struct NativeSemanticSequenceBlock: Identifiable {
     public let content: Content
     /// NR09C.2: typed block semantics from the plan; nil for plain blocks.
     public let accessibility: SemanticBlockAccessibility?
+    /// NR09E: effective outer spacing in its sequence (collapsed sibling
+    /// gaps and the container's edge rule). The block view applies its own
+    /// local spacing; the sequence row applies the difference.
+    public fileprivate(set) var placementSpacing = SemanticLocalBlockSpacing(before: 0, after: 0)
+
+    /// The block's own local before/after request, as its view applies it.
+    public var ownSpacing: SemanticLocalBlockSpacing {
+        switch content {
+        case .paragraph(let paragraph): paragraph.vertical.geometry.spacing
+        case .heading(let heading): heading.geometry.spacing
+        case .table(let table): table.geometry.spacing ?? .init(before: 0, after: 0)
+        case .quote(let quote): quote.geometry.spacing
+        case .list(let list): list.geometry.spacing
+        case .code(let code), .rawHTML(let code): code.spacing
+        case .rule(let rule): rule.spacing
+        case .displayMath(let math): math.spacing
+        case .endnote: .init(before: 0, after: 0)
+        case .deferred(let preview): preview.spacing
+        }
+    }
+
+    var isParagraph: Bool {
+        if case .paragraph = content { true } else { false }
+    }
+
+    init(block: BlockDisplayProjection, rolePath: [SemanticStyleContract.DocumentStyleRole],
+         content: Content, accessibility: SemanticBlockAccessibility?) {
+        self.block = block
+        self.rolePath = rolePath
+        self.content = content
+        self.accessibility = accessibility
+    }
 }
 
 public struct NativeSemanticSequencePlacement {
@@ -297,7 +329,9 @@ public enum NativeSemanticSequenceRenderer {
                           geometry.items.map(\.childIDs) == raw.items.map({ $0.blocks.map(\.id) }),
                           itemSequences == raw.items.map({ SemanticBlockSequenceID.listItem($0.id) }),
                           let placed = NativeSemanticCompoundPlacementRenderer.prepareList(
-                            geometry, itemSequences: itemSequences, availableWidth: request.width)
+                            geometry, itemSequences: itemSequences, availableWidth: request.width,
+                            markerTopInset: NativeSemanticVerticalRenderer.lineBox(selection: plan.selection,
+                                rolePath: entry.rolePath + [.listItem, .paragraph])?.halfLeadingPoints ?? 0)
                     else { return nil }
                     content = .list(placed)
                     for item in placed.items {
@@ -390,6 +424,11 @@ public enum NativeSemanticSequenceRenderer {
                 blocks.append(.init(block: entry.block, rolePath: entry.rolePath, content: content,
                     accessibility: blockAccessibility[entry.id]))
             }
+            // NR09E: collapsed sibling spacing and the container's edge rule.
+            let placements = SemanticSequenceSpacing.placements(
+                blocks.map { .init(spacing: $0.ownSpacing, isParagraph: $0.isParagraph) },
+                edges: .edges(for: sequence.id))
+            for index in blocks.indices { blocks[index].placementSpacing = placements[index] }
             sequences[sequence.id] = .init(id: sequence.id, parent: sequence.parent,
                 containerBlockID: sequence.containerBlockID, breadcrumbs: sequence.breadcrumbs,
                 availableWidth: request.width, blocks: blocks)
@@ -578,6 +617,10 @@ private struct NativeSemanticSequenceContent: View {
     private func rows(_ sequence: NativeSemanticSequencePlacement) -> some View {
         ForEach(sequence.blocks) { block in
             NativeSemanticSequenceBlockContent(sequences: sequences, block: block)
+                // NR09E: the view applied its own local spacing; adjust to
+                // the prepared placement (may be negative, never in body math).
+                .padding(.top, CGFloat(block.placementSpacing.before - block.ownSpacing.before))
+                .padding(.bottom, CGFloat(block.placementSpacing.after - block.ownSpacing.after))
                 .modifier(NativeSemanticBlockAccessibilityModifier(value: block.accessibility))
                 .id(NativeSemanticAnchor(blockID: block.id))
                 .frame(width: CGFloat(sequence.availableWidth), alignment: .leading)

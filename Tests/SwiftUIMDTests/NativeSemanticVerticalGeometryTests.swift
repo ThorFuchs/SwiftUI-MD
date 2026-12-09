@@ -275,8 +275,12 @@ private func writeVerticalPNG(_ image: CGImage, name: String) throws {
         for interval in naturalIntervals {
             #expect(abs(interval - natural) <= 1.5)
         }
+        // NR09E: the line box's edge half-leading belongs to the text, not to
+        // the local block spacing measured below.
+        #expect(g.halfLeadingPoints == extra / 2)
         let unpadded = try verticalImage(MarkdownInlineView(content: result.paint.text)
             .lineSpacing(CGFloat(extra)).fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, CGFloat(g.halfLeadingPoints))
             .frame(width: 220, alignment: .leading))
         let actual = try verticalImage(NativeSemanticVerticalBlockView(preparation: result)
             .frame(width: 220, alignment: .leading))
