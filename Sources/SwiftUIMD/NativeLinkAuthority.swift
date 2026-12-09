@@ -17,20 +17,20 @@ public protocol NativeLinkAuthority: AnyObject {
 /// Revision-scoped link grants of one semantic plan. Each admitted link is
 /// bound to an opaque internal token; tokens carry no destination.
 @MainActor
-public struct NativeSemanticLinks {
-    public static let tokenScheme = "swiftuimd-link"
-    public static let maximumOccurrences = 512
+package struct NativeSemanticLinks {
+    package static let tokenScheme = "swiftuimd-link"
+    package static let maximumOccurrences = 512
 
-    public let revision: UUID
+    package let revision: UUID
     /// Admitted occurrences in document order.
-    public let admitted: [SemanticLinkOccurrence]
+    package let admitted: [SemanticLinkOccurrence]
     /// Refused occurrences: invalid destination, host refusal or budget.
-    public let refused: [SemanticLinkOccurrence]
+    package let refused: [SemanticLinkOccurrence]
     let authority: (any NativeLinkAuthority)?
     let tokensByRun: [PreparedNodeID: URL]
     let occurrenceByToken: [URL: SemanticLinkOccurrence]
 
-    public static func prepare(authority: (any NativeLinkAuthority)?,
+    package static func prepare(authority: (any NativeLinkAuthority)?,
                                plan: SemanticCompoundCompositionPlan) -> NativeSemanticLinks {
         var admitted: [SemanticLinkOccurrence] = []
         var refused: [SemanticLinkOccurrence] = []
@@ -52,19 +52,19 @@ public struct NativeSemanticLinks {
     }
 
     /// The token of an admitted run, if any.
-    public func token(forRun id: PreparedNodeID) -> URL? { tokensByRun[id] }
+    package func token(forRun id: PreparedNodeID) -> URL? { tokensByRun[id] }
 
     /// Route an activation: own tokens of this revision reach the host
     /// authority; everything else is discarded, never opened by the system.
     @discardableResult
-    public func route(_ url: URL) -> OpenURLAction.Result {
+    package func route(_ url: URL) -> OpenURLAction.Result {
         guard let occurrence = occurrenceByToken[url], let authority else { return .discarded }
         authority.activate(occurrence)
         return .handled
     }
 }
 
-public enum NativeSemanticLinkError: Error, Equatable, Sendable {
+package enum NativeSemanticLinkError: Error, Equatable, Sendable {
     /// Link grants of another revision are never rebound.
     case foreignRevision
 }

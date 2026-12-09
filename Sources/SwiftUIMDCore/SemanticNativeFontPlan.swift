@@ -2,7 +2,7 @@
 import Foundation
 
 /// Closed Apple-facing family/design vocabulary, not a font file locator.
-public enum SemanticNativeFontFamily: Equatable, Sendable {
+package enum SemanticNativeFontFamily: Equatable, Sendable {
     case named(String)
     case systemSans, systemSerif, systemMonospaced
 }
@@ -10,16 +10,16 @@ public enum SemanticNativeFontFamily: Equatable, Sendable {
 /// Logical native font request. No font is loaded here. Availability is
 /// supplied by the host's installed-family inventory; the native resolver
 /// must independently verify any actual named face before using it.
-public struct SemanticNativeFontPlan: Equatable, Sendable {
-    public let requested: SemanticTypographyValue
-    public let family: SemanticNativeFontFamily
-    public let fallbackFamily: SemanticNativeFontFamily
-    public let pointSize: Double
-    public let usedFamilyFallback: Bool
+package struct SemanticNativeFontPlan: Equatable, Sendable {
+    package let requested: SemanticTypographyValue
+    package let family: SemanticNativeFontFamily
+    package let fallbackFamily: SemanticNativeFontFamily
+    package let pointSize: Double
+    package let usedFamilyFallback: Bool
 
     /// One already-scaled logical CSS px maps to one native logical point.
     /// No physical conversion, backing-scale or Dynamic Type scaling.
-    public static func resolve(_ typography: SemanticTypographyValue,
+    package static func resolve(_ typography: SemanticTypographyValue,
         availableFamilies: Set<String>) -> Self? {
         guard typography.logicalFontPixels.isFinite,
               typography.logicalFontPixels > 0,

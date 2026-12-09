@@ -2,11 +2,11 @@
 import SwiftGFM
 
 /// A marker is structural display metadata, not a source token.
-public enum ListDisplayMarker: Sendable, Equatable {
+package enum ListDisplayMarker: Sendable, Equatable {
     case bullet
     case ordered(number: Int, delimiter: MarkdownListDelimiter)
 
-    public var text: String {
+    package var text: String {
         switch self {
         case .bullet: "•"
         case .ordered(let number, let delimiter):
@@ -15,19 +15,19 @@ public enum ListDisplayMarker: Sendable, Equatable {
     }
 }
 
-public struct ListDisplayItem: Sendable, Identifiable {
-    public let id: PreparedNodeID
-    public let sourceRange: MarkdownSourceRange?
-    public let backendIndex: Int
-    public let marker: ListDisplayMarker
-    public let checked: Bool?
-    public let blocks: [BlockDisplayProjection]
+package struct ListDisplayItem: Sendable, Identifiable {
+    package let id: PreparedNodeID
+    package let sourceRange: MarkdownSourceRange?
+    package let backendIndex: Int
+    package let marker: ListDisplayMarker
+    package let checked: Bool?
+    package let blocks: [BlockDisplayProjection]
 }
 
-public struct ListDisplayProjection: Sendable {
-    public let style: MarkdownListStyle
-    public let tight: Bool
-    public let items: [ListDisplayItem]
+package struct ListDisplayProjection: Sendable {
+    package let style: MarkdownListStyle
+    package let tight: Bool
+    package let items: [ListDisplayItem]
 
     init(_ list: PreparedList, configuration: MarkdownConfiguration) {
         style = list.style
@@ -51,7 +51,7 @@ public struct ListDisplayProjection: Sendable {
 }
 
 /// Physical column alignment. The native Grid keeps source column order.
-public enum TableDisplayAlignment: Sendable, Equatable {
+package enum TableDisplayAlignment: Sendable, Equatable {
     case none, left, center, right
 
     init(_ value: MarkdownTableAlignment) {
@@ -64,24 +64,24 @@ public enum TableDisplayAlignment: Sendable, Equatable {
     }
 }
 
-public struct TableDisplayCell: Sendable, Identifiable {
-    public let id: PreparedNodeID
-    public let sourceRange: MarkdownSourceRange?
-    public let column: Int
-    public let alignment: TableDisplayAlignment
-    public let content: InlineTextProjection
+package struct TableDisplayCell: Sendable, Identifiable {
+    package let id: PreparedNodeID
+    package let sourceRange: MarkdownSourceRange?
+    package let column: Int
+    package let alignment: TableDisplayAlignment
+    package let content: InlineTextProjection
 }
 
-public struct TableDisplayRow: Sendable, Identifiable {
-    public let id: PreparedNodeID
-    public let sourceRange: MarkdownSourceRange?
-    public let isHeader: Bool
-    public let cells: [TableDisplayCell]
+package struct TableDisplayRow: Sendable, Identifiable {
+    package let id: PreparedNodeID
+    package let sourceRange: MarkdownSourceRange?
+    package let isHeader: Bool
+    package let cells: [TableDisplayCell]
 }
 
-public struct TableDisplayProjection: Sendable {
-    public let alignments: [TableDisplayAlignment]
-    public let rows: [TableDisplayRow]
+package struct TableDisplayProjection: Sendable {
+    package let alignments: [TableDisplayAlignment]
+    package let rows: [TableDisplayRow]
 
     init(_ table: PreparedTable, configuration: MarkdownConfiguration) {
         let columns = table.alignments.map(TableDisplayAlignment.init)

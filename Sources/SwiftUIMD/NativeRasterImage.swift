@@ -104,16 +104,16 @@ public final class NativeImageResources {
 
 /// A standalone raster image fits the available width without enlarging
 /// beyond its intrinsic logical dimensions or the provisional 720pt cap.
-public struct NativeRasterImageView: View {
-    public let image: NativeRasterImage
-    public let label: String
+package struct NativeRasterImageView: View {
+    package let image: NativeRasterImage
+    package let label: String
 
-    public init(image: NativeRasterImage, label: String) {
+    package init(image: NativeRasterImage, label: String) {
         self.image = image
         self.label = label
     }
 
-    public var body: some View {
+    package var body: some View {
         Image(decorative: image.cgImage, scale: 1, orientation: .up)
             .resizable()
             .aspectRatio(CGSize(width: image.pixelSize.width, height: image.pixelSize.height),

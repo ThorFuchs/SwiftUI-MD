@@ -2,17 +2,17 @@
 import Foundation
 
 /// Presentation metadata only. No generated Markdown/source occurrence.
-public enum SemanticMarkerLabel: Equatable, Sendable {
+package enum SemanticMarkerLabel: Equatable, Sendable {
     case bullet(SemanticStyleContract.StyleMarkerKind)
     case counter(String, usedDecimalFallback: Bool)
 }
 
 /// Counter formatting for structural ordinals only. Bounded by Int
 /// digit count or Roman range; no abs(Int.min), locale, or source scan.
-public enum SemanticMarkerFormatter {
+package enum SemanticMarkerFormatter {
     private typealias Kind = SemanticStyleContract.StyleMarkerKind
 
-    public static func label(_ marker: ListDisplayMarker,
+    package static func label(_ marker: ListDisplayMarker,
         kind: SemanticStyleContract.StyleMarkerKind) -> SemanticMarkerLabel? {
         switch marker {
         case .bullet:

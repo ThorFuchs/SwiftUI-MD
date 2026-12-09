@@ -8,45 +8,45 @@ import AppKit
 import UIKit
 #endif
 
-public struct NativeSemanticTableCellPreparation: Identifiable {
-    public let geometry: SemanticTableCellGeometry
-    public var id: PreparedNodeID { geometry.id }
-    public let paint: NativeSemanticPaintPreparation
-    public let widthPoints: Double
-    public let measuredHeightPoints: Double
+package struct NativeSemanticTableCellPreparation: Identifiable {
+    package let geometry: SemanticTableCellGeometry
+    package var id: PreparedNodeID { geometry.id }
+    package let paint: NativeSemanticPaintPreparation
+    package let widthPoints: Double
+    package let measuredHeightPoints: Double
     /// NR09C.4: typed position and column header, prepared with the cell.
-    public let accessibility: SemanticTableCellAccessibility?
+    package let accessibility: SemanticTableCellAccessibility?
     /// NR09E: the cell role's line box (line height and half-leading).
-    public let lineBox: NativeSemanticLineBox?
+    package let lineBox: NativeSemanticLineBox?
     fileprivate let surfaceView: NativeSemanticSurfaceView
 }
 
-public struct NativeSemanticTableRowPreparation: Identifiable {
-    public let geometry: SemanticTableRowGeometry
-    public var id: PreparedNodeID { geometry.id }
-    public let originY: Double
-    public let heightPoints: Double
-    public let cells: [NativeSemanticTableCellPreparation]
+package struct NativeSemanticTableRowPreparation: Identifiable {
+    package let geometry: SemanticTableRowGeometry
+    package var id: PreparedNodeID { geometry.id }
+    package let originY: Double
+    package let heightPoints: Double
+    package let cells: [NativeSemanticTableCellPreparation]
     fileprivate let surfaceView: NativeSemanticSurfaceView
 }
 
 /// One prepared native v2 table at a host-supplied usable width.
 /// The content may be wider than its viewport; the two are distinct.
-public struct NativeSemanticTablePreparation {
-    public let geometry: SemanticTableGeometry
-    public let selection: SemanticStyleSelection
-    public let revision: UUID
-    public let tracks: SemanticTableTrackLayout
-    public let contentHeightPoints: Double
-    public let rows: [NativeSemanticTableRowPreparation]
+package struct NativeSemanticTablePreparation {
+    package let geometry: SemanticTableGeometry
+    package let selection: SemanticStyleSelection
+    package let revision: UUID
+    package let tracks: SemanticTableTrackLayout
+    package let contentHeightPoints: Double
+    package let rows: [NativeSemanticTableRowPreparation]
     fileprivate let surfaceView: NativeSemanticSurfaceView
 }
 
 @MainActor
-public enum NativeSemanticTableRenderer {
+package enum NativeSemanticTableRenderer {
     /// Bound the two native measurements per actual cell and the aggregate
     /// logical extents. Refusal leaves the host's fallback available.
-    public static let maximumCells = 4096
+    package static let maximumCells = 4096
 
     private struct CellDraft {
         let geometry: SemanticTableCellGeometry
@@ -57,7 +57,7 @@ public enum NativeSemanticTableRenderer {
 
 
     /// Explicit typed cell bindings, no new parsing or resource access.
-    public static func prepare(_ block: BlockDisplayProjection,
+    package static func prepare(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection,
         availableWidth: Double, style: NativeInlineStyle = .init(),
         attachments: [PreparedNodeID: NativeInlineAttachment] = [:]) throws
@@ -256,9 +256,9 @@ private extension TableDisplayAlignment {
 /// The complete table content, not the scroll viewport. Allows a host
 /// to inspect/offscreen-render the full content without a scroll surface.
 @MainActor
-public struct NativeSemanticTableContentView: View {
-    public let preparation: NativeSemanticTablePreparation
-    public init(preparation: NativeSemanticTablePreparation) {
+package struct NativeSemanticTableContentView: View {
+    package let preparation: NativeSemanticTablePreparation
+    package init(preparation: NativeSemanticTablePreparation) {
         self.preparation = preparation
     }
 
@@ -269,7 +269,7 @@ public struct NativeSemanticTableContentView: View {
             green: Double((rgb >> 8) & 255) / 255, blue: Double(rgb & 255) / 255)
     }
 
-    public var body: some View {
+    package var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(preparation.rows) { row in
                 if row.id != preparation.rows.first?.id {
@@ -306,12 +306,12 @@ public struct NativeSemanticTableContentView: View {
 
 /// Owns the table viewport and local outer spacing, not sibling collapse.
 @MainActor
-public struct NativeSemanticTableView: View {
-    public let preparation: NativeSemanticTablePreparation
-    public init(preparation: NativeSemanticTablePreparation) {
+package struct NativeSemanticTableView: View {
+    package let preparation: NativeSemanticTablePreparation
+    package init(preparation: NativeSemanticTablePreparation) {
         self.preparation = preparation
     }
-    public var body: some View {
+    package var body: some View {
         Group {
             if preparation.tracks.requiresHorizontalScroll {
                 ScrollView(.horizontal) {

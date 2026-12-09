@@ -9,7 +9,7 @@ import AppKit
 import UIKit
 #endif
 
-public enum NativeSemanticFontIssue: Equatable, Sendable {
+package enum NativeSemanticFontIssue: Equatable, Sendable {
     case requestedFamilyUnavailable
     case namedFamilySubstituted
     /// A requested weight/slant is not proof of a matching physical face.
@@ -17,19 +17,19 @@ public enum NativeSemanticFontIssue: Equatable, Sendable {
     case legacyFallbackTypography
 }
 
-public struct NativeSemanticFontResolution {
-    public let plan: SemanticNativeFontPlan
-    public let font: Font
+package struct NativeSemanticFontResolution {
+    package let plan: SemanticNativeFontPlan
+    package let font: Font
     /// Installed Core Text family and face verified at preparation and
     /// addressed by PostScript name, not inspected SwiftUI glyph runs.
-    public let actualFamily: String?
-    public let actualPostScriptName: String?
-    public let diagnostics: [NativeSemanticFontIssue]
+    package let actualFamily: String?
+    package let actualPostScriptName: String?
+    package let diagnostics: [NativeSemanticFontIssue]
 }
 
 /// No font registration, download, arbitrary file or URL resolution.
 @MainActor
-public enum NativeSemanticFontResolver {
+package enum NativeSemanticFontResolver {
     static func installedFamilies() -> Set<String> {
         #if os(macOS)
         return Set(NSFontManager.shared.availableFontFamilies)
@@ -40,7 +40,7 @@ public enum NativeSemanticFontResolver {
         #endif
     }
 
-    public static func resolve(_ plan: SemanticNativeFontPlan) -> NativeSemanticFontResolution? {
+    package static func resolve(_ plan: SemanticNativeFontPlan) -> NativeSemanticFontResolution? {
         resolve(plan, installed: installedFamilies())
     }
 
@@ -119,17 +119,17 @@ public enum NativeSemanticFontResolver {
     }
 }
 
-public struct NativeSemanticTypographyPreparation {
-    public let text: NativeInlineText
-    public let fonts: [PreparedNodeID: NativeSemanticFontResolution]
-    public let selection: SemanticStyleSelection
-    public let revision: UUID
+package struct NativeSemanticTypographyPreparation {
+    package let text: NativeInlineText
+    package let fonts: [PreparedNodeID: NativeSemanticFontResolution]
+    package let selection: SemanticStyleSelection
+    package let revision: UUID
 }
 
 /// Opt-in inline bridge. No parse, resource grant or automatic legacy
 /// rebind plan; full document lifecycle integration remains a later wave.
 @MainActor
-public enum NativeSemanticTypographyRenderer {
+package enum NativeSemanticTypographyRenderer {
     private struct FontKey: Hashable {
         let family: String
         let size: Double
@@ -143,7 +143,7 @@ public enum NativeSemanticTypographyRenderer {
         }
     }
 
-    public static func prepare(_ projection: InlineTextProjection,
+    package static func prepare(_ projection: InlineTextProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection,
         style: NativeInlineStyle = .init(),
         attachments: [PreparedNodeID: NativeInlineAttachment] = [:]

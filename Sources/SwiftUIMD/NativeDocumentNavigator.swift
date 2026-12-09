@@ -35,17 +35,17 @@ public protocol NativeDocumentNavigator: AnyObject {
 /// Revision-scoped endnote navigation of one plan: reference runs carry
 /// opaque `swiftuimd-note` tokens; endnotes expose their backlinks.
 @MainActor
-public struct NativeSemanticNotes {
-    public static let tokenScheme = "swiftuimd-note"
+package struct NativeSemanticNotes {
+    package static let tokenScheme = "swiftuimd-note"
 
-    public let revision: UUID
-    public let targets: [SemanticEndnoteTarget]
+    package let revision: UUID
+    package let targets: [SemanticEndnoteTarget]
     let navigator: (any NativeDocumentNavigator)?
     let tokensByRun: [PreparedNodeID: URL]
     let requestByToken: [URL: NativeSemanticNavigationRequest]
     let backlinksByNote: [PreparedNodeID: [NativeSemanticNavigationRequest]]
 
-    public static func prepare(navigator: (any NativeDocumentNavigator)?,
+    package static func prepare(navigator: (any NativeDocumentNavigator)?,
                                plan: SemanticCompoundCompositionPlan) -> NativeSemanticNotes {
         let targets = plan.endnoteTargets
         guard let navigator else {
@@ -77,15 +77,15 @@ public struct NativeSemanticNotes {
     }
 
     /// Token of a reference run, if navigation is bound.
-    public func token(forRun id: PreparedNodeID) -> URL? { tokensByRun[id] }
+    package func token(forRun id: PreparedNodeID) -> URL? { tokensByRun[id] }
 
     /// Backlink requests of an endnote definition block, in reference order.
-    public func backlinks(forNote definitionBlockID: PreparedNodeID) -> [NativeSemanticNavigationRequest] {
+    package func backlinks(forNote definitionBlockID: PreparedNodeID) -> [NativeSemanticNavigationRequest] {
         backlinksByNote[definitionBlockID] ?? []
     }
 
     /// Own reference tokens reach the navigator; anything else is not handled here.
-    public func route(_ url: URL) -> OpenURLAction.Result? {
+    package func route(_ url: URL) -> OpenURLAction.Result? {
         guard let request = requestByToken[url], let navigator else { return nil }
         navigator.reveal(request)
         return .handled
@@ -93,7 +93,7 @@ public struct NativeSemanticNotes {
 
     /// Perform one of this revision's own requests; anything else is refused.
     @discardableResult
-    public func reveal(_ request: NativeSemanticNavigationRequest) -> Bool {
+    package func reveal(_ request: NativeSemanticNavigationRequest) -> Bool {
         guard let navigator, case .reference = request,
               backlinksByNote.values.contains(where: { $0.contains(request) }) else { return false }
         navigator.reveal(request)

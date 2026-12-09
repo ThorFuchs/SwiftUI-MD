@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 
-public enum SemanticParagraphAlignmentSource: Equatable, Sendable {
+package enum SemanticParagraphAlignmentSource: Equatable, Sendable {
     case baseline
     case role(SemanticStyleContract.DocumentStyleRole)
 }
 
-public enum SemanticParagraphIndentSource: Equatable, Sendable {
+package enum SemanticParagraphIndentSource: Equatable, Sendable {
     case baseline
     case paragraph
     case directListParagraph
@@ -14,22 +14,22 @@ public enum SemanticParagraphIndentSource: Equatable, Sendable {
 
 /// Logical alignment is direction-relative. Table source alignment
 /// remains physical and is owned by the table projection.
-public struct SemanticParagraphHorizontalGeometry: Equatable, Sendable {
-    public let blockID: PreparedNodeID
-    public let alignment: SemanticStyleContract.StyleAlignment
-    public let alignmentSource: SemanticParagraphAlignmentSource
-    public let firstLineIndent: Double
-    public let indentSource: SemanticParagraphIndentSource
+package struct SemanticParagraphHorizontalGeometry: Equatable, Sendable {
+    package let blockID: PreparedNodeID
+    package let alignment: SemanticStyleContract.StyleAlignment
+    package let alignmentSource: SemanticParagraphAlignmentSource
+    package let firstLineIndent: Double
+    package let indentSource: SemanticParagraphIndentSource
 }
 
 /// Direction-relative paragraph requests with local ownership.
 /// A task is a same-element overlay, not an additional ancestor.
 /// The direct list paragraph indent reset is independent of alignment.
-public enum SemanticParagraphHorizontalProjection {
+package enum SemanticParagraphHorizontalProjection {
     private typealias C = SemanticStyleContract
     private typealias Role = C.DocumentStyleRole
 
-    public static func prepare(_ block: BlockDisplayProjection,
+    package static func prepare(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection) -> SemanticParagraphHorizontalGeometry? {
         guard case .paragraph(let text) = block.content,
               let path = context.rolePath(for: block.id), path.last == .paragraph,

@@ -6,35 +6,35 @@ import SwiftUIMDCore
 
 /// Read-only, revision-local navigation. These are not source edit grants,
 /// external links, fabricated headings or persistent cross-revision anchors.
-public enum NativeSemanticNavigationAction: Equatable, Sendable {
+package enum NativeSemanticNavigationAction: Equatable, Sendable {
     case enter(SemanticBlockSequenceID)
     case ancestor(SemanticBlockSequenceID)
     case back
 }
 
-public struct NativeSemanticNavigationDestination: Identifiable, Equatable, Sendable {
-    public let id: SemanticBlockSequenceID
-    public let containerBlockID: PreparedNodeID?
-    public let title: String
+package struct NativeSemanticNavigationDestination: Identifiable, Equatable, Sendable {
+    package let id: SemanticBlockSequenceID
+    package let containerBlockID: PreparedNodeID?
+    package let title: String
 }
 
 /// Atomic visible state: the rendered focus, the original breadcrumbs and
 /// the actual immediate child destinations always belong to one input and
 /// one navigation generation. Tokens reject late actions, including ABA.
-public struct NativeSemanticNavigationSnapshot {
-    public let token: UUID
-    public let preparation: NativeSemanticFocusedPreparation
-    public let breadcrumbs: [NativeSemanticNavigationDestination]
-    public let destinations: [NativeSemanticNavigationDestination]
-    public var canGoBack: Bool { breadcrumbs.count > 1 }
+package struct NativeSemanticNavigationSnapshot {
+    package let token: UUID
+    package let preparation: NativeSemanticFocusedPreparation
+    package let breadcrumbs: [NativeSemanticNavigationDestination]
+    package let destinations: [NativeSemanticNavigationDestination]
+    package var canGoBack: Bool { breadcrumbs.count > 1 }
 }
 
 /// The host owns the lifetime of this read-only session. A session binds
 /// one immutable plan, explicit width/style and admitted current art map.
 /// Construct a new session when any input changes; never reuse old art.
 @Observable @MainActor
-public final class NativeSemanticReaderNavigation {
-    public private(set) var snapshot: NativeSemanticNavigationSnapshot
+package final class NativeSemanticReaderNavigation {
+    package private(set) var snapshot: NativeSemanticNavigationSnapshot
 
     private let plan: SemanticCompoundCompositionPlan
     private let availableWidth: Double
@@ -42,9 +42,9 @@ public final class NativeSemanticReaderNavigation {
     // became visible. It is never supplemented from a prior snapshot.
     private let attachments: [PreparedNodeID: NativeInlineAttachment]
     /// NR09C.3b: language of the generated destination titles.
-    public let strings: SemanticAccessibilityStrings
+    package let strings: SemanticAccessibilityStrings
 
-    public init?(_ plan: SemanticCompoundCompositionPlan, availableWidth: Double,
+    package init?(_ plan: SemanticCompoundCompositionPlan, availableWidth: Double,
         attachments: [PreparedNodeID: NativeInlineAttachment] = [:],
         strings: SemanticAccessibilityStrings = .english) throws {
         guard let prepared = try NativeSemanticSequenceRenderer.prepareFocused(
@@ -63,7 +63,7 @@ public final class NativeSemanticReaderNavigation {
     /// Invalid or stale actions refuse; an unsuccessful preparation never
     /// replaces the current visible snapshot.
     @discardableResult
-    public func perform(_ action: NativeSemanticNavigationAction,
+    package func perform(_ action: NativeSemanticNavigationAction,
         from token: UUID) throws -> Bool {
         // The generation token, not just the current sequence ID, is
         // required: returning to a location does not revive old actions.
@@ -237,16 +237,16 @@ public final class NativeSemanticReaderNavigation {
 /// owns scrolling, document identity and session replacement. No gestures,
 /// animation or app-specific navigation stack in this first slice.
 @MainActor
-public struct NativeSemanticReaderNavigationView: View {
-    public let session: NativeSemanticReaderNavigation
+package struct NativeSemanticReaderNavigationView: View {
+    package let session: NativeSemanticReaderNavigation
     @State private var refusedToken: UUID?
     private var strings: SemanticAccessibilityStrings { session.strings }
 
-    public init(session: NativeSemanticReaderNavigation) {
+    package init(session: NativeSemanticReaderNavigation) {
         self.session = session
     }
 
-    public var body: some View {
+    package var body: some View {
         let current = session.snapshot
         if let sequence = current.preparation.sequence(current.preparation.focus) {
             VStack(alignment: .leading, spacing: 10) {

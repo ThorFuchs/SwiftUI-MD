@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 import SwiftUIMDCore
 
-public enum NativeSemanticPaintIssue: Equatable, Sendable {
+package enum NativeSemanticPaintIssue: Equatable, Sendable {
     case legacyFallbackPaint
     case inlineGradientUnsupported
     case inlineBoxGeometryDeferred
@@ -15,20 +15,20 @@ public enum NativeSemanticPaintIssue: Equatable, Sendable {
     case endnoteReferenceSuperscript
 }
 
-public struct NativeSemanticInlinePaintReceipt {
+package struct NativeSemanticInlinePaintReceipt {
     /// Nil for a deliberately retained legacy fallback, not an unknown color.
-    public let foreground: SemanticForegroundValue?
-    public let surface: SemanticSurfacePaint
-    public let decoration: SemanticInlineDecoration?
-    public let diagnostics: [NativeSemanticPaintIssue]
+    package let foreground: SemanticForegroundValue?
+    package let surface: SemanticSurfacePaint
+    package let decoration: SemanticInlineDecoration?
+    package let diagnostics: [NativeSemanticPaintIssue]
 }
 
-public struct NativeSemanticPaintPreparation {
-    public let text: NativeInlineText
-    public let fonts: [PreparedNodeID: NativeSemanticFontResolution]
-    public let paints: [PreparedNodeID: NativeSemanticInlinePaintReceipt]
-    public let selection: SemanticStyleSelection
-    public let revision: UUID
+package struct NativeSemanticPaintPreparation {
+    package let text: NativeInlineText
+    package let fonts: [PreparedNodeID: NativeSemanticFontResolution]
+    package let paints: [PreparedNodeID: NativeSemanticInlinePaintReceipt]
+    package let selection: SemanticStyleSelection
+    package let revision: UUID
 }
 
 /// Convert admitted opaque RGB channels explicitly in native sRGB.
@@ -42,8 +42,8 @@ func nativePaintColor(_ color: SemanticStyleContract.ResolvedThemeColor) -> Colo
 /// Opt-in paint on the qualified font resolution and shared text assembly.
 /// No implicit link or resource authority; no automatic document rebind.
 @MainActor
-public enum NativeSemanticPaintRenderer {
-    public static func prepare(_ projection: InlineTextProjection,
+package enum NativeSemanticPaintRenderer {
+    package static func prepare(_ projection: InlineTextProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection,
         style: NativeInlineStyle = .init(),
         attachments: [PreparedNodeID: NativeInlineAttachment] = [:]
@@ -132,12 +132,12 @@ public enum NativeSemanticPaintRenderer {
 
 /// Geometry-owned local surface. No host theme lookup, layout feedback,
 /// resource request or table-row composition in this view.
-public struct NativeSemanticSurfaceView: View {
-    public let paint: SemanticSurfacePaint
+package struct NativeSemanticSurfaceView: View {
+    package let paint: SemanticSurfacePaint
 
     fileprivate init(paint: SemanticSurfacePaint) { self.paint = paint }
 
-    @ViewBuilder public var body: some View {
+    @ViewBuilder package var body: some View {
         switch paint {
         case .documentPaper(let color), .paletteDefault(let color), .explicit(.solid(let color)):
             nativePaintColor(color)
@@ -159,8 +159,8 @@ public struct NativeSemanticSurfaceView: View {
 }
 
 @MainActor
-public enum NativeSemanticSurfaceRenderer {
-    public static func prepare(_ paint: SemanticSurfacePaint) -> NativeSemanticSurfaceView? {
+package enum NativeSemanticSurfaceRenderer {
+    package static func prepare(_ paint: SemanticSurfacePaint) -> NativeSemanticSurfaceView? {
         // Public wire values can be constructed/decoded independently of
         // snapshot admission, so validate this direct paint boundary too.
         switch paint {

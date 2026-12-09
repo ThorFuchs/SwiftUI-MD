@@ -29,7 +29,7 @@ public struct SemanticAccessibilityStrings: Sendable, Hashable {
 
     // MARK: Block and inline semantics (NR09C.2)
 
-    public func describe(_ value: SemanticBlockAccessibility) -> String? {
+    package func describe(_ value: SemanticBlockAccessibility) -> String? {
         switch value {
         case .heading:
             // The header trait and level carry it; the text is the label.
@@ -53,7 +53,7 @@ public struct SemanticAccessibilityStrings: Sendable, Hashable {
         }
     }
 
-    public func describe(_ value: SemanticInlineAccessibility) -> String {
+    package func describe(_ value: SemanticInlineAccessibility) -> String {
         switch value {
         case .formula(let source): return "\(de ? "Formel" : "Formula"), \(spoken(source))"
         case .image(let alt):
@@ -63,7 +63,7 @@ public struct SemanticAccessibilityStrings: Sendable, Hashable {
     }
 
     /// NR09C.4: position of a table cell, read after the cell's own text.
-    public func describe(_ cell: SemanticTableCellAccessibility) -> String {
+    package func describe(_ cell: SemanticTableCellAccessibility) -> String {
         if cell.isHeader {
             return de ? "Spaltenüberschrift, Spalte \(cell.column)" : "Column header, column \(cell.column)"
         }

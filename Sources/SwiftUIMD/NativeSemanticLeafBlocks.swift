@@ -5,7 +5,7 @@ import SwiftUIMDCore
 
 /// Disclosed limits of the NR09B.6c.3 semantic leaves. Each is a
 /// visible preparation receipt, never a silent capability claim.
-public enum NativeSemanticLeafIssue: Equatable, Sendable {
+package enum NativeSemanticLeafIssue: Equatable, Sendable {
     /// The canonical pre inset is not part of the admitted vocabulary.
     case codeInsetNotProjected
     /// Display math is a rich-content role outside the V2 profile; local
@@ -27,39 +27,39 @@ public enum NativeSemanticLeafIssue: Equatable, Sendable {
 /// NR09B.7c.2: one deferred leaf (custom block, refused note or refused
 /// raw HTML inventory) as an explicit, visible inert text preview. The
 /// original Markdown is retained; nothing is rendered or activated.
-public struct NativeSemanticDeferredPreparation {
-    public let blockID: PreparedNodeID
-    public let rolePath: [SemanticStyleContract.DocumentStyleRole]
-    public let kind: DeferredBlockPreview.Kind
-    public let label: String
-    public let text: String
-    public let font: NativeSemanticFontResolution
-    public let foreground: SemanticForegroundValue
-    public let spacing: SemanticLocalBlockSpacing
-    public let diagnostics: [NativeSemanticLeafIssue]
+package struct NativeSemanticDeferredPreparation {
+    package let blockID: PreparedNodeID
+    package let rolePath: [SemanticStyleContract.DocumentStyleRole]
+    package let kind: DeferredBlockPreview.Kind
+    package let label: String
+    package let text: String
+    package let font: NativeSemanticFontResolution
+    package let foreground: SemanticForegroundValue
+    package let spacing: SemanticLocalBlockSpacing
+    package let diagnostics: [NativeSemanticLeafIssue]
 }
 
 /// One actual fenced or indented code block in the code role context.
 /// Source bytes are conserved; no analysis or execution.
-public struct NativeSemanticCodeBlockPreparation {
-    public let blockID: PreparedNodeID
-    public let rolePath: [SemanticStyleContract.DocumentStyleRole]
-    public let literal: String
-    public let info: String
+package struct NativeSemanticCodeBlockPreparation {
+    package let blockID: PreparedNodeID
+    package let rolePath: [SemanticStyleContract.DocumentStyleRole]
+    package let literal: String
+    package let info: String
     /// Explicitly named math/mermaid fence in a display-math or diagram
     /// context; host-bound artwork may replace the literal (NR09B.7b.2).
-    public let artifact: RichArtifactSource?
-    public let font: NativeSemanticFontResolution
-    public let foreground: SemanticForegroundValue
-    public let surface: SemanticSurfacePaint
-    public let spacing: SemanticLocalBlockSpacing
-    public let diagnostics: [NativeSemanticLeafIssue]
+    package let artifact: RichArtifactSource?
+    package let font: NativeSemanticFontResolution
+    package let foreground: SemanticForegroundValue
+    package let surface: SemanticSurfacePaint
+    package let spacing: SemanticLocalBlockSpacing
+    package let diagnostics: [NativeSemanticLeafIssue]
     /// NR09E: the code role's line box and the donor's fixed `pre` inset.
-    public let lineBox: NativeSemanticLineBox?
-    public let insetPoints: Double
+    package let lineBox: NativeSemanticLineBox?
+    package let insetPoints: Double
     /// NR09E: the displayed text; a fence's final line terminator is not a
     /// displayed empty line. `literal` keeps the exact source bytes.
-    public var displayLiteral: String { nativeCodeDisplayText(literal) }
+    package var displayLiteral: String { nativeCodeDisplayText(literal) }
 }
 
 /// NR09E: drop exactly one final line terminator for display only.
@@ -78,29 +78,29 @@ func nativeCodeDisplayText(_ text: AttributedString) -> AttributedString {
 }
 
 /// One actual thematic break; rule ink and local spacing only.
-public struct NativeSemanticRulePreparation {
-    public let blockID: PreparedNodeID
-    public let foreground: SemanticForegroundValue
-    public let spacing: SemanticLocalBlockSpacing
+package struct NativeSemanticRulePreparation {
+    package let blockID: PreparedNodeID
+    package let foreground: SemanticForegroundValue
+    package let spacing: SemanticLocalBlockSpacing
 }
 
 /// One actual typed display formula, shown as its exact delimited source.
-public struct NativeSemanticDisplayMathPreparation {
-    public let blockID: PreparedNodeID
-    public let rolePath: [SemanticStyleContract.DocumentStyleRole]
+package struct NativeSemanticDisplayMathPreparation {
+    package let blockID: PreparedNodeID
+    package let rolePath: [SemanticStyleContract.DocumentStyleRole]
     /// Exact typed formula identity for host-bound artwork (NR09B.7b.2).
-    public let artifact: RichArtifactSource
-    public let source: String
-    public let font: NativeSemanticFontResolution
-    public let foreground: SemanticForegroundValue
-    public let spacing: SemanticLocalBlockSpacing
-    public let diagnostics: [NativeSemanticLeafIssue]
+    package let artifact: RichArtifactSource
+    package let source: String
+    package let font: NativeSemanticFontResolution
+    package let foreground: SemanticForegroundValue
+    package let spacing: SemanticLocalBlockSpacing
+    package let diagnostics: [NativeSemanticLeafIssue]
 }
 
 /// Semantic leaf preparation outside view body. Uses the actual indexed
 /// role path; no parse, provider, resource access or hand-written style.
 @MainActor
-public enum NativeSemanticLeafRenderer {
+package enum NativeSemanticLeafRenderer {
     private typealias Role = SemanticStyleContract.DocumentStyleRole
 
     private static func font(selection: SemanticStyleSelection,
@@ -126,7 +126,7 @@ public enum NativeSemanticLeafRenderer {
         spacing.before.isFinite && spacing.before >= 0 && spacing.after.isFinite && spacing.after >= 0
     }
 
-    public static func prepareCode(_ block: BlockDisplayProjection,
+    package static func prepareCode(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection
     ) -> NativeSemanticCodeBlockPreparation? {
         guard case .code(let code) = block.content,
@@ -155,7 +155,7 @@ public enum NativeSemanticLeafRenderer {
     /// Exact typed raw HTML block literal in code typography and surface.
     /// The block keeps its actual unsupported-content role path; the code
     /// context is a presentation choice, not a role claim. No HTML authority.
-    public static func prepareRawHTML(_ block: BlockDisplayProjection,
+    package static func prepareRawHTML(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection
     ) -> NativeSemanticCodeBlockPreparation? {
         guard case .deferred(let preview) = block.content, preview.kind == .rawHTML,
@@ -180,7 +180,7 @@ public enum NativeSemanticLeafRenderer {
 
     /// Inert text preview of any deferred leaf in the enclosing paragraph
     /// typography and ink; no rich rendering, links or resource access.
-    public static func prepareDeferred(_ block: BlockDisplayProjection,
+    package static func prepareDeferred(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection
     ) -> NativeSemanticDeferredPreparation? {
         guard case .deferred(let preview) = block.content,
@@ -197,7 +197,7 @@ public enum NativeSemanticLeafRenderer {
             diagnostics: [.deferredShownAsTextPreview])
     }
 
-    public static func prepareRule(_ block: BlockDisplayProjection,
+    package static func prepareRule(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection
     ) -> NativeSemanticRulePreparation? {
         guard case .thematicBreak = block.content,
@@ -209,7 +209,7 @@ public enum NativeSemanticLeafRenderer {
         return .init(blockID: block.id, foreground: foreground, spacing: spacing)
     }
 
-    public static func prepareDisplayMath(_ block: BlockDisplayProjection,
+    package static func prepareDisplayMath(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection
     ) -> NativeSemanticDisplayMathPreparation? {
         guard case .mathDisplay(let formula) = block.content,
@@ -367,16 +367,16 @@ struct NativeSemanticDisplayMathView: View {
 
 /// One validated numbered endnote: number gutter plus its retained body
 /// sequence, prepared at the remaining width by the sequence renderer.
-public struct NativeSemanticEndnotePlacement {
-    public let blockID: PreparedNodeID
-    public let number: Int
-    public let sequence: SemanticBlockSequenceID
-    public let availableWidth: Double
-    public let gutterWidth: Double
-    public var childWidth: Double { availableWidth - gutterWidth }
-    public let font: NativeSemanticFontResolution
-    public let foreground: SemanticForegroundValue
-    public let diagnostics: [NativeSemanticLeafIssue]
+package struct NativeSemanticEndnotePlacement {
+    package let blockID: PreparedNodeID
+    package let number: Int
+    package let sequence: SemanticBlockSequenceID
+    package let availableWidth: Double
+    package let gutterWidth: Double
+    package var childWidth: Double { availableWidth - gutterWidth }
+    package let font: NativeSemanticFontResolution
+    package let foreground: SemanticForegroundValue
+    package let diagnostics: [NativeSemanticLeafIssue]
 }
 
 extension NativeSemanticEndnotePlacement {
@@ -389,8 +389,8 @@ extension NativeSemanticEndnotePlacement {
 }
 
 @MainActor
-public enum NativeSemanticEndnoteRenderer {
-    public static func prepare(_ block: BlockDisplayProjection, number: Int,
+package enum NativeSemanticEndnoteRenderer {
+    package static func prepare(_ block: BlockDisplayProjection, number: Int,
         sequence: SemanticBlockSequenceID, rolePath: [SemanticStyleContract.DocumentStyleRole],
         selection: SemanticStyleSelection, availableWidth: Double) -> NativeSemanticEndnotePlacement? {
         guard case .deferred(let preview) = block.content, preview.kind == .footnote,

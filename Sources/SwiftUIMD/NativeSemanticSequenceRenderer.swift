@@ -6,18 +6,18 @@ import SwiftUIMDCore
 /// NR09B.7c.1: native document presentation admits only the
 /// `markdownV2` role profile. V1 is refused explicitly, never rendered
 /// through a legacy fallback.
-public enum NativeSemanticProfileRefusal: Error, Equatable, Sendable, CustomStringConvertible {
+package enum NativeSemanticProfileRefusal: Error, Equatable, Sendable, CustomStringConvertible {
     case markdownV1
 
-    public var description: String {
+    package var description: String {
         "The native semantic renderer admits only the markdownV2 role profile; markdownV1 is refused."
     }
 }
 
 /// One prepared native block at its original semantic occurrence.
 /// No new source nodes, parse, provider requests or view-owned style.
-public struct NativeSemanticSequenceBlock: Identifiable {
-    public enum Content {
+package struct NativeSemanticSequenceBlock: Identifiable {
+    package enum Content {
         case paragraph(NativeSemanticParagraphPreparation)
         case heading(NativeSemanticVerticalPreparation)
         case table(NativeSemanticTablePreparation)
@@ -32,19 +32,19 @@ public struct NativeSemanticSequenceBlock: Identifiable {
         case deferred(NativeSemanticDeferredPreparation)
     }
 
-    public let block: BlockDisplayProjection
-    public var id: PreparedNodeID { block.id }
-    public let rolePath: [SemanticStyleContract.DocumentStyleRole]
-    public let content: Content
+    package let block: BlockDisplayProjection
+    package var id: PreparedNodeID { block.id }
+    package let rolePath: [SemanticStyleContract.DocumentStyleRole]
+    package let content: Content
     /// NR09C.2: typed block semantics from the plan; nil for plain blocks.
-    public let accessibility: SemanticBlockAccessibility?
+    package let accessibility: SemanticBlockAccessibility?
     /// NR09E: effective outer spacing in its sequence (collapsed sibling
     /// gaps and the container's edge rule). The block view applies its own
     /// local spacing; the sequence row applies the difference.
-    public fileprivate(set) var placementSpacing = SemanticLocalBlockSpacing(before: 0, after: 0)
+    package fileprivate(set) var placementSpacing = SemanticLocalBlockSpacing(before: 0, after: 0)
 
     /// The block's own local before/after request, as its view applies it.
-    public var ownSpacing: SemanticLocalBlockSpacing {
+    package var ownSpacing: SemanticLocalBlockSpacing {
         switch content {
         case .paragraph(let paragraph): paragraph.vertical.geometry.spacing
         case .heading(let heading): heading.geometry.spacing
@@ -72,21 +72,21 @@ public struct NativeSemanticSequenceBlock: Identifiable {
     }
 }
 
-public struct NativeSemanticSequencePlacement {
-    public let id: SemanticBlockSequenceID
-    public let parent: SemanticBlockSequenceID?
-    public let containerBlockID: PreparedNodeID?
-    public let breadcrumbs: [SemanticBlockSequenceID]
-    public let availableWidth: Double
-    public let blocks: [NativeSemanticSequenceBlock]
+package struct NativeSemanticSequencePlacement {
+    package let id: SemanticBlockSequenceID
+    package let parent: SemanticBlockSequenceID?
+    package let containerBlockID: PreparedNodeID?
+    package let breadcrumbs: [SemanticBlockSequenceID]
+    package let availableWidth: Double
+    package let blocks: [NativeSemanticSequenceBlock]
 }
 
 /// Whole-document preparation. Sequence lookup exposes original prepared
 /// values, not a new layout request or a focused-reader feature claim.
-public struct NativeSemanticDocumentPreparation {
-    public let revision: UUID
-    public let selection: SemanticStyleSelection
-    public let root: SemanticBlockSequenceID
+package struct NativeSemanticDocumentPreparation {
+    package let revision: UUID
+    package let selection: SemanticStyleSelection
+    package let root: SemanticBlockSequenceID
     fileprivate let sequences: [SemanticBlockSequenceID: NativeSemanticSequencePlacement]
 
     fileprivate init(revision: UUID, selection: SemanticStyleSelection,
@@ -98,7 +98,7 @@ public struct NativeSemanticDocumentPreparation {
         self.sequences = sequences
     }
 
-    public func sequence(_ id: SemanticBlockSequenceID) -> NativeSemanticSequencePlacement? {
+    package func sequence(_ id: SemanticBlockSequenceID) -> NativeSemanticSequencePlacement? {
         sequences[id]
     }
 }
@@ -106,11 +106,11 @@ public struct NativeSemanticDocumentPreparation {
 /// One reflowed semantic subtree, not a synthetic document or a partial
 /// whole-document preparation. The original ancestor IDs are navigation
 /// context, not prepared sibling or parent views at the new width.
-public struct NativeSemanticFocusedPreparation {
-    public let revision: UUID
-    public let selection: SemanticStyleSelection
-    public let documentRoot: SemanticBlockSequenceID
-    public let focus: SemanticBlockSequenceID
+package struct NativeSemanticFocusedPreparation {
+    package let revision: UUID
+    package let selection: SemanticStyleSelection
+    package let documentRoot: SemanticBlockSequenceID
+    package let focus: SemanticBlockSequenceID
     fileprivate let sequences: [SemanticBlockSequenceID: NativeSemanticSequencePlacement]
 
     fileprivate init(revision: UUID, selection: SemanticStyleSelection,
@@ -123,7 +123,7 @@ public struct NativeSemanticFocusedPreparation {
         self.sequences = sequences
     }
 
-    public func sequence(_ id: SemanticBlockSequenceID) -> NativeSemanticSequencePlacement? {
+    package func sequence(_ id: SemanticBlockSequenceID) -> NativeSemanticSequencePlacement? {
         sequences[id]
     }
 }
@@ -160,10 +160,10 @@ private func nativeSemanticCodeCandidates(
 /// admitted host attachments. Preparation failure is atomic; the caller
 /// retains its previous reader. No parsing or provider access in this API.
 @MainActor
-public enum NativeSemanticSequenceRenderer {
+package enum NativeSemanticSequenceRenderer {
     /// Aggregate budget for this initial explicit host-binding profile,
     /// separate from the existing per-inline assembly and table budgets.
-    public static let maximumAttachments = 128
+    package static let maximumAttachments = 128
 
     private struct Request {
         let id: SemanticBlockSequenceID
@@ -178,7 +178,7 @@ public enum NativeSemanticSequenceRenderer {
         width.isFinite && width > 0 && width <= SemanticTableTrackLayout.maximumExtent
     }
 
-    public static func prepare(_ plan: SemanticCompoundCompositionPlan,
+    package static func prepare(_ plan: SemanticCompoundCompositionPlan,
         availableWidth: Double,
         attachments: [PreparedNodeID: NativeInlineAttachment] = [:],
         links: NativeSemanticLinks? = nil,
@@ -448,7 +448,7 @@ public enum NativeSemanticSequenceRenderer {
     /// Prepare exactly the admitted focus subtree at a host-supplied width.
     /// Attachments must be current, explicitly admitted for actual inline
     /// occurrences in this subtree; no implicit reuse of old art or layout.
-    public static func prepareFocused(_ plan: SemanticCompoundCompositionPlan,
+    package static func prepareFocused(_ plan: SemanticCompoundCompositionPlan,
         focusing sequenceID: SemanticBlockSequenceID, availableWidth: Double,
         attachments: [PreparedNodeID: NativeInlineAttachment] = [:],
         links: NativeSemanticLinks? = nil,
@@ -463,8 +463,8 @@ public enum NativeSemanticSequenceRenderer {
 }
 
 @MainActor
-public struct NativeSemanticFocusedSequenceView: View {
-    public let preparation: NativeSemanticFocusedPreparation
+package struct NativeSemanticFocusedSequenceView: View {
+    package let preparation: NativeSemanticFocusedPreparation
     private let codeHighlights: NativeSemanticCodeHighlights?
     private let blockArtwork: NativeSemanticBlockArtwork?
     private let images: NativeSemanticImages?
@@ -472,7 +472,7 @@ public struct NativeSemanticFocusedSequenceView: View {
     private let notes: NativeSemanticNotes?
 
     /// Bindings of another revision are not bound.
-    public init(preparation: NativeSemanticFocusedPreparation,
+    package init(preparation: NativeSemanticFocusedPreparation,
         codeHighlights: NativeSemanticCodeHighlights? = nil,
         richArtwork: NativeSemanticRichArtwork? = nil,
         images: NativeSemanticImages? = nil,
@@ -486,7 +486,7 @@ public struct NativeSemanticFocusedSequenceView: View {
         self.images = images?.revision == preparation.revision ? images : nil
     }
 
-    public var body: some View {
+    package var body: some View {
         NativeSemanticSequencePresentation(sequences: preparation.sequences,
             id: preparation.focus, codeHighlights: codeHighlights, blockArtwork: blockArtwork,
             images: images, links: links, notes: notes)
@@ -494,10 +494,10 @@ public struct NativeSemanticFocusedSequenceView: View {
 }
 
 @MainActor
-public struct NativeSemanticSequenceView: View {
-    public let preparation: NativeSemanticDocumentPreparation
+package struct NativeSemanticSequenceView: View {
+    package let preparation: NativeSemanticDocumentPreparation
     /// The selected original sequence, at its already prepared width.
-    public let sequenceID: SemanticBlockSequenceID
+    package let sequenceID: SemanticBlockSequenceID
     private let codeHighlights: NativeSemanticCodeHighlights?
     private let blockArtwork: NativeSemanticBlockArtwork?
     private let images: NativeSemanticImages?
@@ -506,10 +506,10 @@ public struct NativeSemanticSequenceView: View {
 
     /// Lazy creates only the root block views SwiftUI currently needs;
     /// nested containers keep their eager composition (NR09B.7c.3).
-    public let layout: MarkdownLayoutMode
+    package let layout: MarkdownLayoutMode
 
     /// Bindings of another revision are not bound.
-    public init(preparation: NativeSemanticDocumentPreparation,
+    package init(preparation: NativeSemanticDocumentPreparation,
         codeHighlights: NativeSemanticCodeHighlights? = nil,
         richArtwork: NativeSemanticRichArtwork? = nil,
         images: NativeSemanticImages? = nil,
@@ -528,7 +528,7 @@ public struct NativeSemanticSequenceView: View {
 
     /// Read-only structural focus on a sequence admitted by this exact
     /// preparation. No new layout, parse, provider requests or edit grant.
-    public init?(preparation: NativeSemanticDocumentPreparation,
+    package init?(preparation: NativeSemanticDocumentPreparation,
         focusing sequenceID: SemanticBlockSequenceID,
         codeHighlights: NativeSemanticCodeHighlights? = nil,
         richArtwork: NativeSemanticRichArtwork? = nil,
@@ -549,7 +549,7 @@ public struct NativeSemanticSequenceView: View {
         self.images = images?.revision == preparation.revision ? images : nil
     }
 
-    public var body: some View {
+    package var body: some View {
         NativeSemanticSequencePresentation(sequences: preparation.sequences, id: sequenceID,
             codeHighlights: codeHighlights, blockArtwork: blockArtwork, images: images,
             links: links, notes: notes, lazy: layout == .lazy)

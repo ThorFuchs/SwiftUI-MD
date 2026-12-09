@@ -7,12 +7,12 @@ import SwiftUIMDCore
 /// NR09B.7b.4: value identity of one semantic source presentation. The
 /// snapshot equality covers the complete admitted style. Width, appearance
 /// and host bindings are presentation inputs, not parse keys.
-public struct SemanticMarkdownRequest: Equatable, Sendable {
-    public let source: MarkdownSourceRequest
-    public let style: SemanticStyleSnapshot
-    public let adjustments: SemanticStyleContract.ReaderThemeAdjustments
+package struct SemanticMarkdownRequest: Equatable, Sendable {
+    package let source: MarkdownSourceRequest
+    package let style: SemanticStyleSnapshot
+    package let adjustments: SemanticStyleContract.ReaderThemeAdjustments
 
-    public init(source: MarkdownSourceRequest, style: SemanticStyleSnapshot,
+    package init(source: MarkdownSourceRequest, style: SemanticStyleSnapshot,
         adjustments: SemanticStyleContract.ReaderThemeAdjustments = .init()) {
         self.source = source
         self.style = style

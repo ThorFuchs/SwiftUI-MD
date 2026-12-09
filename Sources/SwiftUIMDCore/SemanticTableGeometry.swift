@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 
-public enum SemanticTableWidthRequest: Equatable, Sendable {
+package enum SemanticTableWidthRequest: Equatable, Sendable {
     case legacyIntrinsic
     case fillAvailable
     case maximumLogicalPixels(Double)
@@ -9,49 +9,49 @@ public enum SemanticTableWidthRequest: Equatable, Sendable {
 
 /// Source alignment and occurrence IDs are preserved. Text values
 /// refer to the cell context, not to each inline leaf or fallback glyph.
-public struct SemanticTableCellGeometry: Equatable, Sendable {
-    public let id: PreparedNodeID
-    public let column: Int
-    public let alignment: TableDisplayAlignment
-    public let runIDs: [PreparedNodeID]
-    public let typography: SemanticTypographyValue
-    public let foreground: SemanticForegroundValue
-    public let surface: SemanticSurfacePaint
+package struct SemanticTableCellGeometry: Equatable, Sendable {
+    package let id: PreparedNodeID
+    package let column: Int
+    package let alignment: TableDisplayAlignment
+    package let runIDs: [PreparedNodeID]
+    package let typography: SemanticTypographyValue
+    package let foreground: SemanticForegroundValue
+    package let surface: SemanticSurfacePaint
 }
 
-public struct SemanticTableRowGeometry: Equatable, Sendable {
-    public let id: PreparedNodeID
-    public let isHeader: Bool
+package struct SemanticTableRowGeometry: Equatable, Sendable {
+    package let id: PreparedNodeID
+    package let isHeader: Bool
     /// One-based body ordinal, independent of header count.
-    public let bodyOrdinal: Int?
-    public let declaredSurface: SemanticSurfacePaint
+    package let bodyOrdinal: Int?
+    package let declaredSurface: SemanticSurfacePaint
     /// Row-local effective paint (even body rows are transparent in v2).
-    public let surface: SemanticSurfacePaint
-    public let cells: [SemanticTableCellGeometry]
+    package let surface: SemanticSurfacePaint
+    package let cells: [SemanticTableCellGeometry]
 }
 
 /// Local compound layers. Do not turn a row gradient into a separate
 /// gradient for each cell. This is not a measured column/row layout.
-public struct SemanticTableGeometry: Equatable, Sendable {
-    public let blockID: PreparedNodeID
-    public let columns: [TableDisplayAlignment]
-    public let width: SemanticTableWidthRequest
-    public let spacing: SemanticLocalBlockSpacing?
-    public let surface: SemanticSurfacePaint
-    public let ruleColor: SemanticStyleContract.ResolvedThemeColor
-    public let ruleWidth: Double
-    public let cellPaddingBlock: Double
-    public let cellPaddingInline: Double
-    public let rows: [SemanticTableRowGeometry]
+package struct SemanticTableGeometry: Equatable, Sendable {
+    package let blockID: PreparedNodeID
+    package let columns: [TableDisplayAlignment]
+    package let width: SemanticTableWidthRequest
+    package let spacing: SemanticLocalBlockSpacing?
+    package let surface: SemanticSurfacePaint
+    package let ruleColor: SemanticStyleContract.ResolvedThemeColor
+    package let ruleWidth: Double
+    package let cellPaddingBlock: Double
+    package let cellPaddingInline: Double
+    package let rows: [SemanticTableRowGeometry]
 }
 
 /// Immediate indexed requests. No measurement, cell fabrication, or
 /// surface duplication. Body ordinal advances only for actual body rows.
-public enum SemanticTableProjection {
+package enum SemanticTableProjection {
     private typealias C = SemanticStyleContract
     private typealias Role = C.DocumentStyleRole
 
-    public static func prepare(_ block: BlockDisplayProjection,
+    package static func prepare(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection) -> SemanticTableGeometry? {
         guard case .table(let table) = block.content,
               let path = context.rolePath(for: block.id), path.last == .table else { return nil }

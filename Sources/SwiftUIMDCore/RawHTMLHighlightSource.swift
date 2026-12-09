@@ -27,17 +27,17 @@ public struct RawHTMLHighlightSource: Sendable, Equatable {
     }
 }
 
-public struct RawHTMLHighlightInventory: Sendable {
-    public let revision: UUID
-    public let sources: [RawHTMLHighlightSource]
+package struct RawHTMLHighlightInventory: Sendable {
+    package let revision: UUID
+    package let sources: [RawHTMLHighlightSource]
     private let byID: [PreparedNodeID: RawHTMLHighlightSource]
 
-    public func source(for id: PreparedNodeID) -> RawHTMLHighlightSource? { byID[id] }
+    package func source(for id: PreparedNodeID) -> RawHTMLHighlightSource? { byID[id] }
 
     /// Traverse actual typed blocks/inlines, including table cells and
     /// retained endnote bodies. Never scan ordinary text, a code fence,
     /// image-alt label or opaque custom content for HTML delimiters.
-    public static func prepare(_ display: PreparedDisplayDocument) -> Self? {
+    package static func prepare(_ display: PreparedDisplayDocument) -> Self? {
         var sources: [RawHTMLHighlightSource] = []
         var byID: [PreparedNodeID: RawHTMLHighlightSource] = [:]
         func add(_ id: PreparedNodeID, placement: RawHTMLHighlightSource.Placement, source: String) -> Bool {

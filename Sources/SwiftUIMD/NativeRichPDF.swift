@@ -41,13 +41,13 @@ public struct NativeRichPDF: Sendable {
 
     /// The existing NR06 reservation convention, using measured top baseline.
     /// No fabricated math axis or ink bounds. PDF box is the artwork envelope.
-    public var inlineMetrics: InlineAttachmentMetrics? {
+    package var inlineMetrics: InlineAttachmentMetrics? {
         guard request.content.kind == .mathInline else { return nil }
         return .init(width: width, ascent: baseline, descent: height - baseline)
     }
 
     @MainActor
-    public func inlineAttachment(label: String) throws -> NativeInlineAttachment {
+    package func inlineAttachment(label: String) throws -> NativeInlineAttachment {
         guard let metrics = inlineMetrics else { throw RichArtifactError.invalidInlineMetrics }
         let size = CGSize(width: width, height: height)
         let image = Image(size: size) { context in
@@ -77,12 +77,12 @@ public struct NativeRichPDF: Sendable {
     }
 }
 
-public struct NativeRichPDFView: View {
-    public let artwork: NativeRichPDF
+package struct NativeRichPDFView: View {
+    package let artwork: NativeRichPDF
 
-    public init(artwork: NativeRichPDF) { self.artwork = artwork }
+    package init(artwork: NativeRichPDF) { self.artwork = artwork }
 
-    public var body: some View {
+    package var body: some View {
         Canvas { context, size in artwork.draw(in: context, size: size) }
             .aspectRatio(CGSize(width: artwork.width, height: artwork.height), contentMode: .fit)
             .frame(maxWidth: CGFloat(artwork.width))

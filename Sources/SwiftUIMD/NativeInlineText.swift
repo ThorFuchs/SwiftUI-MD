@@ -5,20 +5,20 @@ import SwiftUIMDCore
 
 /// Explicit Apple-native style inputs. This is not yet the complete semantic
 /// Document Style projection. Fonts are SwiftUI values, resolved by the system.
-public struct NativeInlineStyle: Equatable {
-    public let font: Font
-    public let codeFont: Font
-    public let foreground: Color
-    public let codeForeground: Color
-    public let fallbackForeground: Color
-    public let referenceForeground: Color
+package struct NativeInlineStyle: Equatable {
+    package let font: Font
+    package let codeFont: Font
+    package let foreground: Color
+    package let codeForeground: Color
+    package let fallbackForeground: Color
+    package let referenceForeground: Color
     /// NR09C.1: opaque tokens of host-admitted link runs of one revision.
     /// Set only by the semantic sequence renderer; empty means inert links.
     var linkTokens: [PreparedNodeID: URL] = [:]
     /// NR09C.3: in-document endnote reference tokens; never external.
     var noteTokens: [PreparedNodeID: URL] = [:]
 
-    public init(
+    package init(
         font: Font = .body,
         codeFont: Font = .system(.body, design: .monospaced),
         foreground: Color = .primary,
@@ -38,13 +38,13 @@ public struct NativeInlineStyle: Equatable {
 /// Prepared native text. attributedString is the inert textual fallback,
 /// including original image labels; the optional presentation owns the
 /// measured attachment runs. Never use it as editable Markdown.
-public struct NativeInlineText {
-    public let attributedString: AttributedString
+package struct NativeInlineText {
+    package let attributedString: AttributedString
     let attachmentPresentation: PreparedAttachmentPresentation?
     /// NR09C.2: admitted link targets in order, computed once at
     /// preparation. Where a plain accessibility label replaces the text
     /// (attachments, indent reservation) they stay reachable as actions.
-    public let linkTargets: [NativeInlineLinkTarget]
+    package let linkTargets: [NativeInlineLinkTarget]
 
     init(attributedString: AttributedString, attachmentPresentation: PreparedAttachmentPresentation? = nil) {
         self.attributedString = attributedString
@@ -52,16 +52,16 @@ public struct NativeInlineText {
         self.linkTargets = NativeInlineLinkTarget.collect(attributedString)
     }
 
-    public var attachmentCount: Int { attachmentPresentation?.attachments.count ?? 0 }
-    public var accessibleText: String {
+    package var attachmentCount: Int { attachmentPresentation?.attachments.count ?? 0 }
+    package var accessibleText: String {
         attachmentPresentation?.accessibleText ?? String(attributedString.characters)
     }
 }
 
 /// One admitted link of prepared text: its visible text and opaque token.
-public struct NativeInlineLinkTarget: Hashable, Sendable {
-    public let text: String
-    public let token: URL
+package struct NativeInlineLinkTarget: Hashable, Sendable {
+    package let text: String
+    package let token: URL
 
     static func collect(_ text: AttributedString) -> [NativeInlineLinkTarget] {
         var result: [NativeInlineLinkTarget] = []
@@ -107,8 +107,8 @@ private struct NativeInlineLinkActions: ViewModifier {
 }
 
 @MainActor
-public enum NativeInlineTextRenderer {
-    public static func prepare(
+package enum NativeInlineTextRenderer {
+    package static func prepare(
         _ projection: InlineTextProjection,
         style: NativeInlineStyle = .init()
     ) -> NativeInlineText {
@@ -122,7 +122,7 @@ public enum NativeInlineTextRenderer {
     /// Bind explicitly prepared art to occurrences in this exact projection.
     /// Only NR06 image slots and actual typed NR07B inline math are admitted.
     /// Missing bindings stay text; unknown or invalid bindings are rejected.
-    public static func prepare(
+    package static func prepare(
         _ projection: InlineTextProjection,
         style: NativeInlineStyle = .init(),
         attachments: [PreparedNodeID: NativeInlineAttachment]
@@ -228,14 +228,14 @@ public enum NativeInlineTextRenderer {
 
 /// One native Text layout per inline sequence. No extra layout container,
 /// selection, resource loading or parsing in body.
-public struct MarkdownInlineView: View {
-    public let content: NativeInlineText
+package struct MarkdownInlineView: View {
+    package let content: NativeInlineText
 
-    public init(content: NativeInlineText) {
+    package init(content: NativeInlineText) {
         self.content = content
     }
 
-    public var body: some View {
+    package var body: some View {
         // Attachments are bound at preparation; no environment rebinding.
         let resolved = content
         if let prepared = resolved.attachmentPresentation {
