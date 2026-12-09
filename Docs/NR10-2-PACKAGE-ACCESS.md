@@ -111,10 +111,17 @@ Local (Linux, Swift 6.4.3), on the narrowed tree:
 
 CI:
 
-- RED: baselines, DocC articles, README and testable imports only; the
-  sources are unchanged, so both API checks fail with the exact narrowing
-  as a diff.
-- GREEN: recorded after the run with the narrowed sources.
+- RED `6d1a46c`, run 48337475457: both jobs failed only in the API step.
+  Ubuntu job 148422384722 printed the Core narrowing as a diff; macOS job
+  148422385738 printed exactly 432 removed native lines (499 → 67) and no
+  missing line. Every earlier step passed on both systems, including the
+  adapter and qualification tests with `@testable import`.
+- GREEN `932b184`, run 48340391484: Ubuntu job 148432885831 and macOS job
+  148432886451 passed. "SwiftUIMDCore: 565 public symbols match" (Ubuntu,
+  DocC `/usr/share/swift/usr/bin/docc`), "SwiftUIMD: 67 public symbols
+  match" (macOS, `xcrun docc`), both with warnings as errors. Test runs on
+  macOS: native 99, Core 121, highlight 6, witness 18, plus the rich,
+  integrated and math adapter suites (7, 2, 5).
 
 ## Limitations
 
