@@ -1,6 +1,6 @@
 # Rendering documents
 
-Show Markdown from source, or from a document you prepared yourself.
+Show Markdown with the native views.
 
 ## Overview
 
@@ -8,28 +8,15 @@ Show Markdown from source, or from a document you prepared yourself.
 
 ``MarkdownView`` owns a persistent preparation session for its SwiftUI identity. It prepares exact source bytes once per revision, outside the view body, and re-prepares the native layout when the style, colour scheme or width changes. The host owns the scroll container and outer padding. For long documents inside a host `ScrollView`, pass ``MarkdownLayoutMode/lazy``.
 
-### From a prepared document
+### Rich artwork, images and code
 
-Prepare once on the main actor and render the immutable result:
+``NativeRichMarkdownView`` adds rich artwork through a host-supplied ``NativeRichArtifactProvider``. Images draw only from bytes the host admitted in ``NativeImageResources``; code is highlighted only through explicit ``NativeCodeHighlightOptions``. Nothing is loaded or executed implicitly.
 
-```swift
-import SwiftUIMD
-import SwiftUIMDCore
-
-let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(source))
-let selection = try SemanticStyleSelection.canonicalDefault(mode: .light)
-if let plan = SemanticCompoundCompositionPlan.prepare(display, selection: selection),
-   let preparation = try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: 640) {
-    // In a view body:
-    // NativeSemanticSequenceView(preparation: preparation)
-}
-```
-
-A prepared document is width-specific: prepare again when the revision, style, colour mode or width changes.
+The views prepare the native layout themselves. Measurement, placement and drawing are internal to the package and can change without affecting hosts.
 
 ### Links
 
-Pass a ``NativeLinkAuthority`` to admit links. Admission is decided at preparation, once per revision; activation reaches only the authority, never the system. Refused and invalid destinations stay visible as inert text.
+Pass a ``NativeLinkAuthority`` to admit links. Admission is decided at preparation, once per revision; activation reaches only the authority, never the system. Refused and invalid destinations stay visible as inert text. A ``NativeDocumentNavigator`` receives in-document navigation requests, such as an endnote reference and its backlink.
 
 ### Layout model
 

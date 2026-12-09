@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import CanonicalThemeWitness
 import Foundation
-import SwiftUIMDCore
+@testable import SwiftUIMDCore
 import Testing
 
 private typealias SC = SemanticStyleContract

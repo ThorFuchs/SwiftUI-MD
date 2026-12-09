@@ -7,7 +7,7 @@
 // here (NR09D.2 measures them in WebKit). This is not a pixel claim.
 import CanonicalThemeWitness
 import Foundation
-import SwiftUIMDCore
+@testable import SwiftUIMDCore
 import Testing
 
 private typealias Contract = SemanticStyleContract

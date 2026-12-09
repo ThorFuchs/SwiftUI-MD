@@ -11,8 +11,8 @@ import CanonicalThemeWitness
 import Foundation
 import SwiftGFM
 import SwiftUI
-import SwiftUIMD
-import SwiftUIMDCore
+@testable import SwiftUIMD
+@testable import SwiftUIMDCore
 import Testing
 import WebKit
 

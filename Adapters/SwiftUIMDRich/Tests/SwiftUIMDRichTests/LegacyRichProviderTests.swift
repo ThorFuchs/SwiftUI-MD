@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 import CoreGraphics
-import SwiftUIMD
-import SwiftUIMDCore
+@testable import SwiftUIMD
+@testable import SwiftUIMDCore
 import Testing
 @testable import SwiftUIMDRich
 #if os(macOS)

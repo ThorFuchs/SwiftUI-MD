@@ -110,4 +110,8 @@ change only, not host API.
 - Linux DocC fix: the Ubuntu runner exposes `swift` through a
   `/usr/local/bin` symlink; DocC is now taken from the resolved toolchain
   directory (`/usr/share/swift/usr/bin/docc`).
-- GREEN: recorded after the run with the native baseline.
+- GREEN: run 48330279290 on `5dedca9`: Ubuntu job 148396558011 and macOS
+  job 148396557217 passed; macOS printed "SwiftUIMD: 499 public symbols
+  match" and DocC (`xcrun docc`, warnings as errors) succeeded.
+- Narrowing: NR10.2 (`Docs/NR10-2-PACKAGE-ACCESS.md`) replaces both
+  baselines with the host-only surface.

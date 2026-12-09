@@ -1,28 +1,3 @@
-BlockDisplayProjection | struct BlockDisplayProjection
-BlockDisplayProjection.Content | enum Content
-BlockDisplayProjection.Content.code(_:) | case code(PreparedCode)
-BlockDisplayProjection.Content.deferred(_:) | case deferred(DeferredBlockPreview)
-BlockDisplayProjection.Content.heading(level:text:) | case heading(level: Int, text: InlineTextProjection)
-BlockDisplayProjection.Content.list(_:) | case list(ListDisplayProjection)
-BlockDisplayProjection.Content.mathDisplay(_:) | case mathDisplay(PreparedFormula)
-BlockDisplayProjection.Content.paragraph(_:) | case paragraph(InlineTextProjection)
-BlockDisplayProjection.Content.quote(_:) | case quote([BlockDisplayProjection])
-BlockDisplayProjection.Content.table(_:) | case table(TableDisplayProjection)
-BlockDisplayProjection.Content.thematicBreak | case thematicBreak
-BlockDisplayProjection.content | let content: Content
-BlockDisplayProjection.id | let id: PreparedNodeID
-BlockDisplayProjection.init(_:configuration:) | init(_ block: PreparedBlock, configuration: MarkdownConfiguration)
-BlockDisplayProjection.sourceRange | let sourceRange: MarkdownSourceRange?
-BlockSpacing | struct BlockSpacing
-BlockSpacing.after | let after: Double
-BlockSpacing.before | let before: Double
-BlockSpacing.init(before:after:) | init?(before: Double, after: Double)
-BlockSpacing.zero | static let zero: BlockSpacing
-BlockSpacingPolicy | enum BlockSpacingPolicy
-BlockSpacingPolicy.additive | case additive
-BlockSpacingPolicy.collapsed | case collapsed
-BlockSpacingPolicy.gap(after:before:) | func gap(after previous: BlockSpacing, before next: BlockSpacing) -> Double
-BlockSpacingPolicy.gapsBefore(_:) | func gapsBefore(_ spacings: [BlockSpacing]) -> [Double]
 CodeHighlightDisposition | enum CodeHighlightDisposition
 CodeHighlightDisposition.inputBudgetExceeded | case inputBudgetExceeded
 CodeHighlightDisposition.outputBudgetExceeded | case outputBudgetExceeded
@@ -42,48 +17,6 @@ CodeHighlightLanguage | enum CodeHighlightLanguage
 CodeHighlightLanguage.explicit(for:) | static func explicit(for code: PreparedCode) -> String?
 CodeHighlightProvider | protocol CodeHighlightProvider : AnyObject, Sendable
 CodeHighlightProvider.prepare(_:) | func prepare(_ document: PreparedDisplayDocument) async throws -> PreparedCodeHighlights
-DeferredBlockPreview | struct DeferredBlockPreview
-DeferredBlockPreview.Kind | enum Kind
-DeferredBlockPreview.Kind.custom | case custom
-DeferredBlockPreview.Kind.footnote | case footnote
-DeferredBlockPreview.Kind.label | var label: String { get }
-DeferredBlockPreview.Kind.rawHTML | case rawHTML
-DeferredBlockPreview.kind | let kind: Kind
-DeferredBlockPreview.text | let text: String
-InlineAttachmentMetrics | struct InlineAttachmentMetrics
-InlineAttachmentMetrics.ascent | let ascent: Double
-InlineAttachmentMetrics.baselineOffset | var baselineOffset: Double { get }
-InlineAttachmentMetrics.descent | let descent: Double
-InlineAttachmentMetrics.height | var height: Double { get }
-InlineAttachmentMetrics.init(width:ascent:descent:) | init?(width: Double, ascent: Double, descent: Double)
-InlineAttachmentMetrics.scaled(by:) | func scaled(by factor: Double) -> `Self`?
-InlineAttachmentMetrics.width | let width: Double
-InlineDisplayRun | struct InlineDisplayRun
-InlineDisplayRun.Role | enum Role
-InlineDisplayRun.Role.code | case code
-InlineDisplayRun.Role.customFallback | case customFallback
-InlineDisplayRun.Role.footnoteFallback | case footnoteFallback
-InlineDisplayRun.Role.hardBreak | case hardBreak
-InlineDisplayRun.Role.imageFallback | case imageFallback
-InlineDisplayRun.Role.mathInline | case mathInline
-InlineDisplayRun.Role.rawHTML | case rawHTML
-InlineDisplayRun.Role.softBreak | case softBreak
-InlineDisplayRun.Role.text | case text
-InlineDisplayRun.formula | let formula: PreparedFormula?
-InlineDisplayRun.id | let id: PreparedNodeID
-InlineDisplayRun.image | let image: PreparedImageReference?
-InlineDisplayRun.isFallback | var isFallback: Bool { get }
-InlineDisplayRun.link | let link: LinkReference?
-InlineDisplayRun.richSource | var richSource: RichArtifactSource? { get }
-InlineDisplayRun.role | let role: Role
-InlineDisplayRun.semanticRolePath | let semanticRolePath: [SemanticStyleContract.DocumentStyleRole]
-InlineDisplayRun.sourceRange | let sourceRange: MarkdownSourceRange?
-InlineDisplayRun.text | let text: String
-InlineDisplayRun.traits | let traits: InlineTraits
-InlineTextProjection | struct InlineTextProjection
-InlineTextProjection.init(_:configuration:) | init(_ content: [PreparedInline], configuration: MarkdownConfiguration)
-InlineTextProjection.plainText | var plainText: String { get }
-InlineTextProjection.runs | let runs: [InlineDisplayRun]
 InlineTraits | struct InlineTraits
 InlineTraits.emphasis | static let emphasis: InlineTraits
 InlineTraits.init(rawValue:) | init(rawValue: UInt8)
@@ -93,21 +26,6 @@ InlineTraits.strong | static let strong: InlineTraits
 LinkReference | struct LinkReference
 LinkReference.destination | let destination: String
 LinkReference.title | let title: String
-ListDisplayItem | struct ListDisplayItem
-ListDisplayItem.backendIndex | let backendIndex: Int
-ListDisplayItem.blocks | let blocks: [BlockDisplayProjection]
-ListDisplayItem.checked | let checked: Bool?
-ListDisplayItem.id | let id: PreparedNodeID
-ListDisplayItem.marker | let marker: ListDisplayMarker
-ListDisplayItem.sourceRange | let sourceRange: MarkdownSourceRange?
-ListDisplayMarker | enum ListDisplayMarker
-ListDisplayMarker.bullet | case bullet
-ListDisplayMarker.ordered(number:delimiter:) | case ordered(number: Int, delimiter: MarkdownListDelimiter)
-ListDisplayMarker.text | var text: String { get }
-ListDisplayProjection | struct ListDisplayProjection
-ListDisplayProjection.items | let items: [ListDisplayItem]
-ListDisplayProjection.style | let style: MarkdownListStyle
-ListDisplayProjection.tight | let tight: Bool
 MarkdownImageResourceKey | struct MarkdownImageResourceKey
 MarkdownImageResourceKey.destination | var destination: String { get }
 MarkdownImageResourceKey.init(_:) | init?(_ destination: String)
@@ -158,7 +76,6 @@ MediaDisplaySize | struct MediaDisplaySize
 MediaDisplaySize.fitting(maximumWidth:maximumHeight:) | func fitting(maximumWidth: Double, maximumHeight: Double = 8192) -> MediaDisplaySize?
 MediaDisplaySize.height | let height: Double
 MediaDisplaySize.init(width:height:) | init?(width: Double, height: Double)
-MediaDisplaySize.inlineMetrics | var inlineMetrics: InlineAttachmentMetrics? { get }
 MediaDisplaySize.width | let width: Double
 NativeDiagramLayout | enum NativeDiagramLayout
 NativeDiagramLayout.fit | case fit
@@ -211,7 +128,6 @@ PreparedCodeRun.init(text:scopes:) | init(text: String, scopes: [String])
 PreparedCodeRun.scopes | let scopes: [String]
 PreparedCodeRun.text | let text: String
 PreparedDisplayDocument | struct PreparedDisplayDocument
-PreparedDisplayDocument.blocks | let blocks: [BlockDisplayProjection]
 PreparedDisplayDocument.document | let document: PreparedMarkdownDocument
 PreparedDisplayDocument.init(_:) | init(_ document: PreparedMarkdownDocument)
 PreparedDisplayDocument.revision | var revision: UUID { get }
@@ -224,12 +140,6 @@ PreparedImage | struct PreparedImage
 PreparedImage.alt | let alt: [PreparedInline]
 PreparedImage.destination | let destination: String
 PreparedImage.title | let title: String
-PreparedImageReference | struct PreparedImageReference
-PreparedImageReference.accessibilityLabel | var accessibilityLabel: String { get }
-PreparedImageReference.altText | let altText: String
-PreparedImageReference.destination | let destination: String
-PreparedImageReference.key | var key: MarkdownImageResourceKey? { get }
-PreparedImageReference.title | let title: String
 PreparedInline | struct PreparedInline
 PreparedInline.Content | enum Content
 PreparedInline.Content.code(_:) | case code(String)
@@ -279,11 +189,6 @@ PreparedTableRow.cells | let cells: [PreparedTableCell]
 PreparedTableRow.id | let id: PreparedNodeID
 PreparedTableRow.isHeader | let isHeader: Bool
 PreparedTableRow.sourceRange | let sourceRange: MarkdownSourceRange?
-RawHTMLHighlightInventory | struct RawHTMLHighlightInventory
-RawHTMLHighlightInventory.prepare(_:) | static func prepare(_ display: PreparedDisplayDocument) -> `Self`?
-RawHTMLHighlightInventory.revision | let revision: UUID
-RawHTMLHighlightInventory.source(for:) | func source(for id: PreparedNodeID) -> RawHTMLHighlightSource?
-RawHTMLHighlightInventory.sources | let sources: [RawHTMLHighlightSource]
 RawHTMLHighlightSource | struct RawHTMLHighlightSource
 RawHTMLHighlightSource.Placement | enum Placement
 RawHTMLHighlightSource.Placement.block | case block
@@ -327,9 +232,6 @@ SemanticAccessibilityStrings.Language.english | case english
 SemanticAccessibilityStrings.Language.german | case german
 SemanticAccessibilityStrings.Language.init(rawValue:) | init?(rawValue: String)
 SemanticAccessibilityStrings.backlink(number:ordinal:of:) | func backlink(number: Int, ordinal: Int, of count: Int) -> String
-SemanticAccessibilityStrings.describe(_:) | func describe(_ cell: SemanticTableCellAccessibility) -> String
-SemanticAccessibilityStrings.describe(_:) | func describe(_ value: SemanticBlockAccessibility) -> String?
-SemanticAccessibilityStrings.describe(_:) | func describe(_ value: SemanticInlineAccessibility) -> String
 SemanticAccessibilityStrings.english | static let english: SemanticAccessibilityStrings
 SemanticAccessibilityStrings.footnote(number:) | func footnote(number: Int) -> String
 SemanticAccessibilityStrings.init(_:) | init(_ language: Language)
@@ -355,124 +257,6 @@ SemanticAccessibilityStrings.sequenceUnavailable | var sequenceUnavailable: Stri
 SemanticAccessibilityStrings.sourcePreviewTruncated | var sourcePreviewTruncated: String { get }
 SemanticAccessibilityStrings.task(checked:) | func task(checked: Bool) -> String
 SemanticAccessibilityStrings.thematicBreak | var thematicBreak: String { get }
-SemanticAccessibilityText | enum SemanticAccessibilityText
-SemanticAccessibilityText.backlink(number:ordinal:of:) | static func backlink(number: Int, ordinal: Int, of count: Int) -> String
-SemanticAccessibilityText.describe(_:) | static func describe(_ value: SemanticBlockAccessibility) -> String?
-SemanticAccessibilityText.describe(_:) | static func describe(_ value: SemanticInlineAccessibility) -> String
-SemanticAccessibilityText.linkAction(_:) | static func linkAction(_ text: String) -> String
-SemanticBlockAccessibility | enum SemanticBlockAccessibility
-SemanticBlockAccessibility.displayFormula(source:) | case displayFormula(source: String)
-SemanticBlockAccessibility.heading(level:) | case heading(level: Int)
-SemanticBlockAccessibility.list(ordered:items:checkedTasks:uncheckedTasks:) | case list(ordered: Bool, items: Int, checkedTasks: Int, uncheckedTasks: Int)
-SemanticBlockAccessibility.table(rows:columns:headerRows:) | case table(rows: Int, columns: Int, headerRows: Int)
-SemanticBlockSequence | struct SemanticBlockSequence
-SemanticBlockSequence.blocks | let blocks: [BlockDisplayProjection]
-SemanticBlockSequence.containerBlockID | let containerBlockID: PreparedNodeID?
-SemanticBlockSequence.id | let id: SemanticBlockSequenceID
-SemanticBlockSequence.parent | let parent: SemanticBlockSequenceID?
-SemanticBlockSequenceID | enum SemanticBlockSequenceID
-SemanticBlockSequenceID.document(_:) | case document(UUID)
-SemanticBlockSequenceID.footnote(_:) | case footnote(PreparedNodeID)
-SemanticBlockSequenceID.listItem(_:) | case listItem(PreparedNodeID)
-SemanticBlockSequenceID.quote(_:) | case quote(PreparedNodeID)
-SemanticBlockSequenceIndex | struct SemanticBlockSequenceIndex
-SemanticBlockSequenceIndex.breadcrumbs(to:) | func breadcrumbs(to id: SemanticBlockSequenceID) -> [SemanticBlockSequenceID]?
-SemanticBlockSequenceIndex.childSequences(for:) | func childSequences(for blockID: PreparedNodeID) -> [SemanticBlockSequenceID]
-SemanticBlockSequenceIndex.containingSequence(for:) | func containingSequence(for blockID: PreparedNodeID) -> SemanticBlockSequenceID?
-SemanticBlockSequenceIndex.prepare(_:) | static func prepare(_ display: PreparedDisplayDocument) -> `Self`?
-SemanticBlockSequenceIndex.revision | let revision: UUID
-SemanticBlockSequenceIndex.root | let root: SemanticBlockSequenceID
-SemanticBlockSequenceIndex.sequence(_:) | func sequence(_ id: SemanticBlockSequenceID) -> SemanticBlockSequence?
-SemanticCompoundBlockPlan | struct SemanticCompoundBlockPlan
-SemanticCompoundBlockPlan.Content | enum Content
-SemanticCompoundBlockPlan.Content.endnote(number:sequence:) | case endnote(number: Int, sequence: SemanticBlockSequenceID)
-SemanticCompoundBlockPlan.Content.leaf | case leaf
-SemanticCompoundBlockPlan.Content.list(_:itemSequences:) | case list(SemanticListGeometry, itemSequences: [SemanticBlockSequenceID])
-SemanticCompoundBlockPlan.Content.quote(_:sequence:) | case quote(SemanticQuoteGeometry, sequence: SemanticBlockSequenceID)
-SemanticCompoundBlockPlan.block | let block: BlockDisplayProjection
-SemanticCompoundBlockPlan.content | let content: Content
-SemanticCompoundBlockPlan.id | var id: PreparedNodeID { get }
-SemanticCompoundBlockPlan.rolePath | let rolePath: [SemanticStyleContract.DocumentStyleRole]
-SemanticCompoundCompositionPlan | struct SemanticCompoundCompositionPlan
-SemanticCompoundCompositionPlan.blockAccessibility | var blockAccessibility: [PreparedNodeID : SemanticBlockAccessibility] { get }
-SemanticCompoundCompositionPlan.context | let context: SemanticRoleContextIndex
-SemanticCompoundCompositionPlan.endnoteTargets | var endnoteTargets: [SemanticEndnoteTarget] { get }
-SemanticCompoundCompositionPlan.imageOccurrences | var imageOccurrences: [SemanticImageOccurrence] { get }
-SemanticCompoundCompositionPlan.inlineAccessibility | var inlineAccessibility: [PreparedNodeID : SemanticInlineAccessibility] { get }
-SemanticCompoundCompositionPlan.linkOccurrences | var linkOccurrences: [SemanticLinkOccurrence] { get }
-SemanticCompoundCompositionPlan.prepare(_:selection:) | static func prepare(_ display: PreparedDisplayDocument, selection: SemanticStyleSelection) -> `Self`?
-SemanticCompoundCompositionPlan.revision | let revision: UUID
-SemanticCompoundCompositionPlan.richOccurrences | var richOccurrences: [SemanticRichOccurrence] { get }
-SemanticCompoundCompositionPlan.root | let root: SemanticBlockSequenceID
-SemanticCompoundCompositionPlan.selection | let selection: SemanticStyleSelection
-SemanticCompoundCompositionPlan.sequence(_:) | func sequence(_ id: SemanticBlockSequenceID) -> SemanticCompoundSequencePlan?
-SemanticCompoundGeometry | enum SemanticCompoundGeometry
-SemanticCompoundGeometry.list(_:context:selection:) | static func list(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex, selection: SemanticStyleSelection) -> SemanticListGeometry?
-SemanticCompoundGeometry.quote(_:context:selection:) | static func quote(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex, selection: SemanticStyleSelection) -> SemanticQuoteGeometry?
-SemanticCompoundSequencePlan | struct SemanticCompoundSequencePlan
-SemanticCompoundSequencePlan.blocks | let blocks: [SemanticCompoundBlockPlan]
-SemanticCompoundSequencePlan.breadcrumbs | let breadcrumbs: [SemanticBlockSequenceID]
-SemanticCompoundSequencePlan.containerBlockID | let containerBlockID: PreparedNodeID?
-SemanticCompoundSequencePlan.id | let id: SemanticBlockSequenceID
-SemanticCompoundSequencePlan.parent | let parent: SemanticBlockSequenceID?
-SemanticDecorationProjection | enum SemanticDecorationProjection
-SemanticDecorationProjection.resolve(selection:rolePath:) | static func resolve(selection: SemanticStyleSelection, rolePath: [SemanticStyleContract.DocumentStyleRole]) -> SemanticInlineDecoration?
-SemanticEndnote | struct SemanticEndnote
-SemanticEndnote.blocks | let blocks: [BlockDisplayProjection]
-SemanticEndnote.id | let id: PreparedNodeID
-SemanticEndnote.label | let label: String
-SemanticEndnote.number | let number: Int
-SemanticEndnote.referenceIDs | let referenceIDs: [PreparedNodeID]
-SemanticEndnoteIndex | struct SemanticEndnoteIndex
-SemanticEndnoteIndex.bodyBlockIDs | let bodyBlockIDs: [PreparedNodeID]
-SemanticEndnoteIndex.note(number:) | func note(number: Int) -> SemanticEndnote?
-SemanticEndnoteIndex.notes | let notes: [SemanticEndnote]
-SemanticEndnoteIndex.prepare(_:) | static func prepare(_ display: PreparedDisplayDocument) -> `Self`?
-SemanticEndnoteIndex.reference(for:) | func reference(for id: PreparedNodeID) -> SemanticEndnoteReference?
-SemanticEndnoteIndex.revision | let revision: UUID
-SemanticEndnoteReference | struct SemanticEndnoteReference
-SemanticEndnoteReference.definitionID | let definitionID: PreparedNodeID
-SemanticEndnoteReference.id | let id: PreparedNodeID
-SemanticEndnoteReference.number | let number: Int
-SemanticEndnoteReferenceSite | struct SemanticEndnoteReferenceSite
-SemanticEndnoteReferenceSite.blockID | let blockID: PreparedNodeID
-SemanticEndnoteReferenceSite.ordinal | let ordinal: Int
-SemanticEndnoteReferenceSite.runID | let runID: PreparedNodeID
-SemanticEndnoteTarget | struct SemanticEndnoteTarget
-SemanticEndnoteTarget.definitionBlockID | let definitionBlockID: PreparedNodeID
-SemanticEndnoteTarget.number | let number: Int
-SemanticEndnoteTarget.references | let references: [SemanticEndnoteReferenceSite]
-SemanticForegroundValue | struct SemanticForegroundValue
-SemanticForegroundValue.color | let color: SemanticStyleContract.ResolvedThemeColor
-SemanticForegroundValue.sourceRole | let sourceRole: SemanticStyleContract.DocumentStyleRole
-SemanticGeometryProjection | enum SemanticGeometryProjection
-SemanticGeometryProjection.blockSpacing(selection:role:) | static func blockSpacing(selection: SemanticStyleSelection, role: SemanticStyleContract.DocumentStyleRole) -> SemanticLocalBlockSpacing?
-SemanticGeometryProjection.leading(selection:rolePath:) | static func leading(selection: SemanticStyleSelection, rolePath: [SemanticStyleContract.DocumentStyleRole]) -> SemanticLeadingValue?
-SemanticGeometryProjection.reading(selection:) | static func reading(selection: SemanticStyleSelection) -> SemanticReadingGeometry?
-SemanticGradientAxis | struct SemanticGradientAxis
-SemanticGradientAxis.endX | let endX: Double
-SemanticGradientAxis.endY | let endY: Double
-SemanticGradientAxis.resolve(width:height:degrees:) | static func resolve(width: Double, height: Double, degrees: Double) -> `Self`?
-SemanticGradientAxis.startX | let startX: Double
-SemanticGradientAxis.startY | let startY: Double
-SemanticImageOccurrence | struct SemanticImageOccurrence
-SemanticImageOccurrence.blockID | let blockID: PreparedNodeID
-SemanticImageOccurrence.id | let id: PreparedNodeID
-SemanticImageOccurrence.reference | let reference: PreparedImageReference
-SemanticImageOccurrence.standalone | let standalone: Bool
-SemanticInlineAccessibility | enum SemanticInlineAccessibility
-SemanticInlineAccessibility.formula(source:) | case formula(source: String)
-SemanticInlineAccessibility.image(alt:) | case image(alt: String)
-SemanticInlineDecoration | struct SemanticInlineDecoration
-SemanticInlineDecoration.strike | let strike: Bool
-SemanticInlineDecoration.underlineSources | let underlineSources: [SemanticStyleContract.DocumentStyleRole]
-SemanticLeadingSource | enum SemanticLeadingSource
-SemanticLeadingSource.headingBaseline(_:) | case headingBaseline(SemanticStyleContract.DocumentStyleRole)
-SemanticLeadingSource.role(_:) | case role(SemanticStyleContract.DocumentStyleRole)
-SemanticLeadingSource.windowAdjustment | case windowAdjustment
-SemanticLeadingValue | struct SemanticLeadingValue
-SemanticLeadingValue.ratio | let ratio: Double
-SemanticLeadingValue.source | let source: SemanticLeadingSource
 SemanticLinkOccurrence | struct SemanticLinkOccurrence
 SemanticLinkOccurrence.blockID | let blockID: PreparedNodeID
 SemanticLinkOccurrence.destination | let destination: String
@@ -481,109 +265,6 @@ SemanticLinkOccurrence.runIDs | let runIDs: [PreparedNodeID]
 SemanticLinkOccurrence.text | let text: String
 SemanticLinkOccurrence.title | let title: String
 SemanticLinkOccurrence.url | let url: URL?
-SemanticListGeometry | struct SemanticListGeometry
-SemanticListGeometry.blockID | let blockID: PreparedNodeID
-SemanticListGeometry.indent | let indent: Double
-SemanticListGeometry.items | let items: [SemanticListItemGeometry]
-SemanticListGeometry.markerPosition | let markerPosition: SemanticStyleContract.StyleMarkerPosition
-SemanticListGeometry.role | let role: SemanticStyleContract.DocumentStyleRole
-SemanticListGeometry.spacing | let spacing: SemanticLocalBlockSpacing
-SemanticListGeometry.tight | let tight: Bool
-SemanticListItemGeometry | struct SemanticListItemGeometry
-SemanticListItemGeometry.checked | let checked: Bool?
-SemanticListItemGeometry.childIDs | let childIDs: [PreparedNodeID]
-SemanticListItemGeometry.gapBefore | let gapBefore: Double
-SemanticListItemGeometry.id | let id: PreparedNodeID
-SemanticListItemGeometry.ordinaryMarker | let ordinaryMarker: SemanticOrdinaryMarkerRequest?
-SemanticListItemGeometry.originalMarker | let originalMarker: ListDisplayMarker
-SemanticListItemGeometry.taskMarker | let taskMarker: SemanticTaskMarkerRequest?
-SemanticLocalBlockSpacing | struct SemanticLocalBlockSpacing
-SemanticLocalBlockSpacing.after | let after: Double
-SemanticLocalBlockSpacing.before | let before: Double
-SemanticLocalBlockSpacing.init(before:after:) | init(before: Double, after: Double)
-SemanticMarkerFormatter | enum SemanticMarkerFormatter
-SemanticMarkerFormatter.label(_:kind:) | static func label(_ marker: ListDisplayMarker, kind: SemanticStyleContract.StyleMarkerKind) -> SemanticMarkerLabel?
-SemanticMarkerLabel | enum SemanticMarkerLabel
-SemanticMarkerLabel.bullet(_:) | case bullet(SemanticStyleContract.StyleMarkerKind)
-SemanticMarkerLabel.counter(_:usedDecimalFallback:) | case counter(String, usedDecimalFallback: Bool)
-SemanticNativeFontFamily | enum SemanticNativeFontFamily
-SemanticNativeFontFamily.named(_:) | case named(String)
-SemanticNativeFontFamily.systemMonospaced | case systemMonospaced
-SemanticNativeFontFamily.systemSans | case systemSans
-SemanticNativeFontFamily.systemSerif | case systemSerif
-SemanticNativeFontPlan | struct SemanticNativeFontPlan
-SemanticNativeFontPlan.fallbackFamily | let fallbackFamily: SemanticNativeFontFamily
-SemanticNativeFontPlan.family | let family: SemanticNativeFontFamily
-SemanticNativeFontPlan.pointSize | let pointSize: Double
-SemanticNativeFontPlan.requested | let requested: SemanticTypographyValue
-SemanticNativeFontPlan.resolve(_:availableFamilies:) | static func resolve(_ typography: SemanticTypographyValue, availableFamilies: Set<String>) -> `Self`?
-SemanticNativeFontPlan.usedFamilyFallback | let usedFamilyFallback: Bool
-SemanticOrdinaryMarkerRequest | struct SemanticOrdinaryMarkerRequest
-SemanticOrdinaryMarkerRequest.foreground | let foreground: SemanticForegroundValue
-SemanticOrdinaryMarkerRequest.kind | let kind: SemanticStyleContract.StyleMarkerKind
-SemanticOrdinaryMarkerRequest.typography | let typography: SemanticTypographyValue
-SemanticPaintProjection | enum SemanticPaintProjection
-SemanticPaintProjection.foreground(selection:rolePath:) | static func foreground(selection: SemanticStyleSelection, rolePath: [SemanticStyleContract.DocumentStyleRole]) -> SemanticForegroundValue?
-SemanticPaintProjection.surface(selection:role:) | static func surface(selection: SemanticStyleSelection, role: SemanticStyleContract.DocumentStyleRole) -> SemanticSurfacePaint
-SemanticParagraphAlignmentSource | enum SemanticParagraphAlignmentSource
-SemanticParagraphAlignmentSource.baseline | case baseline
-SemanticParagraphAlignmentSource.role(_:) | case role(SemanticStyleContract.DocumentStyleRole)
-SemanticParagraphHorizontalGeometry | struct SemanticParagraphHorizontalGeometry
-SemanticParagraphHorizontalGeometry.alignment | let alignment: SemanticStyleContract.StyleAlignment
-SemanticParagraphHorizontalGeometry.alignmentSource | let alignmentSource: SemanticParagraphAlignmentSource
-SemanticParagraphHorizontalGeometry.blockID | let blockID: PreparedNodeID
-SemanticParagraphHorizontalGeometry.firstLineIndent | let firstLineIndent: Double
-SemanticParagraphHorizontalGeometry.indentSource | let indentSource: SemanticParagraphIndentSource
-SemanticParagraphHorizontalProjection | enum SemanticParagraphHorizontalProjection
-SemanticParagraphHorizontalProjection.prepare(_:context:selection:) | static func prepare(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex, selection: SemanticStyleSelection) -> SemanticParagraphHorizontalGeometry?
-SemanticParagraphIndentSource | enum SemanticParagraphIndentSource
-SemanticParagraphIndentSource.baseline | case baseline
-SemanticParagraphIndentSource.directListParagraph | case directListParagraph
-SemanticParagraphIndentSource.paragraph | case paragraph
-SemanticQuoteGeometry | struct SemanticQuoteGeometry
-SemanticQuoteGeometry.blockID | let blockID: PreparedNodeID
-SemanticQuoteGeometry.childIDs | let childIDs: [PreparedNodeID]
-SemanticQuoteGeometry.paddingBlock | let paddingBlock: Double
-SemanticQuoteGeometry.paddingEnd | let paddingEnd: Double
-SemanticQuoteGeometry.paddingStart | let paddingStart: Double
-SemanticQuoteGeometry.railColor | let railColor: SemanticStyleContract.ResolvedThemeColor
-SemanticQuoteGeometry.railWidth | let railWidth: Double
-SemanticQuoteGeometry.spacing | let spacing: SemanticLocalBlockSpacing
-SemanticQuoteGeometry.surface | let surface: SemanticSurfacePaint
-SemanticReadingGeometry | struct SemanticReadingGeometry
-SemanticReadingGeometry.leading | let leading: Double
-SemanticReadingGeometry.measure | let measure: SemanticReadingMeasure
-SemanticReadingGeometry.paragraphSpacing | let paragraphSpacing: Double
-SemanticReadingMeasure | enum SemanticReadingMeasure
-SemanticReadingMeasure.logicalPixels(_:) | case logicalPixels(Double)
-SemanticReadingMeasure.zeroAdvanceUnits(_:) | case zeroAdvanceUnits(Int)
-SemanticRichOccurrence | struct SemanticRichOccurrence
-SemanticRichOccurrence.Placement | enum Placement
-SemanticRichOccurrence.Placement.block | case block
-SemanticRichOccurrence.Placement.inline | case inline
-SemanticRichOccurrence.fallback | let fallback: String
-SemanticRichOccurrence.id | let id: PreparedNodeID
-SemanticRichOccurrence.placement | let placement: Placement
-SemanticRichOccurrence.source | let source: RichArtifactSource
-SemanticRoleContextIndex | struct SemanticRoleContextIndex
-SemanticRoleContextIndex.endnoteReference(for:) | func endnoteReference(for id: PreparedNodeID) -> SemanticEndnoteReference?
-SemanticRoleContextIndex.endnotes | let endnotes: SemanticEndnoteIndex?
-SemanticRoleContextIndex.init(_:) | init(_ prepared: PreparedDisplayDocument)
-SemanticRoleContextIndex.rawHTML | let rawHTML: RawHTMLHighlightInventory?
-SemanticRoleContextIndex.rawHTMLSource(for:) | func rawHTMLSource(for id: PreparedNodeID) -> RawHTMLHighlightSource?
-SemanticRoleContextIndex.revision | let revision: UUID
-SemanticRoleContextIndex.rolePath(for:) | func rolePath(for id: PreparedNodeID) -> [SemanticStyleContract.DocumentStyleRole]?
-SemanticSequenceEdges | enum SemanticSequenceEdges
-SemanticSequenceEdges.edges(for:) | static func edges(for sequence: SemanticBlockSequenceID) -> SemanticSequenceEdges
-SemanticSequenceEdges.paragraphsSuppressed | case paragraphsSuppressed
-SemanticSequenceEdges.retained | case retained
-SemanticSequenceEdges.suppressed | case suppressed
-SemanticSequenceSpacing | enum SemanticSequenceSpacing
-SemanticSequenceSpacing.placements(_:edges:) | static func placements(_ entries: [SemanticSequenceSpacingEntry], edges: SemanticSequenceEdges) -> [SemanticLocalBlockSpacing]
-SemanticSequenceSpacingEntry | struct SemanticSequenceSpacingEntry
-SemanticSequenceSpacingEntry.init(spacing:isParagraph:) | init(spacing: SemanticLocalBlockSpacing, isParagraph: Bool)
-SemanticSequenceSpacingEntry.isParagraph | let isParagraph: Bool
-SemanticSequenceSpacingEntry.spacing | let spacing: SemanticLocalBlockSpacing
 SemanticStyleAdmissionError | enum SemanticStyleAdmissionError
 SemanticStyleAdmissionError.inputBudget | case inputBudget
 SemanticStyleAdmissionError.invalidAdjustments | case invalidAdjustments
@@ -882,95 +563,3 @@ SemanticStyleSnapshot.mode(_:) | func mode(_ mode: SemanticStyleContract.Resolve
 SemanticStyleSnapshot.purpose | let purpose: SemanticStylePurpose
 SemanticStyleSnapshot.style(for:mode:) | func style(for role: SemanticStyleContract.DocumentStyleRole, mode: SemanticStyleContract.ResolvedThemeColorMode) -> SemanticStyleContract.ResolvedSemanticStyle?
 SemanticStyleSnapshot.theme | let theme: SemanticStyleContract.ResolvedDocumentTheme
-SemanticSurfacePaint | enum SemanticSurfacePaint
-SemanticSurfacePaint.documentPaper(_:) | case documentPaper(SemanticStyleContract.ResolvedThemeColor)
-SemanticSurfacePaint.explicit(_:) | case explicit(SemanticStyleContract.ResolvedThemeSurface)
-SemanticSurfacePaint.notApplicable | case notApplicable
-SemanticSurfacePaint.outsideProfile | case outsideProfile
-SemanticSurfacePaint.paletteDefault(_:) | case paletteDefault(SemanticStyleContract.ResolvedThemeColor)
-SemanticSurfacePaint.reserved | case reserved
-SemanticSurfacePaint.transparent | case transparent
-SemanticTableCellAccessibility | struct SemanticTableCellAccessibility
-SemanticTableCellAccessibility.column | let column: Int
-SemanticTableCellAccessibility.columnHeader | let columnHeader: String?
-SemanticTableCellAccessibility.init(row:column:isHeader:columnHeader:) | init(row: Int, column: Int, isHeader: Bool, columnHeader: String?)
-SemanticTableCellAccessibility.isHeader | let isHeader: Bool
-SemanticTableCellAccessibility.row | let row: Int
-SemanticTableCellGeometry | struct SemanticTableCellGeometry
-SemanticTableCellGeometry.alignment | let alignment: TableDisplayAlignment
-SemanticTableCellGeometry.column | let column: Int
-SemanticTableCellGeometry.foreground | let foreground: SemanticForegroundValue
-SemanticTableCellGeometry.id | let id: PreparedNodeID
-SemanticTableCellGeometry.runIDs | let runIDs: [PreparedNodeID]
-SemanticTableCellGeometry.surface | let surface: SemanticSurfacePaint
-SemanticTableCellGeometry.typography | let typography: SemanticTypographyValue
-SemanticTableGeometry | struct SemanticTableGeometry
-SemanticTableGeometry.blockID | let blockID: PreparedNodeID
-SemanticTableGeometry.cellPaddingBlock | let cellPaddingBlock: Double
-SemanticTableGeometry.cellPaddingInline | let cellPaddingInline: Double
-SemanticTableGeometry.columns | let columns: [TableDisplayAlignment]
-SemanticTableGeometry.rows | let rows: [SemanticTableRowGeometry]
-SemanticTableGeometry.ruleColor | let ruleColor: SemanticStyleContract.ResolvedThemeColor
-SemanticTableGeometry.ruleWidth | let ruleWidth: Double
-SemanticTableGeometry.spacing | let spacing: SemanticLocalBlockSpacing?
-SemanticTableGeometry.surface | let surface: SemanticSurfacePaint
-SemanticTableGeometry.width | let width: SemanticTableWidthRequest
-SemanticTableProjection | enum SemanticTableProjection
-SemanticTableProjection.prepare(_:context:selection:) | static func prepare(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex, selection: SemanticStyleSelection) -> SemanticTableGeometry?
-SemanticTableRowGeometry | struct SemanticTableRowGeometry
-SemanticTableRowGeometry.bodyOrdinal | let bodyOrdinal: Int?
-SemanticTableRowGeometry.cells | let cells: [SemanticTableCellGeometry]
-SemanticTableRowGeometry.declaredSurface | let declaredSurface: SemanticSurfacePaint
-SemanticTableRowGeometry.id | let id: PreparedNodeID
-SemanticTableRowGeometry.isHeader | let isHeader: Bool
-SemanticTableRowGeometry.surface | let surface: SemanticSurfacePaint
-SemanticTableTrackLayout | struct SemanticTableTrackLayout
-SemanticTableTrackLayout.columnOrigins | let columnOrigins: [Double]
-SemanticTableTrackLayout.columnWidths | let columnWidths: [Double]
-SemanticTableTrackLayout.contentWidth | let contentWidth: Double
-SemanticTableTrackLayout.maximumColumns | static let maximumColumns: Int
-SemanticTableTrackLayout.maximumExtent | static let maximumExtent: Double
-SemanticTableTrackLayout.requiresHorizontalScroll | let requiresHorizontalScroll: Bool
-SemanticTableTrackLayout.resolve(width:availableWidth:preferredColumnWidths:minimumColumnWidths:ruleWidth:) | static func resolve(width: SemanticTableWidthRequest, availableWidth: Double, preferredColumnWidths: [Double], minimumColumnWidths: [Double], ruleWidth: Double) -> `Self`?
-SemanticTableTrackLayout.ruleWidth | let ruleWidth: Double
-SemanticTableTrackLayout.viewportWidth | let viewportWidth: Double
-SemanticTableWidthRequest | enum SemanticTableWidthRequest
-SemanticTableWidthRequest.fillAvailable | case fillAvailable
-SemanticTableWidthRequest.legacyIntrinsic | case legacyIntrinsic
-SemanticTableWidthRequest.maximumLogicalPixels(_:) | case maximumLogicalPixels(Double)
-SemanticTaskMarkerRequest | enum SemanticTaskMarkerRequest
-SemanticTaskMarkerRequest.legacy(checked:) | case legacy(checked: Bool)
-SemanticTaskMarkerRequest.styled(checked:size:foreground:surface:) | case styled(checked: Bool, size: Double, foreground: SemanticStyleContract.ResolvedThemeColor, surface: SemanticSurfacePaint)
-SemanticTextContextDeclarations | struct SemanticTextContextDeclarations
-SemanticTextContextDeclarations.init(selection:rolePath:) | init(selection: SemanticStyleSelection, rolePath: [SemanticStyleContract.DocumentStyleRole])
-SemanticTextContextDeclarations.sourceRole(for:) | func sourceRole(for property: SemanticStyleContract.DocumentStyleProperty) -> SemanticStyleContract.DocumentStyleRole?
-SemanticTypographyProjection | enum SemanticTypographyProjection
-SemanticTypographyProjection.endnoteReference(_:) | static func endnoteReference(_ value: SemanticTypographyValue) -> SemanticTypographyValue
-SemanticTypographyProjection.endnoteReferenceScale | static let endnoteReferenceScale: Double
-SemanticTypographyProjection.resolve(selection:rolePath:) | static func resolve(selection: SemanticStyleSelection, rolePath: [SemanticStyleContract.DocumentStyleRole]) -> SemanticTypographyValue?
-SemanticTypographyValue | struct SemanticTypographyValue
-SemanticTypographyValue.font | let font: SemanticStyleContract.ResolvedThemeFont
-SemanticTypographyValue.logicalFontPixels | let logicalFontPixels: Double
-SemanticTypographyValue.slant | let slant: SemanticStyleContract.StyleFontSlant
-SemanticTypographyValue.weight | let weight: Int
-TableDisplayAlignment | enum TableDisplayAlignment
-TableDisplayAlignment.center | case center
-TableDisplayAlignment.left | case left
-TableDisplayAlignment.none | case none
-TableDisplayAlignment.right | case right
-TableDisplayCell | struct TableDisplayCell
-TableDisplayCell.alignment | let alignment: TableDisplayAlignment
-TableDisplayCell.column | let column: Int
-TableDisplayCell.content | let content: InlineTextProjection
-TableDisplayCell.id | let id: PreparedNodeID
-TableDisplayCell.sourceRange | let sourceRange: MarkdownSourceRange?
-TableDisplayProjection | struct TableDisplayProjection
-TableDisplayProjection.alignments | let alignments: [TableDisplayAlignment]
-TableDisplayProjection.cellAccessibility | var cellAccessibility: [PreparedNodeID : SemanticTableCellAccessibility] { get }
-TableDisplayProjection.maximumSpokenHeaderLength | static let maximumSpokenHeaderLength: Int
-TableDisplayProjection.rows | let rows: [TableDisplayRow]
-TableDisplayRow | struct TableDisplayRow
-TableDisplayRow.cells | let cells: [TableDisplayCell]
-TableDisplayRow.id | let id: PreparedNodeID
-TableDisplayRow.isHeader | let isHeader: Bool
-TableDisplayRow.sourceRange | let sourceRange: MarkdownSourceRange?
