@@ -48,7 +48,11 @@ through a host-supplied authority. The renderer never opens a URL itself.
 
 - RED: the plumbing and stubs are in place. The portable RED was verified on
   Linux with Swift 6.4.3: 113 tests, exactly 1 expected failure (`links.count == 6`).
-- GREEN: follows in its own commit.
+- GREEN: the Core walker groups contiguous equal-reference runs. `NativeSemanticLinks`
+  asks the host only for valid destinations within the budget; each token
+  encodes the revision and the admission index. `route` resolves only its own
+  token table. Portable: 113/113 on Linux (Swift 6.4.3). The native tests are
+  verified by macOS CI (`core (xcode-27)`).
 
 ## Known limitations (disclosed)
 

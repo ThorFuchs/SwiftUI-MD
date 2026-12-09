@@ -32,17 +32,36 @@ public struct NativeSemanticLinks {
 
     public static func prepare(authority: (any NativeLinkAuthority)?,
                                plan: SemanticCompoundCompositionPlan) -> NativeSemanticLinks {
-        .init(revision: plan.revision, admitted: [], refused: [], authority: nil,
-              tokensByRun: [:], occurrenceByToken: [:])
+        var admitted: [SemanticLinkOccurrence] = []
+        var refused: [SemanticLinkOccurrence] = []
+        var tokensByRun: [PreparedNodeID: URL] = [:]
+        var occurrenceByToken: [URL: SemanticLinkOccurrence] = [:]
+        for occurrence in plan.linkOccurrences {
+            // Invalid destinations and the budget refuse before the host is asked.
+            guard let authority, occurrence.url != nil,
+                  admitted.count < maximumOccurrences, authority.admits(occurrence),
+                  let token = URL(string: "\(tokenScheme)://\(plan.revision.uuidString)/\(admitted.count)")
+            else { refused.append(occurrence); continue }
+            admitted.append(occurrence)
+            occurrenceByToken[token] = occurrence
+            for run in occurrence.runIDs { tokensByRun[run] = token }
+        }
+        return .init(revision: plan.revision, admitted: admitted, refused: refused,
+                     authority: admitted.isEmpty ? nil : authority,
+                     tokensByRun: tokensByRun, occurrenceByToken: occurrenceByToken)
     }
 
     /// The token of an admitted run, if any.
-    public func token(forRun id: PreparedNodeID) -> URL? { nil }
+    public func token(forRun id: PreparedNodeID) -> URL? { tokensByRun[id] }
 
     /// Route an activation: own tokens of this revision reach the host
     /// authority; everything else is discarded, never opened by the system.
     @discardableResult
-    public func route(_ url: URL) -> OpenURLAction.Result { .discarded }
+    public func route(_ url: URL) -> OpenURLAction.Result {
+        guard let occurrence = occurrenceByToken[url], let authority else { return .discarded }
+        authority.activate(occurrence)
+        return .handled
+    }
 }
 
 public enum NativeSemanticLinkError: Error, Equatable, Sendable {
