@@ -489,16 +489,17 @@ private func retainPlacementPNG(_ image: CGImage, name: String) throws {
     }
     #expect(valid.sequence(.document(foreign.revision)) == nil)
 
+    // NR09B.7c.1: V1 is refused explicitly for whole and focused
+    // document presentation, never retained through a legacy table.
     let legacySelection = try placementSelection(profile: .markdownV1)
     let legacyPlan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: legacySelection))
-    let legacy = try #require(try NativeSemanticSequenceRenderer.prepare(legacyPlan, availableWidth: 320))
-    let root = try #require(legacy.sequence(legacy.root))
-    let table = try #require(root.blocks.first { if case .table = $0.block.content { true } else { false } })
-    guard case .legacy(let retained, let reason) = table.content,
-          case .table = retained.content else {
-        Issue.record("V1 table must retain explicit legacy disposition"); return
+    #expect(throws: NativeSemanticProfileRefusal.markdownV1) {
+        try NativeSemanticSequenceRenderer.prepare(legacyPlan, availableWidth: 320)
     }
-    #expect(retained.id == table.id && reason == .legacyTableProfile)
+    #expect(throws: NativeSemanticProfileRefusal.markdownV1) {
+        try NativeSemanticSequenceRenderer.prepareFocused(legacyPlan, focusing: legacyPlan.root,
+            availableWidth: 320)
+    }
 }
 #endif
 

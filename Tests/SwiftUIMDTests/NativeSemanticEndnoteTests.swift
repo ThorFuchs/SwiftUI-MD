@@ -194,15 +194,13 @@ private func retainEndnotePNG(_ image: CGImage, name: String) throws {
     #expect(try endnoteCountPixels(image, rgb: 0x0000FF) > 20)
     try retainEndnotePNG(image, name: "raw-html")
 
-    // A non-HTML block is refused; V1 keeps its explicit legacy preview.
+    // A non-HTML block is refused; a V1 document is refused explicitly.
     #expect(NativeSemanticLeafRenderer.prepareRawHTML(try #require(display.blocks.first),
         context: plan.context, selection: selection) == nil)
     let v1 = try endnoteNativeSelection(profile: .markdownV1)
     let v1Plan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: v1))
-    let v1Prepared = try #require(try NativeSemanticSequenceRenderer.prepare(v1Plan, availableWidth: 480))
-    let v1Entry = try #require(v1Prepared.sequence(v1Prepared.root)?.blocks.first { $0.id == html.id })
-    guard case .legacy(_, .deferredSemanticLeaf) = v1Entry.content else {
-        Issue.record("V1 raw HTML must keep its legacy preview"); return
+    #expect(throws: NativeSemanticProfileRefusal.markdownV1) {
+        try NativeSemanticSequenceRenderer.prepare(v1Plan, availableWidth: 480)
     }
 }
 #endif

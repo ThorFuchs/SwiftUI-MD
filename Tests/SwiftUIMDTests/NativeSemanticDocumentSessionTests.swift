@@ -219,4 +219,29 @@ private actor PreparationGate {
     #expect(session.statistics().staleDiscards == 1)
     #expect(shown.display.document.source == "Fast document.")
 }
+// NR09B.7c.1: the session publishes an explicit V1 refusal, never a
+// legacy presentation, and the source request is conserved.
+@Test @MainActor func nr09b7SemanticSessionRefusesMarkdownV1Explicitly() async throws {
+    typealias C = SemanticStyleContract
+    let theme = try SemanticStyleSnapshot.canonicalDefault().theme
+    func v1Mode(_ mode: C.ResolvedThemeMode) -> C.ResolvedThemeMode {
+        .init(mode: mode.mode, paper: mode.paper, ink: mode.ink, accent: mode.accent, muted: mode.muted,
+            rule: mode.rule, code: mode.code, layout: mode.layout,
+            styles: mode.styles.filter { C.ThemeRoleProfile.markdownV1.roles.contains($0.role) })
+    }
+    let v1 = C.ResolvedDocumentTheme(identity: theme.identity, profile: .markdownV1,
+        light: v1Mode(theme.light), dark: v1Mode(theme.dark), diagnostics: theme.diagnostics)
+    let style = try SemanticStyleSnapshot(encodedTheme: JSONEncoder().encode(v1))
+    let source = "# Title\n\n| a |\n| - |\n| b |\n"
+    let request = SemanticMarkdownRequest(source: .init(source), style: style)
+    let session = NativeSemanticDocumentSession()
+    let current = inputs(request)
+    await session.load(current, resources: nil, highlighting: nil, richProvider: nil)
+    guard case .failed(let reason) = session.phase(for: current) else {
+        Issue.record("A V1 style must be refused explicitly"); return
+    }
+    #expect(reason == NativeSemanticProfileRefusal.markdownV1.description)
+    #expect(session.statistics().nativePreparations == 0)
+    #expect(request.source.source == source)
+}
 #endif

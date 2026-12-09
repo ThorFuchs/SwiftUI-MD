@@ -219,15 +219,12 @@ private func retainLeafPNG(_ image: CGImage, name: String) throws {
     #expect(try countPixels(image, rgb: 0xFF0000) >= 400)   // full-width rule
     try retainLeafPNG(image, name: "leaves")
 
-    // V1 keeps its explicit legacy disposition until V1 retirement.
+    // NR09B.7c.1: V1 is refused explicitly; no legacy leaf disposition.
     let v1 = try leafSelection(profile: .markdownV1)
     let v1Plan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: v1))
-    let v1Prepared = try #require(try NativeSemanticSequenceRenderer.prepare(v1Plan, availableWidth: 480))
-    let v1Root = try #require(v1Prepared.sequence(v1Prepared.root))
-    let reasons = v1Root.blocks.compactMap { entry -> NativeSemanticLeafFallbackReason? in
-        if case .legacy(_, let reason) = entry.content { return reason } else { return nil }
+    #expect(throws: NativeSemanticProfileRefusal.markdownV1) {
+        try NativeSemanticSequenceRenderer.prepare(v1Plan, availableWidth: 480)
     }
-    #expect(reasons.filter { $0 == .legacyProfile }.count == 4)
     #expect(Array(display.document.source.utf8) == Array(leafSource.utf8))
 }
 #endif

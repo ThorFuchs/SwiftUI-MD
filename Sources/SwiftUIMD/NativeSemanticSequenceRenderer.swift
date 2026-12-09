@@ -3,6 +3,17 @@ import Foundation
 import SwiftUI
 import SwiftUIMDCore
 
+/// NR09B.7c.1: native document presentation admits only the
+/// `markdownV2` role profile. V1 is refused explicitly, never rendered
+/// through a legacy fallback.
+public enum NativeSemanticProfileRefusal: Error, Equatable, Sendable, CustomStringConvertible {
+    case markdownV1
+
+    public var description: String {
+        "The native semantic renderer admits only the markdownV2 role profile; markdownV1 is refused."
+    }
+}
+
 /// Explicitly retained legacy leaf disposition, not a semantic paint claim.
 public enum NativeSemanticLeafFallbackReason: Equatable, Sendable {
     case deferredSemanticLeaf
