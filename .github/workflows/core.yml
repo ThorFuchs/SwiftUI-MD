@@ -14,11 +14,17 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   core:
+    # The macOS leg runs on the owner's self-hosted Mac Studio runner
+    # (Docs/SELF-HOSTED-MAC-RUNNER.md). Code from forked pull requests never
+    # reaches that machine: for them the matrix holds the hosted Ubuntu leg
+    # only. Pushes to main, manual dispatch and same-repository pull requests
+    # (write access required) run both legs.
+    name: core (${{ matrix.target.label }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, xcode-27]
-    runs-on: ${{ matrix.os }}
+        target: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && '[{"label":"ubuntu-24.04","runner":["ubuntu-24.04"]},{"label":"xcode-27","runner":["self-hosted","macOS","ARM64","swiftuimd-xcode-27"]}]' || '[{"label":"ubuntu-24.04","runner":["ubuntu-24.04"]}]') }}
+    runs-on: ${{ matrix.target.runner }}
     timeout-minutes: 120
     env:
       PYTHONDONTWRITEBYTECODE: '1'
@@ -231,6 +237,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: swiftuimd-qualification-${{ matrix.os }}
+          name: swiftuimd-qualification-${{ matrix.target.label }}
           path: ${{ runner.temp }}/swiftuimd-evidence/
           if-no-files-found: warn
