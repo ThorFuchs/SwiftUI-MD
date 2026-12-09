@@ -31,7 +31,8 @@ jobs:
       - name: Install swift.org Swift 6.4.3 toolchain
         run: |
           set -euo pipefail
-          sw_vers
+          mkdir -p "$RUNNER_TEMP/evidence"
+          sw_vers | tee "$RUNNER_TEMP/evidence/macos15-os.txt"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/$SWIFT_PKG" "$SWIFT_URL"
           pkgutil --check-signature "$RUNNER_TEMP/$SWIFT_PKG"
           sudo installer -pkg "$RUNNER_TEMP/$SWIFT_PKG" -target /
@@ -41,38 +42,74 @@ jobs:
         run: |
           set -o pipefail
           export TOOLCHAINS="$(plutil -extract CFBundleIdentifier raw /Library/Developer/Toolchains/swift-6.4.3-RELEASE.xctoolchain/Info.plist)"
-          swift --version
-          swift test 2>&1 | tee "$RUNNER_TEMP/macos15-tests.log" | grep -E "Test run with|failed|error:" 
-  ios-18:
-    # Actual iOS 18 runtime: the macos-15 image carries the iOS 18.5/18.6
-    # simulator runtimes; Xcode 27 cannot download them. Probe whether
-    # Xcode 26.3 builds the Swift 6.4 package with the swift.org toolchain.
-    name: runtime (iOS 18 Simulator)
-    runs-on: macos-15
-    timeout-minutes: 120
+          swift --version | tee "$RUNNER_TEMP/evidence/macos15-swift-version.txt"
+          swift test 2>&1 | tee "$RUNNER_TEMP/evidence/macos15-root-tests.log"
+          python3 Scripts/verify-nr09b-context.py root "$RUNNER_TEMP/evidence/macos15-root-tests.log"
+      - name: Retain macOS 15 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-macos-15
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: warn
+  ios-18-build:
+    # Xcode 26.3 (Swift 6.2.4) cannot load tools-version 6.4 manifests and
+    # Xcode 27 cannot download iOS 18 simulator runtimes. So the test
+    # products are built here with Xcode 27.2 (deployment target iOS 18.0,
+    # from the manifest) and run on the macos-15 image's iOS 18 simulator.
+    name: runtime (iOS 18 build)
+    runs-on: xcode-27
+    timeout-minutes: 90
     env:
-      SWIFT_PKG: swift-6.4.3-RELEASE-osx.pkg
-      SWIFT_URL: https://download.swift.org/swift-6.4.3-release/xcode/swift-6.4.3-RELEASE/swift-6.4.3-RELEASE-osx.pkg
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Install swift.org Swift 6.4.3 toolchain
-        run: |
-          set -euo pipefail
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$SWIFT_PKG" "$SWIFT_URL"
-          pkgutil --check-signature "$RUNNER_TEMP/$SWIFT_PKG" | grep -F 'Developer ID Installer: Swift Open Source (V9AUD2URP3)'
-          sudo installer -pkg "$RUNNER_TEMP/$SWIFT_PKG" -target /
-      - name: Root tests on iOS 18 Simulator
+      - name: Build root tests for iOS Simulator
         run: |
           set -o pipefail
-          export TOOLCHAINS="$(plutil -extract CFBundleIdentifier raw /Library/Developer/Toolchains/swift-6.4.3-RELEASE.xctoolchain/Info.plist)"
-          echo "TOOLCHAINS=$TOOLCHAINS"
-          xcrun swift --version
+          xcodebuild -version
+          xcodebuild build-for-testing -scheme SwiftUI-MD-Package -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/derived" 2>&1 | tail -30
+          cd "$RUNNER_TEMP/derived/Build/Products"
+          ls
+          tar -czf "$RUNNER_TEMP/ios-products.tgz" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-18-products
+          path: ${{ runner.temp }}/ios-products.tgz
+          retention-days: 3
+  ios-18:
+    name: runtime (iOS 18 Simulator)
+    needs: ios-18-build
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-18-products
+          path: ${{ runner.temp }}/in
+      - name: Root tests on iOS 18.6 Simulator
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/products" "$RUNNER_TEMP/evidence"
+          tar -xzf "$RUNNER_TEMP/in/ios-products.tgz" -C "$RUNNER_TEMP/products"
+          ls "$RUNNER_TEMP/products"
+          run="$(ls "$RUNNER_TEMP"/products/*.xctestrun | head -1)"
+          echo "xctestrun: $run"
           udid="$(xcrun simctl create nr103-iphone com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro com.apple.CoreSimulator.SimRuntime.iOS-18-6)"
-          echo "device $udid"
-          xcodebuild -list 2>&1 | tail -20
-          xcodebuild test -scheme SwiftUI-MD-Package -destination "id=$udid" \
-            -derivedDataPath "$RUNNER_TEMP/derived" 2>&1 | tee "$RUNNER_TEMP/ios.log" | tail -80
+          xcrun simctl list devices | grep "$udid" | tee "$RUNNER_TEMP/evidence/ios-device.txt"
+          xcodebuild test-without-building -xctestrun "$run" -destination "id=$udid" \
+            -resultBundlePath "$RUNNER_TEMP/evidence/ios18.xcresult" 2>&1 | tee "$RUNNER_TEMP/evidence/ios18-tests.log" | tail -60
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/evidence/ios18.xcresult" --format json | tee "$RUNNER_TEMP/evidence/ios18-summary.json"
+      - name: Retain iOS 18 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-ios-18
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: warn
