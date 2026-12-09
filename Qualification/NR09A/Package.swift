@@ -7,6 +7,8 @@ import PackageDescription
 let package = Package(
     name: "SwiftUIMDSemanticStyleQualification",
     platforms: [.macOS(.v15), .iOS(.v18)],
+    // NR09D: the cross-renderer qualification consumes the same donor model.
+    products: [.library(name: "CanonicalThemeWitness", targets: ["CanonicalThemeWitness"])],
     dependencies: [.package(name: "SwiftUI-MD", path: "../..")],
     targets: [
         .target(name: "CanonicalThemeWitness"),

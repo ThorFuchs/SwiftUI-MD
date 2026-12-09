@@ -108,7 +108,9 @@ jobs:
           python3 Scripts/generate-nr09a-style-contract.py --check
           swift package --package-path Qualification/NR09A resolve
           python3 Scripts/verify-nr09b-producer.py witness
-          swift test --package-path Qualification/NR09A 2>&1 | tee "$RUNNER_TEMP/swiftuimd-evidence/nr09a-witness-tests.log"
+          NR09D_MATRIX_OUT="$RUNNER_TEMP/swiftuimd-evidence/nr09d-declaration-matrix.md" \
+            swift test --package-path Qualification/NR09A 2>&1 | tee "$RUNNER_TEMP/swiftuimd-evidence/nr09a-witness-tests.log"
+          diff -u Docs/NR09D-DECLARATION-MATRIX.md "$RUNNER_TEMP/swiftuimd-evidence/nr09d-declaration-matrix.md"
           python3 Scripts/verify-nr09b-context.py witness "$RUNNER_TEMP/swiftuimd-evidence/nr09a-witness-tests.log"
           python3 Scripts/verify-nr09b-producer.py witness
       - name: Verify embedded canonical default style
@@ -153,6 +155,19 @@ jobs:
           python3 Scripts/verify-nr08d-evidence.py tests integrated "$SWIFTUIMD_INTEGRATED_EVIDENCE_DIR/tests.log"
           python3 Scripts/verify-nr08d-evidence.py integrated-receipt "$SWIFTUIMD_INTEGRATED_EVIDENCE_DIR"
           python3 Scripts/verify-nr09b-producer.py integrated
+      - name: Cross-renderer computed comparison (NR09D.2)
+        if: runner.os == 'macOS'
+        env:
+          SWIFTUIMD_NR09D_EVIDENCE_DIR: ${{ runner.temp }}/swiftuimd-evidence/nr09d
+        run: |
+          mkdir -p "$SWIFTUIMD_NR09D_EVIDENCE_DIR"
+          set -o pipefail
+          swift package --package-path Qualification/NR09D resolve
+          python3 Scripts/verify-nr09b-producer.py comparison
+          swift test --package-path Qualification/NR09D 2>&1 | tee "$SWIFTUIMD_NR09D_EVIDENCE_DIR/tests.log"
+          test -s "$SWIFTUIMD_NR09D_EVIDENCE_DIR/nr09d-side-by-side-light.png"
+          test -s "$SWIFTUIMD_NR09D_EVIDENCE_DIR/nr09d-side-by-side-dark.png"
+          test -s "$SWIFTUIMD_NR09D_EVIDENCE_DIR/nr09d-computed-matrix.md"
       - name: Build integrated specimen
         if: runner.os == 'macOS'
         run: swift build --package-path Qualification/NR08D --product SwiftUIMDIntegratedSpecimen
