@@ -82,3 +82,10 @@ fail by name on macOS. Custody must already pass.
 - Only `HeadlessInput.math` with the established OpenType selection is used.
   The 20 versioned routes and the structural selection are not admitted.
 - A visual comparison with KaTeX output is not part of this wave (NR09D).
+
+### RED correction
+
+`3cb6cf6` imported `SwiftMathNative`, which is the engine's product name. The
+module behind that product is `RhoeMathHeadless`. `3cb6cf6` therefore cannot
+compile and is not the observed RED. The stub now imports `RhoeMathHeadless`;
+the tests are unchanged.
