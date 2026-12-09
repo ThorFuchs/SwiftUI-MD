@@ -6,9 +6,6 @@ import SwiftUIMDCore
 /// Disclosed limits of the NR09B.6c.3 semantic leaves. Each is a
 /// visible preparation receipt, never a silent capability claim.
 public enum NativeSemanticLeafIssue: Equatable, Sendable {
-    /// Math/diagram artwork binding joins with the native math provider;
-    /// the exact source is shown instead of artwork.
-    case richArtworkBindingDeferred
     /// The canonical pre inset is not part of the admitted vocabulary.
     case codeInsetNotProjected
     /// Display math is a rich-content role outside the V2 profile; local
@@ -31,6 +28,9 @@ public struct NativeSemanticCodeBlockPreparation {
     public let rolePath: [SemanticStyleContract.DocumentStyleRole]
     public let literal: String
     public let info: String
+    /// Explicitly named math/mermaid fence in a display-math or diagram
+    /// context; host-bound artwork may replace the literal (NR09B.7b.2).
+    public let artifact: RichArtifactSource?
     public let font: NativeSemanticFontResolution
     public let foreground: SemanticForegroundValue
     public let surface: SemanticSurfacePaint
@@ -49,6 +49,8 @@ public struct NativeSemanticRulePreparation {
 public struct NativeSemanticDisplayMathPreparation {
     public let blockID: PreparedNodeID
     public let rolePath: [SemanticStyleContract.DocumentStyleRole]
+    /// Exact typed formula identity for host-bound artwork (NR09B.7b.2).
+    public let artifact: RichArtifactSource
     public let source: String
     public let font: NativeSemanticFontResolution
     public let foreground: SemanticForegroundValue
@@ -91,15 +93,12 @@ public enum NativeSemanticLeafRenderer {
         case .outsideProfile, .reserved, .notApplicable: return nil
         default: break
         }
-        var diagnostics: [NativeSemanticLeafIssue] = [.codeInsetNotProjected]
-        // NR09B.7b.1: explicit fences bind host highlights at presentation
-        // (NativeSemanticCodeHighlights); no analysis happens here.
-        if path.last == .displayMath || path.last == .diagram {
-            diagnostics.append(.richArtworkBindingDeferred)
-        }
+        // NR09B.7b.1/7b.2: highlights and rich artwork bind at presentation
+        // (NativeSemanticCodeHighlights, NativeSemanticRichArtwork).
+        let artifact = path.last == .displayMath || path.last == .diagram ? RichArtifactSource(code: code) : nil
         return .init(blockID: block.id, rolePath: path, literal: code.literal, info: code.info,
-            font: font, foreground: foreground, surface: surface, spacing: spacing,
-            diagnostics: diagnostics)
+            artifact: artifact, font: font, foreground: foreground, surface: surface, spacing: spacing,
+            diagnostics: [.codeInsetNotProjected])
     }
 
     /// Exact typed raw HTML block literal in code typography and surface.
@@ -123,7 +122,7 @@ public enum NativeSemanticLeafRenderer {
         default: break
         }
         return .init(blockID: block.id, rolePath: path, literal: source.source, info: "",
-            font: font, foreground: foreground, surface: surface, spacing: spacing,
+            artifact: nil, font: font, foreground: foreground, surface: surface, spacing: spacing,
             diagnostics: [.codeInsetNotProjected, .rawHTMLShownAsSource])
     }
 
@@ -149,9 +148,10 @@ public enum NativeSemanticLeafRenderer {
               let foreground = SemanticPaintProjection.foreground(selection: selection, rolePath: path),
               let spacing = SemanticGeometryProjection.blockSpacing(selection: selection, role: .paragraph),
               validSpacing(spacing) else { return nil }
-        return .init(blockID: block.id, rolePath: path, source: formula.fallback, font: font,
-            foreground: foreground, spacing: spacing,
-            diagnostics: [.richArtworkBindingDeferred, .displayMathSpacingFromParagraph])
+        return .init(blockID: block.id, rolePath: path,
+            artifact: .init(kind: .mathDisplay, source: formula.literal), source: formula.fallback,
+            font: font, foreground: foreground, spacing: spacing,
+            diagnostics: [.displayMathSpacingFromParagraph])
     }
 }
 
@@ -160,8 +160,34 @@ public enum NativeSemanticLeafRenderer {
 struct NativeSemanticCodeBlockView: View {
     let preparation: NativeSemanticCodeBlockPreparation
     @Environment(\.nativeSemanticCodeHighlights) private var highlights
+    @Environment(\.nativeSemanticBlockArtwork) private var artwork
+    @Environment(\.nativeDiagramLayout) private var diagramLayout
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        switch preparation.artifact.flatMap({ artwork?.resolution(for: preparation.blockID, source: $0) }) {
+        case .ready(let art)?:
+            Group {
+                if art.request.content.kind == .mermaid {
+                    NativeDiagramView(artwork: art, layout: diagramLayout)
+                } else {
+                    NativeRichPDFView(artwork: art)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, CGFloat(preparation.spacing.before))
+            .padding(.bottom, CGFloat(preparation.spacing.after))
+        case .failed(_, let diagnostic)?:
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: String(diagnostic.prefix(500)))
+                    .font(.caption).foregroundStyle(.secondary)
+                literal
+            }
+        case nil:
+            literal
+        }
+    }
+
+    @ViewBuilder private var literal: some View {
         let ink = nativePaintColor(preparation.foreground.color)
         VStack(alignment: .leading, spacing: 8) {
             if !preparation.info.isEmpty {
@@ -206,8 +232,27 @@ struct NativeSemanticRuleView: View {
 @MainActor
 struct NativeSemanticDisplayMathView: View {
     let preparation: NativeSemanticDisplayMathPreparation
+    @Environment(\.nativeSemanticBlockArtwork) private var artwork
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        switch artwork?.resolution(for: preparation.blockID, source: preparation.artifact) {
+        case .ready(let art)?:
+            NativeRichPDFView(artwork: art)
+                .frame(maxWidth: .infinity)
+                .padding(.top, CGFloat(preparation.spacing.before))
+                .padding(.bottom, CGFloat(preparation.spacing.after))
+        case .failed(_, let diagnostic)?:
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: String(diagnostic.prefix(500)))
+                    .font(.caption).foregroundStyle(.secondary)
+                source
+            }
+        case nil:
+            source
+        }
+    }
+
+    @ViewBuilder private var source: some View {
         Text(verbatim: preparation.source)
             .font(preparation.font.font)
             .foregroundStyle(nativePaintColor(preparation.foreground.color))

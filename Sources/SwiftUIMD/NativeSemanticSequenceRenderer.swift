@@ -412,17 +412,20 @@ public enum NativeSemanticSequenceRenderer {
 public struct NativeSemanticFocusedSequenceView: View {
     public let preparation: NativeSemanticFocusedPreparation
     private let codeHighlights: NativeSemanticCodeHighlights?
+    private let blockArtwork: NativeSemanticBlockArtwork?
 
-    /// Highlights of another revision are not bound.
+    /// Bindings of another revision are not bound.
     public init(preparation: NativeSemanticFocusedPreparation,
-        codeHighlights: NativeSemanticCodeHighlights? = nil) {
+        codeHighlights: NativeSemanticCodeHighlights? = nil,
+        richArtwork: NativeSemanticRichArtwork? = nil) {
         self.preparation = preparation
         self.codeHighlights = codeHighlights?.revision == preparation.revision ? codeHighlights : nil
+        self.blockArtwork = richArtwork?.revision == preparation.revision ? richArtwork?.blocks : nil
     }
 
     public var body: some View {
         NativeSemanticSequencePresentation(sequences: preparation.sequences,
-            id: preparation.focus, codeHighlights: codeHighlights)
+            id: preparation.focus, codeHighlights: codeHighlights, blockArtwork: blockArtwork)
     }
 }
 
@@ -432,20 +435,24 @@ public struct NativeSemanticSequenceView: View {
     /// The selected original sequence, at its already prepared width.
     public let sequenceID: SemanticBlockSequenceID
     private let codeHighlights: NativeSemanticCodeHighlights?
+    private let blockArtwork: NativeSemanticBlockArtwork?
 
-    /// Highlights of another revision are not bound.
+    /// Bindings of another revision are not bound.
     public init(preparation: NativeSemanticDocumentPreparation,
-        codeHighlights: NativeSemanticCodeHighlights? = nil) {
+        codeHighlights: NativeSemanticCodeHighlights? = nil,
+        richArtwork: NativeSemanticRichArtwork? = nil) {
         self.preparation = preparation
         self.sequenceID = preparation.root
         self.codeHighlights = codeHighlights?.revision == preparation.revision ? codeHighlights : nil
+        self.blockArtwork = richArtwork?.revision == preparation.revision ? richArtwork?.blocks : nil
     }
 
     /// Read-only structural focus on a sequence admitted by this exact
     /// preparation. No new layout, parse, provider requests or edit grant.
     public init?(preparation: NativeSemanticDocumentPreparation,
         focusing sequenceID: SemanticBlockSequenceID,
-        codeHighlights: NativeSemanticCodeHighlights? = nil) {
+        codeHighlights: NativeSemanticCodeHighlights? = nil,
+        richArtwork: NativeSemanticRichArtwork? = nil) {
         // Membership in the immutable preparation is the authority.
         // Foreign revisions and unadmitted/deferred sequences have no entry.
         if case .footnote = sequenceID { return nil }
@@ -453,11 +460,12 @@ public struct NativeSemanticSequenceView: View {
         self.preparation = preparation
         self.sequenceID = sequenceID
         self.codeHighlights = codeHighlights?.revision == preparation.revision ? codeHighlights : nil
+        self.blockArtwork = richArtwork?.revision == preparation.revision ? richArtwork?.blocks : nil
     }
 
     public var body: some View {
         NativeSemanticSequencePresentation(sequences: preparation.sequences, id: sequenceID,
-            codeHighlights: codeHighlights)
+            codeHighlights: codeHighlights, blockArtwork: blockArtwork)
     }
 }
 
@@ -468,10 +476,12 @@ private struct NativeSemanticSequencePresentation: View {
     let sequences: [SemanticBlockSequenceID: NativeSemanticSequencePlacement]
     let id: SemanticBlockSequenceID
     let codeHighlights: NativeSemanticCodeHighlights?
+    let blockArtwork: NativeSemanticBlockArtwork?
 
     var body: some View {
         NativeSemanticSequenceContent(sequences: sequences, id: id)
             .environment(\.nativeSemanticCodeHighlights, codeHighlights)
+            .environment(\.nativeSemanticBlockArtwork, blockArtwork)
             // The immutable preparation is the sole binding authority in
             // this slice. No inherited legacy provider state can rebind it.
             .nativeRichArtifacts([:])

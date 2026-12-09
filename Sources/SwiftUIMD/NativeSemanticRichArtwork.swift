@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import SwiftUI
+import SwiftUIMDCore
+
+/// Sendable block-artwork selection carried to leaf views of one revision.
+struct NativeSemanticBlockArtwork: Sendable {
+    let revision: UUID
+    let values: [PreparedNodeID: NativeRichResolution]
+
+    /// Exact occurrence and exact typed source; anything else stays literal.
+    func resolution(for id: PreparedNodeID, source: RichArtifactSource) -> NativeRichResolution? {
+        guard id.revision == revision, let value = values[id], value.source == source else { return nil }
+        return value
+    }
+}
+
+/// NR09B.7b.2: host-completed rich artwork bound to the actual occurrences
+/// of one semantic plan (`SemanticCompoundCompositionPlan.richOccurrences`).
+/// Display formulas and named math/mermaid fences select artwork or a
+/// visible failure at presentation. Inline formulas become measured
+/// attachments for the next semantic preparation, so text layout reserves
+/// their geometry. No provider is started here; unbound occurrences keep
+/// their readable source.
+public struct NativeSemanticRichArtwork {
+    /// The established request budget of the rich document session.
+    public static let maximumOccurrences = 32
+    public static let maximumArtworkBytes = 32 * 1024 * 1024
+
+    public let revision: UUID
+    let blocks: NativeSemanticBlockArtwork
+    /// Pass to `NativeSemanticSequenceRenderer.prepare(_:availableWidth:attachments:)`.
+    public let inlineAttachments: [PreparedNodeID: NativeInlineAttachment]
+
+    public var blockIDs: Set<PreparedNodeID> { Set(blocks.values.keys) }
+
+    @MainActor
+    public static func prepare(_ resolutions: [PreparedNodeID: NativeRichResolution],
+        plan: SemanticCompoundCompositionPlan) -> Self {
+        // NR09B.7b.2 RED scaffold: no occurrence is bound yet.
+        .init(revision: plan.revision, blocks: .init(revision: plan.revision, values: [:]),
+            inlineAttachments: [:])
+    }
+}
+
+private struct NativeSemanticBlockArtworkKey: EnvironmentKey {
+    static let defaultValue: NativeSemanticBlockArtwork? = nil
+}
+
+extension EnvironmentValues {
+    var nativeSemanticBlockArtwork: NativeSemanticBlockArtwork? {
+        get { self[NativeSemanticBlockArtworkKey.self] }
+        set { self[NativeSemanticBlockArtworkKey.self] = newValue }
+    }
+}

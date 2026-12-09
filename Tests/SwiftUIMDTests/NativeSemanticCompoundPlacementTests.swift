@@ -428,7 +428,7 @@ private func retainPlacementPNG(_ image: CGImage, name: String) throws {
                 Issue.record("Expected original code"); continue
             }
             #expect(code.literal == original.literal && code.info == original.info)
-            #expect(code.diagnostics.contains(.richArtworkBindingDeferred))
+            #expect(code.diagnostics == [.codeInsetNotProjected])
         case .rule(let rule):
             semanticLeaves += 1
             #expect(rule.blockID == entry.id)

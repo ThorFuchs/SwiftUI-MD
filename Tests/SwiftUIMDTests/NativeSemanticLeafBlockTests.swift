@@ -144,8 +144,10 @@ private func retainLeafPNG(_ image: CGImage, name: String) throws {
     let mermaid = try #require(NativeSemanticLeafRenderer.prepareCode(codes[1],
         context: plan.context, selection: selection))
     #expect(mermaid.rolePath == [.body, .code, .diagram])
-    #expect(mermaid.diagnostics.contains(.richArtworkBindingDeferred))
-    #expect(mermaid.diagnostics == [.codeInsetNotProjected, .richArtworkBindingDeferred])
+    // NR09B.7b.2: artwork binds at presentation to the exact typed fence.
+    #expect(mermaid.diagnostics == [.codeInsetNotProjected])
+    #expect(mermaid.artifact?.kind == .mermaid)
+    #expect(swift.artifact == nil)
 
     // Wrong block kind and foreign revision are refused, never guessed.
     let paragraph = try #require(display.blocks.first)
@@ -177,7 +179,8 @@ private func retainLeafPNG(_ image: CGImage, name: String) throws {
     #expect(math.foreground.color.rgb == 0x111111 && math.foreground.sourceRole == .body)
     #expect(math.font.plan.requested.logicalFontPixels == 18)
     #expect(math.spacing.before == 2 && math.spacing.after == 10)
-    #expect(math.diagnostics == [.richArtworkBindingDeferred, .displayMathSpacingFromParagraph])
+    #expect(math.diagnostics == [.displayMathSpacingFromParagraph])
+    #expect(math.artifact == RichArtifactSource(kind: .mathDisplay, source: formula.literal))
 
     #expect(NativeSemanticLeafRenderer.prepareRule(mathBlock, context: plan.context, selection: selection) == nil)
     #expect(NativeSemanticLeafRenderer.prepareDisplayMath(ruleBlock, context: plan.context, selection: selection) == nil)
