@@ -45,3 +45,12 @@ GREEN additionally updates the existing
 `nr09bIntegratedRecursiveRendererRoutesExactAttachmentsAndRetainsFallbackLeaves`
 expectation (code/rule are now semantic; only the raw HTML leaf stays legacy)
 and requires the new PNG. No dependency, pin or platform floor change.
+
+## Observed RED
+
+RED `86eca29` did **not** reach the intended RED: the macOS job
+([147932716895](https://github.com/ThorFuchs/SwiftUI-MD/actions/runs/48195106636/job/147932716895))
+failed at test compilation because the witnesses called the internal
+`SemanticLocalBlockSpacing` initializer. The fix compares `before`/`after`
+fields; no production or assertion change. A valid scaffold RED was therefore
+not observed for this slice; GREEN qualification is judged on the fixed head.

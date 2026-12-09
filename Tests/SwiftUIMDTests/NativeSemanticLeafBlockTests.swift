@@ -128,7 +128,7 @@ private func retainLeafPNG(_ image: CGImage, name: String) throws {
     #expect(swift.foreground.color.rgb == 0x0000FF && swift.foreground.sourceRole == .code)
     #expect(swift.surface == .explicit(.solid(.init(hex: "#00FF00")!)))
     // Code has no admitted local spacing property: canonical pre baseline.
-    #expect(swift.spacing == .init(before: 0, after: 20))
+    #expect(swift.spacing.before == 0 && swift.spacing.after == 20)
     #expect(swift.diagnostics == [.codeInsetNotProjected, .codeHighlightBindingDeferred])
 
     let mermaid = try #require(NativeSemanticLeafRenderer.prepareCode(codes[1],
@@ -155,7 +155,7 @@ private func retainLeafPNG(_ image: CGImage, name: String) throws {
         context: plan.context, selection: selection))
     #expect(rule.blockID == ruleBlock.id)
     #expect(rule.foreground.color.rgb == 0xFF0000 && rule.foreground.sourceRole == .thematicBreak)
-    #expect(rule.spacing == .init(before: 6, after: 14))
+    #expect(rule.spacing.before == 6 && rule.spacing.after == 14)
 
     let mathBlock = try #require(display.blocks.first { if case .mathDisplay = $0.content { true } else { false } })
     guard case .mathDisplay(let formula) = mathBlock.content else { Issue.record("Expected formula"); return }
@@ -166,7 +166,7 @@ private func retainLeafPNG(_ image: CGImage, name: String) throws {
     // Outside-profile rich role: inherited body context, disclosed spacing.
     #expect(math.foreground.color.rgb == 0x111111 && math.foreground.sourceRole == .body)
     #expect(math.font.plan.requested.logicalFontPixels == 18)
-    #expect(math.spacing == .init(before: 2, after: 10))
+    #expect(math.spacing.before == 2 && math.spacing.after == 10)
     #expect(math.diagnostics == [.richArtworkBindingDeferred, .displayMathSpacingFromParagraph])
 
     #expect(NativeSemanticLeafRenderer.prepareRule(mathBlock, context: plan.context, selection: selection) == nil)
