@@ -68,3 +68,6 @@ RED scaffold: the session prepares the source but never publishes a
 presentation. Expected RED: native 104 start, 101 pass, and exactly the three
 new witnesses fail. Portable is unchanged at 112. No dependency, pin or
 platform floor changes.
+
+GREEN connects the pipeline described above. The native result is confirmed
+only by macOS CI.

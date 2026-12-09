@@ -139,10 +139,168 @@ final class NativeSemanticDocumentSession {
     func load(_ inputs: NativeSemanticPresentationInputs, resources: NativeImageResources?,
         highlighting: NativeCodeHighlightOptions?,
         richProvider: (any NativeRichArtifactProvider)?) async {
-        // NR09B.7b.4 RED scaffold: the source is prepared, but the semantic
-        // pipeline is not yet connected and never publishes a presentation.
+        guard !Task.isCancelled else { return }
+        if current == inputs, case .ready = phase { return }
+        let token = UUID()
+        generation = token
+        let sameDocument = current?.sameDocument(as: inputs) ?? false
         current = inputs
-        _ = try? await prepareSource(inputs.request.source)
-        phase = .failed("Semantic presentation session not yet available")
+        if !sameDocument { phase = .loading }
+        func stale() -> Bool {
+            if generation != token { staleDiscards += 1; return true }
+            return Task.isCancelled
+        }
+
+        // 1. Portable document (cache actor) and 2. semantic plan.
+        let display: PreparedDisplayDocument
+        let plan: SemanticCompoundCompositionPlan
+        do {
+            if let cached = self.display, cached.source == inputs.request.source {
+                display = cached.value
+            } else {
+                let value = try await prepareSource(inputs.request.source)
+                if stale() { return }
+                self.display = (inputs.request.source, value)
+                display = value
+            }
+            let planKey = PlanKey(revision: display.revision, style: inputs.request.style,
+                adjustments: inputs.request.adjustments, mode: inputs.mode)
+            if let cached = self.plan, cached.key == planKey {
+                plan = cached.value
+            } else {
+                let selection = try SemanticStyleSelection(snapshot: inputs.request.style,
+                    mode: inputs.mode, adjustments: inputs.request.adjustments)
+                guard let value = SemanticCompoundCompositionPlan.prepare(display, selection: selection) else {
+                    throw NativeSemanticSessionFailure.compositionRefused
+                }
+                planBuilds += 1
+                self.plan = (planKey, value)
+                plan = value
+            }
+        } catch {
+            guard generation == token else { staleDiscards += 1; return }
+            phase = Task.isCancelled || error is CancellationError ? .idle : .failed(String(describing: error))
+            return
+        }
+
+        // 3. Source-exact image catalog (synchronous, no decoding).
+        var images: NativeSemanticImages?
+        if let resources {
+            let key = ImageKey(revision: display.revision, catalog: resources.identity)
+            if let cached = self.images, cached.key == key {
+                images = cached.value
+            } else {
+                let value = NativeSemanticImages.prepare(resources: resources, display: display, plan: plan)
+                self.images = (key, value)
+                images = value
+            }
+        }
+
+        // Cached rich resolutions of this exact key remain bound at once.
+        let richKey = richProvider.map { RichKey(revision: display.revision,
+            appearance: inputs.mode == .dark ? .dark : .light, mathPointSize: inputs.mathPointSize,
+            provider: ObjectIdentifier($0)) }
+        if let richKey, rich?.key != richKey { rich = (richKey, [:]) }
+        var resolutions: [PreparedNodeID: NativeRichResolution] = richKey == nil ? [:] : (rich?.value ?? [:])
+
+        var codeHighlights: NativeSemanticCodeHighlights?
+        func publish() -> Bool {
+            let artwork = richKey == nil ? nil : NativeSemanticRichArtwork.prepare(resolutions, plan: plan)
+            var attachments = images?.inlineAttachments ?? [:]
+            for (id, value) in artwork?.inlineAttachments ?? [:] { attachments[id] = value }
+            let nativeKey = NativeKey(plan: PlanKey(revision: plan.revision, style: inputs.request.style,
+                adjustments: inputs.request.adjustments, mode: inputs.mode),
+                width: inputs.width, attachments: Set(attachments.keys))
+            let preparation: NativeSemanticDocumentPreparation
+            if let cached = native, cached.key == nativeKey {
+                preparation = cached.value
+            } else {
+                guard let value = try? NativeSemanticSequenceRenderer.prepare(plan,
+                        availableWidth: inputs.width, attachments: attachments) else {
+                    phase = .failed(String(describing: NativeSemanticSessionFailure.preparationRefused))
+                    return false
+                }
+                nativePreparations += 1
+                native = (nativeKey, value)
+                preparation = value
+            }
+            if let analysis, analysis.key.revision == display.revision,
+               let highlighting, analysis.key.provider == ObjectIdentifier(highlighting.provider) {
+                let theme = inputs.mode == .dark ? highlighting.dark : highlighting.light
+                codeHighlights = NativeSemanticCodeHighlights.prepare(analysis.value, display: display,
+                    preparation: preparation, theme: theme)
+            } else {
+                codeHighlights = nil
+            }
+            phase = .ready(.init(display: display, plan: plan, preparation: preparation,
+                codeHighlights: codeHighlights, richArtwork: artwork, images: images))
+            return true
+        }
+        guard publish() else { return }
+
+        // 4. Highlight analysis once per revision and provider instance.
+        if let highlighting {
+            let key = AnalysisKey(revision: display.revision, provider: ObjectIdentifier(highlighting.provider))
+            if analysis?.key != key {
+                analysisAttempts += 1
+                if let value = try? await highlighting.provider.prepare(display) {
+                    if stale() { return }
+                    analysis = (key, value)
+                    guard publish() else { return }
+                } else if stale() {
+                    return
+                }
+            }
+        }
+
+        // 5. Sequential, bounded rich batch; readable sources stay visible.
+        guard let richProvider, let richKey else { return }
+        var retainedBytes = resolutions.values.reduce(0) { total, value in
+            if case .ready(let art) = value { return total + art.pdf.count }
+            return total
+        }
+        for occurrence in plan.richOccurrences.prefix(NativeSemanticRichArtwork.maximumOccurrences)
+            where resolutions[occurrence.id] == nil {
+            if stale() { return }
+            guard let request = RichArtifactRequest(content: occurrence.source,
+                    appearance: richKey.appearance, mathPointSize: richKey.mathPointSize) else {
+                resolutions[occurrence.id] = .failed(occurrence.source,
+                    "Rich artifact request exceeds the admitted profile.")
+                continue
+            }
+            renderRequests += 1
+            do {
+                let art = try await richProvider.render(request)
+                if stale() { return }
+                guard art.request == request else { throw RichArtifactError.invalidArtwork }
+                if request.content.kind == .mathInline, art.inlineMetrics == nil {
+                    throw RichArtifactError.invalidInlineMetrics
+                }
+                guard retainedBytes + art.pdf.count <= NativeSemanticRichArtwork.maximumArtworkBytes else {
+                    resolutions[occurrence.id] = .failed(occurrence.source, "Document artwork budget exceeded.")
+                    rich = (richKey, resolutions)
+                    continue
+                }
+                retainedBytes += art.pdf.count
+                resolutions[occurrence.id] = .ready(art)
+            } catch {
+                if stale() || error is CancellationError { return }
+                resolutions[occurrence.id] = .failed(occurrence.source,
+                    String(String(describing: error).prefix(500)))
+            }
+            rich = (richKey, resolutions)
+            guard publish() else { return }
+        }
+    }
+}
+
+enum NativeSemanticSessionFailure: Error, CustomStringConvertible {
+    case compositionRefused, preparationRefused
+
+    var description: String {
+        switch self {
+        case .compositionRefused: "The semantic composition refused this document and style."
+        case .preparationRefused: "The native semantic preparation refused this width or binding set."
+        }
     }
 }
