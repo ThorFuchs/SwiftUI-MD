@@ -30,6 +30,11 @@ public struct SemanticLeadingValue: Equatable, Sendable {
 public struct SemanticLocalBlockSpacing: Equatable, Sendable {
     public let before: Double
     public let after: Double
+
+    public init(before: Double, after: Double) {
+        self.before = before
+        self.after = after
+    }
 }
 
 /// Logical geometry requests from the admitted selection, independent of

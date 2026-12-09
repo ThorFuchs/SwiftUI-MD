@@ -118,6 +118,7 @@ public struct NativeSemanticParagraphView: View {
                 .nativeInlineLinkActions(preparation.vertical.paint.text.linkTargets)
                 .textSelection(.disabled)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, CGFloat(preparation.vertical.geometry.halfLeadingPoints))
                 .padding(.top, CGFloat(preparation.vertical.geometry.spacing.before))
                 .padding(.bottom, CGFloat(preparation.vertical.geometry.spacing.after))
         } else {

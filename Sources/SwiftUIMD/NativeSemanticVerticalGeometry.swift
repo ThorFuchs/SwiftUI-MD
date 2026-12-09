@@ -28,7 +28,20 @@ public struct NativeSemanticVerticalGeometry {
     public let requestedBaselinePoints: Double
     public let naturalBaselinePoints: Double?
     public let additionalLineSpacingPoints: Double?
+    /// NR09E: half of the reference line box's leading, placed above the
+    /// first and below the last line (CSS half-leading). Zero when the
+    /// request is below the native natural interval.
+    public let halfLeadingPoints: Double
     public let diagnostics: [NativeSemanticVerticalIssue]
+}
+
+/// NR09E: a CSS line box for one homogeneous reference font: extra native
+/// lineSpacing between lines and half-leading at the outer edges.
+public struct NativeSemanticLineBox: Equatable, Sendable {
+    public let requestedPoints: Double
+    public let naturalPoints: Double
+    public var lineSpacingPoints: Double { max(0, requestedPoints - naturalPoints) }
+    public var halfLeadingPoints: Double { lineSpacingPoints / 2 }
 }
 
 /// One actual paragraph or heading occurrence and its qualified paint.
@@ -106,11 +119,14 @@ public enum NativeSemanticVerticalRenderer {
 
         let natural: Double?
         let extra: Double?
+        // Estimate homogeneous natural baseline spacing from intrinsic
+        // heights of one and three identical lines. This does not
+        // inspect arbitrary mixed glyph runs or fallback glyph faces.
+        guard let interval = naturalInterval(font: reference.font) else { return nil }
+        // NR09E: edge half-leading follows the reference line box also for
+        // deferred mixed metrics; interior lineSpacing stays deferred there.
+        let half = NativeSemanticLineBox(requestedPoints: requested, naturalPoints: interval).halfLeadingPoints
         if diagnostics.isEmpty {
-            // Estimate homogeneous natural baseline spacing from intrinsic
-            // heights of one and three identical lines. This does not
-            // inspect arbitrary mixed glyph runs or fallback glyph faces.
-            guard let interval = naturalInterval(font: reference.font) else { return nil }
             natural = interval
             extra = max(0, requested - interval)
             if requested < interval { diagnostics.append(.nativeMinimumRetained) }
@@ -121,7 +137,8 @@ public enum NativeSemanticVerticalRenderer {
 
         let geometry = NativeSemanticVerticalGeometry(leading: leading, spacing: spacing,
             referenceFont: reference, requestedBaselinePoints: requested,
-            naturalBaselinePoints: natural, additionalLineSpacingPoints: extra, diagnostics: diagnostics)
+            naturalBaselinePoints: natural, additionalLineSpacingPoints: extra,
+            halfLeadingPoints: half, diagnostics: diagnostics)
         return .init(blockID: block.id, role: role, headingLevel: headingLevel,
             paint: paint, geometry: geometry)
     }
@@ -133,6 +150,24 @@ public enum NativeSemanticVerticalRenderer {
         run.plan == reference.plan && run.font == reference.font &&
             run.actualFamily == reference.actualFamily &&
             run.actualPostScriptName == reference.actualPostScriptName
+    }
+
+    /// NR09E: the line box of an actual role path's resolved reference font.
+    static func lineBox(selection: SemanticStyleSelection,
+        rolePath: [SemanticStyleContract.DocumentStyleRole]) -> NativeSemanticLineBox? {
+        let installed = NativeSemanticFontResolver.installedFamilies()
+        guard let leading = SemanticGeometryProjection.leading(selection: selection, rolePath: rolePath),
+              let value = SemanticTypographyProjection.resolve(selection: selection, rolePath: rolePath),
+              let plan = SemanticNativeFontPlan.resolve(value, availableFamilies: installed),
+              let reference = NativeSemanticFontResolver.resolve(plan, installed: installed) else { return nil }
+        return lineBox(font: reference.font, pointSize: reference.plan.pointSize, ratio: leading.ratio)
+    }
+
+    /// NR09E: the line box of a homogeneous font at a unitless ratio.
+    static func lineBox(font: Font, pointSize: Double, ratio: Double) -> NativeSemanticLineBox? {
+        let requested = pointSize * ratio
+        guard requested.isFinite, requested > 0, let natural = naturalInterval(font: font) else { return nil }
+        return .init(requestedPoints: requested, naturalPoints: natural)
     }
 
     private static func naturalInterval(font: Font) -> Double? {
@@ -178,6 +213,7 @@ public struct NativeSemanticVerticalBlockView: View {
 
     public var body: some View {
         adjustedContent
+            .padding(.vertical, CGFloat(preparation.geometry.halfLeadingPoints))
             .padding(.top, CGFloat(preparation.geometry.spacing.before))
             .padding(.bottom, CGFloat(preparation.geometry.spacing.after))
     }

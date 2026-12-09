@@ -16,6 +16,8 @@ public struct NativeSemanticTableCellPreparation: Identifiable {
     public let measuredHeightPoints: Double
     /// NR09C.4: typed position and column header, prepared with the cell.
     public let accessibility: SemanticTableCellAccessibility?
+    /// NR09E: the cell role's line box (line height and half-leading).
+    public let lineBox: NativeSemanticLineBox?
     fileprivate let surfaceView: NativeSemanticSurfaceView
 }
 
@@ -50,7 +52,9 @@ public enum NativeSemanticTableRenderer {
         let geometry: SemanticTableCellGeometry
         let paint: NativeSemanticPaintPreparation
         let surface: NativeSemanticSurfaceView
+        let lineBox: NativeSemanticLineBox?
     }
+
 
     /// Explicit typed cell bindings, no new parsing or resource access.
     public static func prepare(_ block: BlockDisplayProjection,
@@ -98,6 +102,7 @@ public enum NativeSemanticTableRenderer {
         var preferred = Array(repeating: 32.0, count: columns)
         var minimum = preferred
         var drafts: [[CellDraft]] = []
+        var lineBoxes: [[SemanticStyleContract.DocumentStyleRole]: NativeSemanticLineBox?] = [:]
         var rowSurfaces: [NativeSemanticSurfaceView] = []
         drafts.reserveCapacity(raw.rows.count)
         rowSurfaces.reserveCapacity(raw.rows.count)
@@ -122,7 +127,10 @@ public enum NativeSemanticTableRenderer {
                 guard high.isFinite, high <= extent else { return nil }
                 minimum[index] = max(minimum[index], low)
                 preferred[index] = max(preferred[index], high)
-                cells.append(.init(geometry: target, paint: paint, surface: surface))
+                let path = context.rolePath(for: target.id) ?? []
+                if lineBoxes[path] == nil { lineBoxes[path] = .some(NativeSemanticVerticalRenderer.lineBox(selection: selection, rolePath: path)) }
+                cells.append(.init(geometry: target, paint: paint, surface: surface,
+                    lineBox: lineBoxes[path] ?? nil))
             }
             drafts.append(cells)
         }
@@ -143,14 +151,14 @@ public enum NativeSemanticTableRenderer {
                 let usable = width - padX
                 guard usable > 0,
                       let measured = measureWrapped(cell.paint.text, width: usable,
-                        alignment: cell.geometry.alignment),
+                        alignment: cell.geometry.alignment, lineBox: cell.lineBox),
                       measured.width <= usable + 1 else { return nil }
                 let height = measured.height
                 rowHeight = max(rowHeight, height + padY)
                 prepared.append(.init(geometry: cell.geometry, paint: cell.paint,
                     widthPoints: width, measuredHeightPoints: height,
                     accessibility: cellAccessibility[cell.geometry.id],
-                    surfaceView: cell.surface))
+                    lineBox: cell.lineBox, surfaceView: cell.surface))
             }
             guard rowHeight.isFinite, rowHeight > 0,
                   y + rowHeight + tracks.ruleWidth <= extent else { return nil }
@@ -169,8 +177,8 @@ public enum NativeSemanticTableRenderer {
     }
 
     private static func measureWrapped(_ text: NativeInlineText, width: Double,
-        alignment: TableDisplayAlignment) -> (width: Double, height: Double)? {
-        measure(NativeSemanticTableCellText(text: text, width: width, alignment: alignment)
+        alignment: TableDisplayAlignment, lineBox: NativeSemanticLineBox?) -> (width: Double, height: Double)? {
+        measure(NativeSemanticTableCellText(text: text, width: width, alignment: alignment, lineBox: lineBox)
             .environment(\.layoutDirection, .leftToRight), proposedWidth: width)
     }
 
@@ -215,11 +223,14 @@ private struct NativeSemanticTableCellText: View {
     let text: NativeInlineText
     let width: Double
     let alignment: TableDisplayAlignment
+    var lineBox: NativeSemanticLineBox? = nil
 
     var body: some View {
         MarkdownInlineView(content: text)
+            .lineSpacing(CGFloat(lineBox?.lineSpacingPoints ?? 0))
             .multilineTextAlignment(alignment.nativeTableTextAlignment)
             .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, CGFloat(lineBox?.halfLeadingPoints ?? 0))
             .frame(width: CGFloat(width), alignment: alignment.nativeTableFrameAlignment)
     }
 }
@@ -268,7 +279,7 @@ public struct NativeSemanticTableContentView: View {
                     ForEach(row.cells) { cell in
                         NativeSemanticTableCellText(text: cell.paint.text,
                             width: cell.widthPoints - 2 * preparation.geometry.cellPaddingInline,
-                            alignment: cell.geometry.alignment)
+                            alignment: cell.geometry.alignment, lineBox: cell.lineBox)
                             .padding(.horizontal, CGFloat(preparation.geometry.cellPaddingInline))
                             .padding(.vertical, CGFloat(preparation.geometry.cellPaddingBlock))
                             .frame(width: CGFloat(cell.widthPoints), height: CGFloat(row.heightPoints),

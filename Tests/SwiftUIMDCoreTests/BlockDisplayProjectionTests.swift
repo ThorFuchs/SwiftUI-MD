@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import Foundation
 import SwiftUIMDCore
 import Testing
 
@@ -87,4 +88,30 @@ import Testing
     #expect(BlockSpacing(before: .nan, after: 0) == nil)
     #expect(BlockSpacing(before: 0, after: .infinity) == nil)
     #expect(BlockSpacing(before: 4097, after: 0) == nil)
+}
+
+@Test func nr09eSequenceSpacingCollapsesSiblingsAndAppliesEdgeRules() throws {
+    func entry(_ before: Double, _ after: Double, paragraph: Bool = true) -> SemanticSequenceSpacingEntry {
+        .init(spacing: .init(before: before, after: after), isParagraph: paragraph)
+    }
+    func pairs(_ values: [SemanticLocalBlockSpacing]) -> [[Double]] { values.map { [$0.before, $0.after] } }
+    // h1 (0/24), paragraph (0/16), h2 (32/9.6), code (0/16)
+    let blocks = [entry(0, 24, paragraph: false), entry(0, 16), entry(32, 9.6, paragraph: false),
+                  entry(0, 16, paragraph: false)]
+    #expect(pairs(SemanticSequenceSpacing.placements(blocks, edges: .suppressed))
+        == [[0, 0], [24, 0], [32, 0], [9.6, 0]])
+    #expect(pairs(SemanticSequenceSpacing.placements(blocks, edges: .retained))
+        == [[0, 0], [24, 0], [32, 0], [9.6, 16]])
+    #expect(pairs(SemanticSequenceSpacing.placements(blocks, edges: .paragraphsSuppressed))
+        == [[0, 0], [24, 0], [32, 0], [9.6, 16]])
+    // A list item's paragraphs lose their edge spacing; interior collapses.
+    let item = [entry(5, 16), entry(0, 16)]
+    #expect(pairs(SemanticSequenceSpacing.placements(item, edges: .paragraphsSuppressed)) == [[0, 0], [16, 0]])
+    #expect(pairs(SemanticSequenceSpacing.placements([entry(8, 16)], edges: .retained)) == [[8, 16]])
+    #expect(SemanticSequenceSpacing.placements([], edges: .suppressed).isEmpty)
+    // Sum of applied spacing equals the collapsed gaps, never the additive sum.
+    let applied = SemanticSequenceSpacing.placements(blocks, edges: .suppressed)
+        .reduce(0) { $0 + $1.before + $1.after }
+    #expect(applied == 24 + 32 + 9.6)
+    #expect(SemanticSequenceEdges.edges(for: .document(UUID())) == .suppressed)
 }

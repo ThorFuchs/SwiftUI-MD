@@ -172,6 +172,9 @@ decisions" below.
 
   Each changes existing native geometry witnesses.
 
+  **Decided 2026-12-09:** align all three in NR09E
+  (`Docs/NR09E-LAYOUT-ALIGNMENT.md`).
+
 ## CI evidence
 
 **D.1**

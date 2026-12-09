@@ -54,6 +54,27 @@ public struct NativeSemanticCodeBlockPreparation {
     public let surface: SemanticSurfacePaint
     public let spacing: SemanticLocalBlockSpacing
     public let diagnostics: [NativeSemanticLeafIssue]
+    /// NR09E: the code role's line box and the donor's fixed `pre` inset.
+    public let lineBox: NativeSemanticLineBox?
+    public let insetPoints: Double
+    /// NR09E: the displayed text; a fence's final line terminator is not a
+    /// displayed empty line. `literal` keeps the exact source bytes.
+    public var displayLiteral: String { nativeCodeDisplayText(literal) }
+}
+
+/// NR09E: drop exactly one final line terminator for display only.
+func nativeCodeDisplayText(_ literal: String) -> String {
+    if literal.hasSuffix("\r\n") { return String(literal.dropLast(2)) }
+    if literal.hasSuffix("\n") || literal.hasSuffix("\r") { return String(literal.dropLast()) }
+    return literal
+}
+
+func nativeCodeDisplayText(_ text: AttributedString) -> AttributedString {
+    var value = text
+    let characters = value.characters
+    guard let last = characters.last, last.isNewline else { return value }
+    value.removeSubrange(characters.index(before: characters.endIndex)..<characters.endIndex)
+    return value
 }
 
 /// One actual thematic break; rule ink and local spacing only.
@@ -90,6 +111,17 @@ public enum NativeSemanticLeafRenderer {
         return NativeSemanticFontResolver.resolve(plan, installed: installed)
     }
 
+    /// NR09E: the donor's fixed `main pre { padding: 16px }`.
+    static let codeInset = 16.0
+
+    private static func codeLineBox(selection: SemanticStyleSelection, rolePath: [Role],
+        font: NativeSemanticFontResolution) -> NativeSemanticLineBox? {
+        guard let leading = SemanticGeometryProjection.leading(selection: selection, rolePath: rolePath)
+        else { return nil }
+        return NativeSemanticVerticalRenderer.lineBox(font: font.font,
+            pointSize: font.plan.pointSize, ratio: leading.ratio)
+    }
+
     private static func validSpacing(_ spacing: SemanticLocalBlockSpacing) -> Bool {
         spacing.before.isFinite && spacing.before >= 0 && spacing.after.isFinite && spacing.after >= 0
     }
@@ -116,7 +148,8 @@ public enum NativeSemanticLeafRenderer {
         let artifact = path.last == .displayMath || path.last == .diagram ? RichArtifactSource(code: code) : nil
         return .init(blockID: block.id, rolePath: path, literal: code.literal, info: code.info,
             artifact: artifact, font: font, foreground: foreground, surface: surface, spacing: spacing,
-            diagnostics: [.codeInsetNotProjected])
+            diagnostics: [.codeInsetNotProjected],
+            lineBox: codeLineBox(selection: selection, rolePath: path, font: font), insetPoints: codeInset)
     }
 
     /// Exact typed raw HTML block literal in code typography and surface.
@@ -141,7 +174,8 @@ public enum NativeSemanticLeafRenderer {
         }
         return .init(blockID: block.id, rolePath: path, literal: source.source, info: "",
             artifact: nil, font: font, foreground: foreground, surface: surface, spacing: spacing,
-            diagnostics: [.codeInsetNotProjected, .rawHTMLShownAsSource])
+            diagnostics: [.codeInsetNotProjected, .rawHTMLShownAsSource],
+            lineBox: codeLineBox(selection: selection, rolePath: codePath, font: font), insetPoints: codeInset)
     }
 
     /// Inert text preview of any deferred leaf in the enclosing paragraph
@@ -233,18 +267,21 @@ struct NativeSemanticCodeBlockView: View {
                     .foregroundStyle(ink.opacity(0.7))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let highlighted = highlights?.highlighted(preparation) {
-                Text(highlighted)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text(verbatim: preparation.literal)
-                    .font(preparation.font.font)
-                    .foregroundStyle(ink)
-                    .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if let highlighted = highlights?.highlighted(preparation) {
+                    Text(nativeCodeDisplayText(highlighted))
+                } else {
+                    Text(verbatim: preparation.displayLiteral)
+                        .font(preparation.font.font)
+                        .foregroundStyle(ink)
+                }
             }
+            .lineSpacing(CGFloat(preparation.lineBox?.lineSpacingPoints ?? 0))
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, CGFloat(preparation.lineBox?.halfLeadingPoints ?? 0))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
+        .padding(CGFloat(preparation.insetPoints))
         .background { NativeSemanticSurfaceRenderer.prepare(preparation.surface) }
         .padding(.top, CGFloat(preparation.spacing.before))
         .padding(.bottom, CGFloat(preparation.spacing.after))
