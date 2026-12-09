@@ -40,14 +40,13 @@ private func darkVariant(of snapshot: SemanticStyleSnapshot) throws -> SemanticS
 @Test @MainActor func nr09b7PublicViewsBuildSemanticRequestsWithCanonicalDefault() throws {
     let canonical = try SemanticStyleSnapshot.canonicalDefault()
     let plain = MarkdownView(markdown: "# Title\n\nBody.")
-    let request = try #require(try plain.semanticRequest?.get())
+    let request = try plain.semanticRequest.get()
     #expect(request.style == canonical)
     #expect(request.source == MarkdownSourceRequest("# Title\n\nBody.", configuration: .gfm,
         mathRecognition: .disabled))
-    #expect(plain.document == nil)
 
     let host = try darkVariant(of: canonical)
-    let styled = try #require(try MarkdownView(markdown: "Body.", style: host).semanticRequest?.get())
+    let styled = try MarkdownView(markdown: "Body.", style: host).semanticRequest.get()
     #expect(styled.style == host && styled.style != canonical)
 
     let rich = NativeRichMarkdownView(markdown: "Body $x$.", provider: PublicFixtureRichProvider())

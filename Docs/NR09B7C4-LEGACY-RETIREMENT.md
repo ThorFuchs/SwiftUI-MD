@@ -90,3 +90,12 @@ The semantic equivalents of the deleted tests are in the NR09B.7a–7c slices an
 - The deletion is checked on Linux with the portable build, a syntax parse of every native file and a symbol scan.
 - SwiftUI compilation and native tests are confirmed only by the macOS CI of this commit.
 - Historical NR0x documents still name the removed types; they remain evidence, not API documentation.
+
+### 7c.4b CI correction
+
+The first macOS run of `5572cdc` did not compile `NativeSemanticPublicViewTests`.
+The 7c.3 witness still read the removed `MarkdownView.document` property and
+treated `semanticRequest` as optional. The witness now reads the
+non-optional `Result` directly and drops the `document == nil` assertion,
+because the property no longer exists. The assertions on the request, style
+and source are unchanged.
