@@ -117,3 +117,21 @@ The provider renders through `HeadlessEngine` as specified in Scope:
 - an exact-request LRU cache;
 - a refusal that names the engine's `HeadlessFailure` stage and message;
 - `missingGeometry` when the engine returns no viewport.
+
+### Observed GREEN run (`f62c831`) and custody receipt correction
+
+The five witnesses passed on macOS 27.0.1:
+- `5 exact math methods started and passed`
+- the evidence PNG was retained;
+- custody passed again with the same closure as in RED.
+
+The job then failed in the existing step `Reverify root producer custody`
+with `Cross-scope producer mismatch: swift-gfm`. The cause was the new
+receipt `math.json`:
+- it used the shape `{state, location}`;
+- `verify-nr09b-producer.py` compares every retained receipt, which use the
+  shape `{version, revision, location}`, so the two never matched.
+
+The math receipt now uses the producer shape. The custody step itself
+requires the math adapter's Swift-GFM entry to equal the root receipt
+exactly. No existing check was changed.

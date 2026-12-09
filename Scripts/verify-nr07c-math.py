@@ -45,7 +45,9 @@ def custody():
     checker.require(checker.git(found[0], "rev-parse", "HEAD") == ENGINE_REVISION, "Wrong engine checkout HEAD")
     checker.require(not checker.git(found[0], "status", "--porcelain", "--untracked-files=no"),
                     "Modified engine checkout")
-    receipt = {identity: {"state": entry["state"], "location": entry["location"]}
+    # Same receipt shape as verify-nr09b-producer.py, so the cross-scope
+    # comparison of shared identities (swift-gfm) is exact.
+    receipt = {identity: {**entry["state"], "location": entry["location"]}
                for identity, entry in sorted(actual.items())}
     evidence = os.environ.get("RUNNER_TEMP")
     if evidence:
@@ -53,13 +55,13 @@ def custody():
         root = directory / "root.json"
         if root.exists():
             gfm = json.loads(root.read_text())["swift-gfm"]
-            checker.require(actual["swift-gfm"]["state"] == {"version": gfm["version"], "revision": gfm["revision"]},
+            checker.require(receipt["swift-gfm"] == gfm,
                             "Math adapter resolved another Swift-GFM than the root")
         directory.mkdir(parents=True, exist_ok=True)
         (directory / "math.json").write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n")
         (directory / "math.Package.resolved").write_bytes((PACKAGE / "Package.resolved").read_bytes())
     for identity, entry in receipt.items():
-        print(identity, json.dumps(entry["state"], sort_keys=True))
+        print(identity, json.dumps(entry, sort_keys=True))
 
 def tests(logfile, evidence_dir):
     names = checker.inventory(PACKAGE / "Tests")
