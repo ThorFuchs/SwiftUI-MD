@@ -39,3 +39,8 @@ New: `nr09b7SemanticSessionRefusesMarkdownV1Explicitly`.
 RED scaffold: the refusal type exists but is never thrown. Expected RED:
 native 105 start, 101 pass, and the four witnesses above fail. Portable is
 unchanged at 112. No dependency, pin or platform floor changes.
+
+GREEN throws the refusal in the single subtree preparation engine before
+width validation, and removes the V1 table and leaf branches. The session
+publishes the refusal description as is. The native result is confirmed
+only by macOS CI.

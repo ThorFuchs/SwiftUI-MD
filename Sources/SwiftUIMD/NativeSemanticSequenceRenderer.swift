@@ -17,9 +17,6 @@ public enum NativeSemanticProfileRefusal: Error, Equatable, Sendable, CustomStri
 /// Explicitly retained legacy leaf disposition, not a semantic paint claim.
 public enum NativeSemanticLeafFallbackReason: Equatable, Sendable {
     case deferredSemanticLeaf
-    case legacyTableProfile
-    /// V1 code/rule/display-math leaves until V1 retirement (NR09B.7).
-    case legacyProfile
 }
 
 /// One prepared native block at its original semantic occurrence.
@@ -172,6 +169,10 @@ public enum NativeSemanticSequenceRenderer {
         attachments: [PreparedNodeID: NativeInlineAttachment],
         fallbackStyle: NativeMarkdownStyle) throws
         -> [SemanticBlockSequenceID: NativeSemanticSequencePlacement]? {
+        // NR09B.7c.1: explicit admission boundary before any measurement.
+        guard plan.selection.snapshot.theme.profile == .markdownV2 else {
+            throw NativeSemanticProfileRefusal.markdownV1
+        }
         guard validWidth(availableWidth), plan.context.revision == plan.revision,
               plan.root == .document(plan.revision),
               let start = plan.sequence(sequenceID), start.id == sequenceID,
@@ -228,13 +229,12 @@ public enum NativeSemanticSequenceRenderer {
         }
 
         var consumed = Set<PreparedNodeID>()
-        func localBindings(_ text: InlineTextProjection, admitted: Bool = true) throws
+        func localBindings(_ text: InlineTextProjection) throws
             -> [PreparedNodeID: NativeInlineAttachment] {
             var local: [PreparedNodeID: NativeInlineAttachment] = [:]
             for run in text.runs {
                 guard let attachment = attachments[run.id] else { continue }
-                guard admitted,
-                      (run.role == .imageFallback && run.image != nil) ||
+                guard (run.role == .imageFallback && run.image != nil) ||
                       (run.role == .mathInline && run.formula != nil) else {
                     throw InlineAttachmentBindingError.unsupportedRole(run.id)
                 }
@@ -312,31 +312,20 @@ public enum NativeSemanticSequenceRenderer {
                     content = .heading(heading)
 
                 case (.leaf, .table(let table)):
-                    let modern = plan.selection.snapshot.theme.profile == .markdownV2
                     var local: [PreparedNodeID: NativeInlineAttachment] = [:]
                     for row in table.rows {
                         for cell in row.cells {
-                            let cellBindings = try localBindings(cell.content, admitted: modern)
+                            let cellBindings = try localBindings(cell.content)
                             for (id, binding) in cellBindings { local[id] = binding }
                         }
                     }
-                    if modern {
-                        guard let measured = try NativeSemanticTableRenderer.prepare(entry.block,
-                            context: plan.context, selection: plan.selection, availableWidth: request.width,
-                            style: fallbackStyle.paragraph, attachments: local),
-                            measured.geometry.blockID == entry.id else { return nil }
-                        content = .table(measured)
-                    } else {
-                        content = .legacy(NativeMarkdownRenderer.prepare(entry.block, style: fallbackStyle),
-                            reason: .legacyTableProfile)
-                    }
+                    guard let measured = try NativeSemanticTableRenderer.prepare(entry.block,
+                        context: plan.context, selection: plan.selection, availableWidth: request.width,
+                        style: fallbackStyle.paragraph, attachments: local),
+                        measured.geometry.blockID == entry.id else { return nil }
+                    content = .table(measured)
 
                 case (.leaf, .code), (.leaf, .mathDisplay), (.leaf, .thematicBreak):
-                    guard plan.selection.snapshot.theme.profile == .markdownV2 else {
-                        content = .legacy(NativeMarkdownRenderer.prepare(entry.block, style: fallbackStyle),
-                            reason: .legacyProfile)
-                        break
-                    }
                     switch entry.block.content {
                     case .code:
                         guard let code = NativeSemanticLeafRenderer.prepareCode(entry.block,
@@ -367,7 +356,6 @@ public enum NativeSemanticSequenceRenderer {
                         expectedBlockIDs: note.blocks.map(\.id), width: placed.childWidth))
 
                 case (.leaf, .deferred(let preview)) where preview.kind == .rawHTML &&
-                    plan.selection.snapshot.theme.profile == .markdownV2 &&
                     plan.context.rawHTMLSource(for: entry.id) != nil:
                     guard let html = NativeSemanticLeafRenderer.prepareRawHTML(entry.block,
                         context: plan.context, selection: plan.selection),
@@ -375,8 +363,8 @@ public enum NativeSemanticSequenceRenderer {
                     content = .rawHTML(html)
 
                 case (.leaf, .deferred):
-                    // Custom blocks, refused notes and V1 raw HTML keep the
-                    // explicit, visible legacy preview.
+                    // Custom blocks and refused notes keep the explicit,
+                    // visible legacy preview until NR09B.7c.2.
                     content = .legacy(NativeMarkdownRenderer.prepare(entry.block, style: fallbackStyle),
                         reason: .deferredSemanticLeaf)
 

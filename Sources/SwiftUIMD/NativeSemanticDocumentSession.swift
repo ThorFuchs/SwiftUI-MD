@@ -215,8 +215,18 @@ final class NativeSemanticDocumentSession {
             if let cached = native, cached.key == nativeKey {
                 preparation = cached.value
             } else {
-                guard let value = try? NativeSemanticSequenceRenderer.prepare(plan,
-                        availableWidth: inputs.width, attachments: attachments) else {
+                let value: NativeSemanticDocumentPreparation
+                do {
+                    guard let prepared = try NativeSemanticSequenceRenderer.prepare(plan,
+                            availableWidth: inputs.width, attachments: attachments) else {
+                        throw NativeSemanticSessionFailure.preparationRefused
+                    }
+                    value = prepared
+                } catch let refusal as NativeSemanticProfileRefusal {
+                    // NR09B.7c.1: the explicit profile refusal is published as is.
+                    phase = .failed(refusal.description)
+                    return false
+                } catch {
                     phase = .failed(String(describing: NativeSemanticSessionFailure.preparationRefused))
                     return false
                 }
