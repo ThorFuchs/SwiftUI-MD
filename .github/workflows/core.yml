@@ -1,12 +1,17 @@
 name: NR portable and native qualification
 on:
   push:
-    branches: [main, wave/nr09b-table-math-native]
+    branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 permissions:
   contents: read
+# One qualification per pull request at a time: a newer push supersedes a
+# running one. Pushes to main always run to completion.
+concurrency:
+  group: core-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   core:
     strategy:
