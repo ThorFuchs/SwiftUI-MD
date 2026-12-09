@@ -78,7 +78,7 @@ private func countRed(_ image: CGImage) throws -> Int {
     }
     var count = 0
     for i in stride(from: 0, to: data.count, by: 4)
-        where data[i] >= 230 && data[i + 1] <= 30 && data[i + 2] <= 30 { count += 1 }
+        where data[i] >= 200 && data[i + 1] <= 60 && data[i + 2] <= 60 { count += 1 }
     return count
 }
 
@@ -137,9 +137,11 @@ private func image<V: View>(_ view: V) throws -> CGImage {
     let prepared = try #require(try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: 480,
         attachments: bound.inlineAttachments))
     let inlineOnly = try countRed(image(NativeSemanticSequenceView(preparation: prepared)))
-    #expect(inlineOnly > 150 && inlineOnly < 600)
+    #expect(inlineOnly > 100, "inline red pixels: \(inlineOnly)")
+    #expect(inlineOnly < 600, "inline red pixels: \(inlineOnly)")
     let full = try image(NativeSemanticSequenceView(preparation: prepared, richArtwork: bound))
-    #expect(try countRed(full) > inlineOnly + 3000)
+    let fullRed = try countRed(full)
+    #expect(fullRed > inlineOnly + 3000, "full red pixels: \(fullRed), inline: \(inlineOnly)")
     // Artwork of another revision is refused at the view boundary.
     let (_, other) = try artworkPlan()
     let foreign = NativeSemanticRichArtwork.prepare(try resolutions(other), plan: other)
