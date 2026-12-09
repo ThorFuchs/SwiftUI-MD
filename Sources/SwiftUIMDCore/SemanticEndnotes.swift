@@ -4,30 +4,30 @@ import SwiftGFM
 
 /// Pinned-producer resolved reference number plus actual occurrence identity.
 /// Backlinks target reference IDs, not inferred labels or source offsets.
-public struct SemanticEndnoteReference: Equatable, Sendable {
-    public let id: PreparedNodeID
-    public let number: Int
-    public let definitionID: PreparedNodeID
+package struct SemanticEndnoteReference: Equatable, Sendable {
+    package let id: PreparedNodeID
+    package let number: Int
+    package let definitionID: PreparedNodeID
 }
 
-public struct SemanticEndnote: Sendable {
-    public let id: PreparedNodeID
-    public let number: Int
-    public let label: String
-    public let blocks: [BlockDisplayProjection]
-    public let referenceIDs: [PreparedNodeID]
+package struct SemanticEndnote: Sendable {
+    package let id: PreparedNodeID
+    package let number: Int
+    package let label: String
+    package let blocks: [BlockDisplayProjection]
+    package let referenceIDs: [PreparedNodeID]
 }
 
 /// Read-only endnote projection. The original prepared document and source
 /// remain intact. Rendering, routing and editor navigation are separate.
-public struct SemanticEndnoteIndex: Sendable {
-    public let revision: UUID
-    public let bodyBlockIDs: [PreparedNodeID]
-    public let notes: [SemanticEndnote]
+package struct SemanticEndnoteIndex: Sendable {
+    package let revision: UUID
+    package let bodyBlockIDs: [PreparedNodeID]
+    package let notes: [SemanticEndnote]
     private let references: [PreparedNodeID: SemanticEndnoteReference]
 
-    public func reference(for id: PreparedNodeID) -> SemanticEndnoteReference? { references[id] }
-    public func note(number: Int) -> SemanticEndnote? {
+    package func reference(for id: PreparedNodeID) -> SemanticEndnoteReference? { references[id] }
+    package func note(number: Int) -> SemanticEndnote? {
         guard number > 0, number <= notes.count else { return nil }
         return notes[number - 1]
     }
@@ -36,7 +36,7 @@ public struct SemanticEndnoteIndex: Sendable {
     /// in resolved-number order and replaces reference literals by their
     /// decimal number. Validate that structural boundary; never match
     /// labels, source substrings or HTML anchors.
-    public static func prepare(_ display: PreparedDisplayDocument) -> Self? {
+    package static func prepare(_ display: PreparedDisplayDocument) -> Self? {
         let raw = display.document.blocks
         guard raw.map(\.id) == display.blocks.map(\.id) else { return nil }
         let enabled = display.document.configuration.options.contains(.footnotes)

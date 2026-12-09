@@ -7,7 +7,7 @@ import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
 @testable import SwiftUIMD
-import SwiftUIMDCore
+@testable import SwiftUIMDCore
 import SwiftUIMDRich
 import Testing
 

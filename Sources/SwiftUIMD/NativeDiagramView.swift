@@ -24,16 +24,16 @@ extension View {
 /// The already admitted vector PDF stays the artwork authority. Natural
 /// width uses a native scrolling viewport instead of reducing text to an
 /// unreadable size; no SVG interpretation, raster conversion or typesetting.
-public struct NativeDiagramView: View {
-    public let artwork: NativeRichPDF
-    public let layout: NativeDiagramLayout
+package struct NativeDiagramView: View {
+    package let artwork: NativeRichPDF
+    package let layout: NativeDiagramLayout
 
-    public init(artwork: NativeRichPDF, layout: NativeDiagramLayout = .fit) {
+    package init(artwork: NativeRichPDF, layout: NativeDiagramLayout = .fit) {
         self.artwork = artwork
         self.layout = layout
     }
 
-    public var body: some View {
+    package var body: some View {
         if artwork.request.content.kind != .mermaid || layout == .fit {
             NativeRichPDFView(artwork: artwork)
         } else {

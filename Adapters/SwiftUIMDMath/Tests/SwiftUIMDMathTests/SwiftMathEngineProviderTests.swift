@@ -5,7 +5,7 @@ import CoreGraphics
 import Foundation
 import SwiftUI
 @testable import SwiftUIMD
-import SwiftUIMDCore
+@testable import SwiftUIMDCore
 import SwiftUIMDMath
 import Testing
 

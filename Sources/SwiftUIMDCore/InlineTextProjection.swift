@@ -4,29 +4,29 @@ import SwiftGFM
 /// Read-only native text projection. No parsing, style resolution, URL
 /// admission, or resource loading. Roles distinguish authored text from
 /// intentionally visible placeholders for capabilities not yet implemented.
-public struct InlineDisplayRun: Sendable, Identifiable {
-    public enum Role: Sendable, Equatable {
+package struct InlineDisplayRun: Sendable, Identifiable {
+    package enum Role: Sendable, Equatable {
         case text, code, softBreak, hardBreak
         case imageFallback, mathInline, rawHTML, customFallback, footnoteFallback
     }
 
-    public let id: PreparedNodeID
-    public let sourceRange: MarkdownSourceRange?
-    public let text: String
-    public let role: Role
-    public let traits: InlineTraits
+    package let id: PreparedNodeID
+    package let sourceRange: MarkdownSourceRange?
+    package let text: String
+    package let role: Role
+    package let traits: InlineTraits
     /// Exact semantic ancestry from the corresponding prepared leaf.
-    public let semanticRolePath: [SemanticStyleContract.DocumentStyleRole]
-    public let link: LinkReference?
-    public let formula: PreparedFormula?
-    public let image: PreparedImageReference?
+    package let semanticRolePath: [SemanticStyleContract.DocumentStyleRole]
+    package let link: LinkReference?
+    package let formula: PreparedFormula?
+    package let image: PreparedImageReference?
 
-    public var richSource: RichArtifactSource? {
+    package var richSource: RichArtifactSource? {
         guard let formula, role == .mathInline else { return nil }
         return .init(kind: .mathInline, source: formula.literal)
     }
 
-    public var isFallback: Bool {
+    package var isFallback: Bool {
         switch role {
         case .imageFallback, .mathInline, .rawHTML, .customFallback, .footnoteFallback: true
         case .text, .code, .softBreak, .hardBreak: false
@@ -36,12 +36,12 @@ public struct InlineDisplayRun: Sendable, Identifiable {
 
 /// Derived from one prepared inline sequence, using that document's actual
 /// parser profile. Text is already interpreted by SwiftGFM, never parsed again.
-public struct InlineTextProjection: Sendable {
-    public let runs: [InlineDisplayRun]
+package struct InlineTextProjection: Sendable {
+    package let runs: [InlineDisplayRun]
 
-    public var plainText: String { runs.map(\.text).joined() }
+    package var plainText: String { runs.map(\.text).joined() }
 
-    public init(_ content: [PreparedInline], configuration: MarkdownConfiguration) {
+    package init(_ content: [PreparedInline], configuration: MarkdownConfiguration) {
         // The pinned HTML renderer gives hardBreaks precedence over noBreaks.
         // Default HTML soft breaks collapse to a space in normal text flow.
         let softBreak = configuration.options.contains(.hardBreaks) ? "\n" : " "

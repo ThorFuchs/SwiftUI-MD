@@ -31,7 +31,7 @@ public struct MarkdownSourceRequest: Sendable, Equatable {
 /// Both are produced once from the same whole-document parser context.
 public struct PreparedDisplayDocument: Sendable {
     public let document: PreparedMarkdownDocument
-    public let blocks: [BlockDisplayProjection]
+    package let blocks: [BlockDisplayProjection]
 
     public init(_ document: PreparedMarkdownDocument) {
         self.document = document

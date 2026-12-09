@@ -2,11 +2,11 @@
 import SwiftGFM
 
 /// An explicit limitation, not a substitute implementation of a rich block.
-public struct DeferredBlockPreview: Sendable, Equatable {
-    public enum Kind: Sendable, Equatable {
+package struct DeferredBlockPreview: Sendable, Equatable {
+    package enum Kind: Sendable, Equatable {
         case rawHTML, custom, footnote
 
-        public var label: String {
+        package var label: String {
             switch self {
             case .rawHTML: "Raw HTML"
             case .custom: "Custom block"
@@ -15,15 +15,15 @@ public struct DeferredBlockPreview: Sendable, Equatable {
         }
     }
 
-    public let kind: Kind
+    package let kind: Kind
     /// Inert semantic text, NOT an exact Markdown excerpt or rich layout.
-    public let text: String
+    package let text: String
 }
 
 /// Native-independent block display projection. Uses the existing parse
 /// and its profile; no parser, I/O, resource resolution or style evaluation.
-public struct BlockDisplayProjection: Sendable, Identifiable {
-    public enum Content: Sendable {
+package struct BlockDisplayProjection: Sendable, Identifiable {
+    package enum Content: Sendable {
         case paragraph(InlineTextProjection)
         case heading(level: Int, text: InlineTextProjection)
         case code(PreparedCode)
@@ -35,11 +35,11 @@ public struct BlockDisplayProjection: Sendable, Identifiable {
         case deferred(DeferredBlockPreview)
     }
 
-    public let id: PreparedNodeID
-    public let sourceRange: MarkdownSourceRange?
-    public let content: Content
+    package let id: PreparedNodeID
+    package let sourceRange: MarkdownSourceRange?
+    package let content: Content
 
-    public init(_ block: PreparedBlock, configuration: MarkdownConfiguration) {
+    package init(_ block: PreparedBlock, configuration: MarkdownConfiguration) {
         id = block.id
         sourceRange = block.sourceRange
         switch block.content {

@@ -4,27 +4,27 @@ import Foundation
 /// NR09B.7b.2: one actual rich-artifact occurrence of a semantic plan.
 /// Typed inline formulas, display formulas and explicitly named fences only;
 /// no dollar scanning, synthetic fences or second grammar.
-public struct SemanticRichOccurrence: Sendable, Hashable {
-    public enum Placement: Sendable, Hashable { case inline, block }
+package struct SemanticRichOccurrence: Sendable, Hashable {
+    package enum Placement: Sendable, Hashable { case inline, block }
 
-    public let id: PreparedNodeID
-    public let source: RichArtifactSource
-    public let placement: Placement
+    package let id: PreparedNodeID
+    package let source: RichArtifactSource
+    package let placement: Placement
     /// Readable fallback and accessibility label: the delimited formula
     /// fallback, or the exact fence literal.
-    public let fallback: String
+    package let fallback: String
 }
 
 /// NR09B.7b.3: one actual image run of a semantic plan. Opaque parsed
 /// destination only; no URL, path or resource inference.
-public struct SemanticImageOccurrence: Sendable {
-    public let id: PreparedNodeID
+package struct SemanticImageOccurrence: Sendable {
+    package let id: PreparedNodeID
     /// The containing paragraph, heading or table block.
-    public let blockID: PreparedNodeID
-    public let reference: PreparedImageReference
+    package let blockID: PreparedNodeID
+    package let reference: PreparedImageReference
     /// The sole unlinked run of a paragraph: eligible for a responsive
     /// standalone image block. Everything else is an inline reservation.
-    public let standalone: Bool
+    package let standalone: Bool
 }
 
 extension SemanticCompoundCompositionPlan {
@@ -45,7 +45,7 @@ extension SemanticCompoundCompositionPlan {
     }
 
     /// The caller applies its own request budget.
-    public var richOccurrences: [SemanticRichOccurrence] {
+    package var richOccurrences: [SemanticRichOccurrence] {
         var result: [SemanticRichOccurrence] = []
         func inline(_ projection: InlineTextProjection) {
             for run in projection.runs {
@@ -76,7 +76,7 @@ extension SemanticCompoundCompositionPlan {
     }
 
     /// Image runs in document order. The caller applies its own budget.
-    public var imageOccurrences: [SemanticImageOccurrence] {
+    package var imageOccurrences: [SemanticImageOccurrence] {
         var result: [SemanticImageOccurrence] = []
         func inline(_ projection: InlineTextProjection, block: PreparedNodeID, paragraph: Bool) {
             for run in projection.runs {

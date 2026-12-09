@@ -3,7 +3,7 @@
 import Foundation
 import SwiftUI
 @testable import SwiftUIMD
-import SwiftUIMDCore
+@testable import SwiftUIMDCore
 import Testing
 
 // NR09B.7c.4: adapter qualification through the production semantic

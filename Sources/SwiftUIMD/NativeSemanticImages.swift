@@ -10,17 +10,17 @@ import SwiftUIMDCore
 /// becomes a measured inline reservation for the next semantic preparation.
 /// No URL/path inference, I/O or decoding happens here.
 @MainActor
-public final class NativeSemanticImages {
+package final class NativeSemanticImages {
     /// The established image attempt budget of the legacy presentation.
-    public static let maximumOccurrences = 32
+    package static let maximumOccurrences = 32
 
-    public let revision: UUID
+    package let revision: UUID
     /// Pass to `NativeSemanticSequenceRenderer.prepare(_:availableWidth:attachments:)`,
     /// merged with formula attachments (occurrence IDs are disjoint).
-    public let inlineAttachments: [PreparedNodeID: NativeInlineAttachment]
+    package let inlineAttachments: [PreparedNodeID: NativeInlineAttachment]
     private let standalone: [PreparedNodeID: NativeStandaloneImage]
 
-    public var standaloneBlockIDs: Set<PreparedNodeID> { Set(standalone.keys) }
+    package var standaloneBlockIDs: Set<PreparedNodeID> { Set(standalone.keys) }
 
     private init(revision: UUID, inlineAttachments: [PreparedNodeID: NativeInlineAttachment],
         standalone: [PreparedNodeID: NativeStandaloneImage]) {
@@ -29,7 +29,7 @@ public final class NativeSemanticImages {
         self.standalone = standalone
     }
 
-    public static func prepare(resources: NativeImageResources, display: PreparedDisplayDocument,
+    package static func prepare(resources: NativeImageResources, display: PreparedDisplayDocument,
         plan: SemanticCompoundCompositionPlan,
         strings: SemanticAccessibilityStrings = .english) -> NativeSemanticImages {
         guard plan.revision == display.revision,
@@ -71,9 +71,9 @@ extension EnvironmentValues {
     }
 }
 
-public struct NativeStandaloneImage {
-    public let image: NativeRasterImage
-    public let label: String
+package struct NativeStandaloneImage {
+    package let image: NativeRasterImage
+    package let label: String
 }
 
 private struct NativeImageResourcesKey: EnvironmentKey {

@@ -6,23 +6,23 @@ import SwiftUIMDCore
 /// One item-owned native marker preparation, never a new source ID.
 /// Task state is immutable. V1 may retain an ordinary ordered marker
 /// alongside the legacy read-only checkbox.
-public struct NativeSemanticMarkerPreparation {
-    public let itemID: PreparedNodeID
-    public let ordinaryLabel: SemanticMarkerLabel?
-    public let ordinaryFont: NativeSemanticFontResolution?
-    public let ordinaryForeground: SemanticForegroundValue?
-    public let ordinaryGlyphSizePoints: Double?
-    public let taskMarker: SemanticTaskMarkerRequest?
+package struct NativeSemanticMarkerPreparation {
+    package let itemID: PreparedNodeID
+    package let ordinaryLabel: SemanticMarkerLabel?
+    package let ordinaryFont: NativeSemanticFontResolution?
+    package let ordinaryForeground: SemanticForegroundValue?
+    package let ordinaryGlyphSizePoints: Double?
+    package let taskMarker: SemanticTaskMarkerRequest?
     /// NR09C.4: 1-based item position and the list's item count.
-    public let position: Int?
-    public let count: Int?
+    package let position: Int?
+    package let count: Int?
     // Prepared once; no surface preparation in view body.
     fileprivate let taskSurface: NativeSemanticSurfaceView?
 }
 
 @MainActor
-public enum NativeSemanticMarkerRenderer {
-    public static func prepare(_ item: SemanticListItemGeometry,
+package enum NativeSemanticMarkerRenderer {
+    package static func prepare(_ item: SemanticListItemGeometry,
         position: Int? = nil, of count: Int? = nil) -> NativeSemanticMarkerPreparation? {
         if position != nil || count != nil {
             guard let position, let count, count > 0, (1...count).contains(position) else { return nil }
@@ -66,7 +66,7 @@ public enum NativeSemanticMarkerRenderer {
 
 extension NativeSemanticMarkerPreparation {
     /// NR09C.4: the marker's one spoken label, or nil without a position.
-    public func spokenLabel(_ strings: SemanticAccessibilityStrings) -> String? {
+    package func spokenLabel(_ strings: SemanticAccessibilityStrings) -> String? {
         guard let position, let count else { return nil }
         var counter: String?
         if case .counter(let text, _)? = ordinaryLabel { counter = text }
@@ -86,14 +86,14 @@ private func markerColor(_ value: SemanticStyleContract.ResolvedThemeColor) -> C
 }
 
 @MainActor
-public struct NativeSemanticMarkerView: View {
-    public let preparation: NativeSemanticMarkerPreparation
+package struct NativeSemanticMarkerView: View {
+    package let preparation: NativeSemanticMarkerPreparation
     @Environment(\.nativeSemanticStrings) private var strings
-    public init(preparation: NativeSemanticMarkerPreparation) {
+    package init(preparation: NativeSemanticMarkerPreparation) {
         self.preparation = preparation
     }
 
-    public var body: some View {
+    package var body: some View {
         Group {
             if preparation.ordinaryLabel != nil && preparation.taskMarker != nil {
                 HStack(spacing: 5) { ordinary; task }

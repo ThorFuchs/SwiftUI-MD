@@ -3,35 +3,35 @@ import Foundation
 
 /// Reading width request, not a measured line length. CSS ch means
 /// zero-glyph advance units, not a promise of a character count.
-public enum SemanticReadingMeasure: Equatable, Sendable {
+package enum SemanticReadingMeasure: Equatable, Sendable {
     case logicalPixels(Double)
     case zeroAdvanceUnits(Int)
 }
 
-public struct SemanticReadingGeometry: Equatable, Sendable {
-    public let measure: SemanticReadingMeasure
-    public let leading: Double
-    public let paragraphSpacing: Double
+package struct SemanticReadingGeometry: Equatable, Sendable {
+    package let measure: SemanticReadingMeasure
+    package let leading: Double
+    package let paragraphSpacing: Double
 }
 
-public enum SemanticLeadingSource: Equatable, Sendable {
+package enum SemanticLeadingSource: Equatable, Sendable {
     case windowAdjustment
     case role(SemanticStyleContract.DocumentStyleRole)
     case headingBaseline(SemanticStyleContract.DocumentStyleRole)
 }
 
 /// Effective unitless line-height request, not additional native lineSpacing.
-public struct SemanticLeadingValue: Equatable, Sendable {
-    public let ratio: Double
-    public let source: SemanticLeadingSource
+package struct SemanticLeadingValue: Equatable, Sendable {
+    package let ratio: Double
+    package let source: SemanticLeadingSource
 }
 
 /// Local before/after requests. Not collapsed margins or sibling placement.
-public struct SemanticLocalBlockSpacing: Equatable, Sendable {
-    public let before: Double
-    public let after: Double
+package struct SemanticLocalBlockSpacing: Equatable, Sendable {
+    package let before: Double
+    package let after: Double
 
-    public init(before: Double, after: Double) {
+    package init(before: Double, after: Double) {
         self.before = before
         self.after = after
     }
@@ -40,7 +40,7 @@ public struct SemanticLocalBlockSpacing: Equatable, Sendable {
 /// Logical geometry requests from the admitted selection, independent of
 /// font resolution, measured layout, sibling placement and margin collapse.
 /// Only the body-root/paper path boundary is validated here.
-public enum SemanticGeometryProjection {
+package enum SemanticGeometryProjection {
     private typealias Contract = SemanticStyleContract
     private typealias Role = Contract.DocumentStyleRole
 
@@ -48,7 +48,7 @@ public enum SemanticGeometryProjection {
         length.value * (length.unit == .rem ? Contract.rootFontPixels : 1)
     }
 
-    public static func reading(selection: SemanticStyleSelection) -> SemanticReadingGeometry? {
+    package static func reading(selection: SemanticStyleSelection) -> SemanticReadingGeometry? {
         let layout = selection.resolvedMode.layout
         let measure: SemanticReadingMeasure
         if let units = selection.adjustments.width.characterMeasure {
@@ -61,7 +61,7 @@ public enum SemanticGeometryProjection {
             paragraphSpacing: pixels(layout.paragraphSpacing))
     }
 
-    public static func leading(selection: SemanticStyleSelection,
+    package static func leading(selection: SemanticStyleSelection,
         rolePath: [SemanticStyleContract.DocumentStyleRole]) -> SemanticLeadingValue? {
         guard rolePath.first == .body,
               !rolePath.dropFirst().contains(.body),
@@ -119,7 +119,7 @@ public enum SemanticGeometryProjection {
         return effective
     }
 
-    public static func blockSpacing(selection: SemanticStyleSelection,
+    package static func blockSpacing(selection: SemanticStyleSelection,
         role: SemanticStyleContract.DocumentStyleRole) -> SemanticLocalBlockSpacing? {
         guard selection.snapshot.theme.profile.editableRoles.contains(role),
               let layout = selection.resolvedMode.style(for: role)?.layout else { return nil }

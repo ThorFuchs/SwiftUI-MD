@@ -4,23 +4,23 @@ import Foundation
 /// Decoration coverage, not inherited text-decoration-line. Explicit
 /// none introduces no line but cannot erase an ancestor's painted line.
 /// Strike is structural Markdown, including v1. Repeated roles retained.
-public struct SemanticInlineDecoration: Equatable, Sendable {
-    public let underlineSources: [SemanticStyleContract.DocumentStyleRole]
-    public let strike: Bool
+package struct SemanticInlineDecoration: Equatable, Sendable {
+    package let underlineSources: [SemanticStyleContract.DocumentStyleRole]
+    package let strike: Bool
 }
 
 /// Local two-stop gradient axis in native logical coordinates, with the
 /// center at (width/2, height/2), x right, y down, 0 degrees right.
 /// Endpoints can extend outside the rect. No pixel or native rendering.
-public struct SemanticGradientAxis: Equatable, Sendable {
-    public let startX: Double
-    public let startY: Double
-    public let endX: Double
-    public let endY: Double
+package struct SemanticGradientAxis: Equatable, Sendable {
+    package let startX: Double
+    package let startY: Double
+    package let endX: Double
+    package let endY: Double
 
     /// The full projected span of the rectangle lies between the stops.
     /// Coordinates stay in the actual native logical coordinate space.
-    public static func resolve(width: Double, height: Double, degrees: Double) -> Self? {
+    package static func resolve(width: Double, height: Double, degrees: Double) -> Self? {
         guard width.isFinite, height.isFinite, width > 0, height > 0,
               degrees.isFinite, (-360...360).contains(degrees) else { return nil }
         let angle = degrees.truncatingRemainder(dividingBy: 360) * (.pi / 180)
@@ -38,11 +38,11 @@ public struct SemanticGradientAxis: Equatable, Sendable {
     }
 }
 
-public enum SemanticDecorationProjection {
+package enum SemanticDecorationProjection {
     /// Each admitted underline contributes painted coverage. Neither a
     /// descendant's explicit none nor an absent declaration removes it.
     /// No implicit UA default link decoration.
-    public static func resolve(selection: SemanticStyleSelection,
+    package static func resolve(selection: SemanticStyleSelection,
         rolePath: [SemanticStyleContract.DocumentStyleRole]) -> SemanticInlineDecoration? {
         guard rolePath.first == .body,
               !rolePath.dropFirst().contains(.body),

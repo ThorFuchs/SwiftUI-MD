@@ -3,19 +3,19 @@ import Foundation
 import SwiftUI
 import SwiftUIMDCore
 
-public enum NativeSemanticParagraphIssue: Equatable, Sendable {
+package enum NativeSemanticParagraphIssue: Equatable, Sendable {
     case justificationDeferred
     case firstLineIndentDeferred
 }
 
-public struct NativeSemanticParagraphPreparation {
-    public let vertical: NativeSemanticVerticalPreparation
-    public let horizontal: SemanticParagraphHorizontalGeometry
-    public let appliedAlignment: SemanticStyleContract.StyleAlignment
-    public let appliedFirstLineIndentPoints: Double
-    public let diagnostics: [NativeSemanticParagraphIssue]
+package struct NativeSemanticParagraphPreparation {
+    package let vertical: NativeSemanticVerticalPreparation
+    package let horizontal: SemanticParagraphHorizontalGeometry
+    package let appliedAlignment: SemanticStyleContract.StyleAlignment
+    package let appliedFirstLineIndentPoints: Double
+    package let diagnostics: [NativeSemanticParagraphIssue]
     /// Host-supplied direction for this prepared paragraph.
-    public let layoutDirection: LayoutDirection
+    package let layoutDirection: LayoutDirection
 }
 
 /// Horizontal requests compose with the qualified vertical preparation.
@@ -23,8 +23,8 @@ public struct NativeSemanticParagraphPreparation {
 /// change to the prepared text or source. Initial scope is deliberately
 /// LTR start-aligned homogeneous ASCII ordinary text.
 @MainActor
-public enum NativeSemanticParagraphRenderer {
-    public static func prepare(_ block: BlockDisplayProjection,
+package enum NativeSemanticParagraphRenderer {
+    package static func prepare(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection,
         style: NativeInlineStyle = .init(),
         attachments: [PreparedNodeID: NativeInlineAttachment] = [:],
@@ -76,9 +76,9 @@ public enum NativeSemanticParagraphRenderer {
 }
 
 @MainActor
-public struct NativeSemanticParagraphView: View {
-    public let preparation: NativeSemanticParagraphPreparation
-    public init(preparation: NativeSemanticParagraphPreparation) {
+package struct NativeSemanticParagraphView: View {
+    package let preparation: NativeSemanticParagraphPreparation
+    package init(preparation: NativeSemanticParagraphPreparation) {
         self.preparation = preparation
     }
 
@@ -98,7 +98,7 @@ public struct NativeSemanticParagraphView: View {
         }
     }
 
-    public var body: some View {
+    package var body: some View {
         content
             .multilineTextAlignment(textAlignment)
             .frame(maxWidth: .infinity, alignment: frameAlignment)

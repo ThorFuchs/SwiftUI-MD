@@ -3,57 +3,57 @@ import Foundation
 
 /// A request for an ordinary structural list marker, not a generated
 /// source token, synthetic occurrence ID or already formatted counter.
-public struct SemanticOrdinaryMarkerRequest: Equatable, Sendable {
-    public let kind: SemanticStyleContract.StyleMarkerKind
-    public let typography: SemanticTypographyValue
-    public let foreground: SemanticForegroundValue
+package struct SemanticOrdinaryMarkerRequest: Equatable, Sendable {
+    package let kind: SemanticStyleContract.StyleMarkerKind
+    package let typography: SemanticTypographyValue
+    package let foreground: SemanticForegroundValue
 }
 
 /// A read-only task marker request. V1 has no editable checkbox slot.
 /// V2 retains actual checked state and admitted explicit paint/size.
-public enum SemanticTaskMarkerRequest: Equatable, Sendable {
+package enum SemanticTaskMarkerRequest: Equatable, Sendable {
     case legacy(checked: Bool)
     case styled(checked: Bool, size: Double,
                 foreground: SemanticStyleContract.ResolvedThemeColor,
                 surface: SemanticSurfacePaint)
 }
 
-public struct SemanticListItemGeometry: Equatable, Sendable {
-    public let id: PreparedNodeID
-    public let originalMarker: ListDisplayMarker
-    public let checked: Bool?
-    public let childIDs: [PreparedNodeID]
-    public let gapBefore: Double
-    public let ordinaryMarker: SemanticOrdinaryMarkerRequest?
-    public let taskMarker: SemanticTaskMarkerRequest?
+package struct SemanticListItemGeometry: Equatable, Sendable {
+    package let id: PreparedNodeID
+    package let originalMarker: ListDisplayMarker
+    package let checked: Bool?
+    package let childIDs: [PreparedNodeID]
+    package let gapBefore: Double
+    package let ordinaryMarker: SemanticOrdinaryMarkerRequest?
+    package let taskMarker: SemanticTaskMarkerRequest?
 }
 
-public struct SemanticListGeometry: Equatable, Sendable {
-    public let blockID: PreparedNodeID
-    public let role: SemanticStyleContract.DocumentStyleRole
-    public let tight: Bool
-    public let spacing: SemanticLocalBlockSpacing
-    public let indent: Double
-    public let markerPosition: SemanticStyleContract.StyleMarkerPosition
-    public let items: [SemanticListItemGeometry]
+package struct SemanticListGeometry: Equatable, Sendable {
+    package let blockID: PreparedNodeID
+    package let role: SemanticStyleContract.DocumentStyleRole
+    package let tight: Bool
+    package let spacing: SemanticLocalBlockSpacing
+    package let indent: Double
+    package let markerPosition: SemanticStyleContract.StyleMarkerPosition
+    package let items: [SemanticListItemGeometry]
 }
 
-public struct SemanticQuoteGeometry: Equatable, Sendable {
-    public let blockID: PreparedNodeID
-    public let childIDs: [PreparedNodeID]
-    public let spacing: SemanticLocalBlockSpacing
-    public let railWidth: Double
-    public let railColor: SemanticStyleContract.ResolvedThemeColor
-    public let paddingStart: Double
-    public let paddingEnd: Double
-    public let paddingBlock: Double
-    public let surface: SemanticSurfacePaint
+package struct SemanticQuoteGeometry: Equatable, Sendable {
+    package let blockID: PreparedNodeID
+    package let childIDs: [PreparedNodeID]
+    package let spacing: SemanticLocalBlockSpacing
+    package let railWidth: Double
+    package let railColor: SemanticStyleContract.ResolvedThemeColor
+    package let paddingStart: Double
+    package let paddingEnd: Double
+    package let paddingBlock: Double
+    package let surface: SemanticSurfacePaint
 }
 
 /// Immediate logical requests from actual indexed compounds. No rendered
 /// counter strings, synthetic occurrence IDs, recursive view preparation
 /// or source parsing. The caller owns the later placement policy.
-public enum SemanticCompoundGeometry {
+package enum SemanticCompoundGeometry {
     private typealias Contract = SemanticStyleContract
     private typealias Role = Contract.DocumentStyleRole
 
@@ -61,7 +61,7 @@ public enum SemanticCompoundGeometry {
         value.value * (value.unit == .rem ? Contract.rootFontPixels : 1)
     }
 
-    public static func list(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex,
+    package static func list(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex,
                             selection: SemanticStyleSelection) -> SemanticListGeometry? {
         guard case .list(let list) = block.content,
               let path = context.rolePath(for: block.id) else { return nil }
@@ -136,7 +136,7 @@ public enum SemanticCompoundGeometry {
             markerPosition: layout.markerPosition ?? .outside, items: items)
     }
 
-    public static func quote(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex,
+    package static func quote(_ block: BlockDisplayProjection, context: SemanticRoleContextIndex,
                              selection: SemanticStyleSelection) -> SemanticQuoteGeometry? {
         guard case .quote(let children) = block.content,
               let path = context.rolePath(for: block.id), path.last == .quote,

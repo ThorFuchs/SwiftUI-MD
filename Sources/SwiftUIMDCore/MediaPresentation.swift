@@ -17,13 +17,13 @@ public struct MarkdownImageResourceKey: Sendable, Hashable {
 
 /// Read-only image metadata retained in the portable display projection.
 /// Nested image descriptions contribute text only, never resource requests.
-public struct PreparedImageReference: Sendable {
-    public let destination: String
-    public let title: String
-    public let altText: String
+package struct PreparedImageReference: Sendable {
+    package let destination: String
+    package let title: String
+    package let altText: String
 
-    public var key: MarkdownImageResourceKey? { .init(destination) }
-    public var accessibilityLabel: String { altText.isEmpty ? "Image" : altText }
+    package var key: MarkdownImageResourceKey? { .init(destination) }
+    package var accessibilityLabel: String { altText.isEmpty ? "Image" : altText }
 }
 
 /// Positive finite logical geometry. Scaling only shrinks; no aspect
@@ -49,7 +49,7 @@ public struct MediaDisplaySize: Sendable, Equatable {
     /// Images inside native Text use a bounded fixed reservation, with their
     /// bottom aligned to the text baseline. Width changes reflow the Text;
     /// do not stretch an attachment independently of its reservation.
-    public var inlineMetrics: InlineAttachmentMetrics? {
+    package var inlineMetrics: InlineAttachmentMetrics? {
         guard let size = fitting(maximumWidth: 96, maximumHeight: 64) else { return nil }
         return .init(width: size.width, ascent: size.height, descent: 0)
     }

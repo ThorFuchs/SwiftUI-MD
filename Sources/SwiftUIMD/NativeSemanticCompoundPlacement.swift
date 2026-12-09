@@ -10,40 +10,40 @@ import UIKit
 
 /// Prepared geometry for an actual list item. The sequence identifies its
 /// already prepared children; no marker or synthetic paragraph is inserted.
-public struct NativeSemanticListItemPlacement: Identifiable {
-    public let geometry: SemanticListItemGeometry
-    public var id: PreparedNodeID { geometry.id }
-    public let sequence: SemanticBlockSequenceID
-    public let marker: NativeSemanticMarkerPreparation
+package struct NativeSemanticListItemPlacement: Identifiable {
+    package let geometry: SemanticListItemGeometry
+    package var id: PreparedNodeID { geometry.id }
+    package let sequence: SemanticBlockSequenceID
+    package let marker: NativeSemanticMarkerPreparation
 }
 
-public struct NativeSemanticListPlacement {
-    public let geometry: SemanticListGeometry
-    public let availableWidth: Double
-    public let effectiveIndent: Double
-    public let markerGap: Double
-    public let childWidth: Double
-    public let items: [NativeSemanticListItemPlacement]
+package struct NativeSemanticListPlacement {
+    package let geometry: SemanticListGeometry
+    package let availableWidth: Double
+    package let effectiveIndent: Double
+    package let markerGap: Double
+    package let childWidth: Double
+    package let items: [NativeSemanticListItemPlacement]
     /// NR09E: the item paragraph's half-leading, so the top-aligned marker
     /// keeps its position relative to the first line box.
-    public var markerTopInset: Double = 0
+    package var markerTopInset: Double = 0
 }
 
-public struct NativeSemanticQuotePlacement {
-    public let geometry: SemanticQuoteGeometry
-    public let sequence: SemanticBlockSequenceID
-    public let availableWidth: Double
-    public let childWidth: Double
-    public let surface: NativeSemanticSurfaceView
-    public let railColor: Color
+package struct NativeSemanticQuotePlacement {
+    package let geometry: SemanticQuoteGeometry
+    package let sequence: SemanticBlockSequenceID
+    package let availableWidth: Double
+    package let childWidth: Double
+    package let surface: NativeSemanticSurfaceView
+    package let railColor: Color
 }
 
 /// Scoped placement boundary: caller owns the admitted semantic context and
 /// supplies actual sequence identities. Native marker measurement and local
 /// geometry preparation happen outside body. No parsing or resource access.
 @MainActor
-public enum NativeSemanticCompoundPlacementRenderer {
-    public static func prepareList(_ geometry: SemanticListGeometry,
+package enum NativeSemanticCompoundPlacementRenderer {
+    package static func prepareList(_ geometry: SemanticListGeometry,
         itemSequences: [SemanticBlockSequenceID], availableWidth: Double,
         markerTopInset: Double = 0)
         -> NativeSemanticListPlacement? {
@@ -76,7 +76,7 @@ public enum NativeSemanticCompoundPlacementRenderer {
             markerTopInset: markerTopInset)
     }
 
-    public static func prepareQuote(_ geometry: SemanticQuoteGeometry,
+    package static func prepareQuote(_ geometry: SemanticQuoteGeometry,
         sequence: SemanticBlockSequenceID, availableWidth: Double)
         -> NativeSemanticQuotePlacement? {
         guard validWidth(availableWidth), sequence == .quote(geometry.blockID),
@@ -126,17 +126,17 @@ public enum NativeSemanticCompoundPlacementRenderer {
 }
 
 @MainActor
-public struct NativeSemanticListPlacementView<Content: View>: View {
-    public let preparation: NativeSemanticListPlacement
+package struct NativeSemanticListPlacementView<Content: View>: View {
+    package let preparation: NativeSemanticListPlacement
     private let content: (SemanticBlockSequenceID) -> Content
 
-    public init(preparation: NativeSemanticListPlacement,
+    package init(preparation: NativeSemanticListPlacement,
         @ViewBuilder content: @escaping (SemanticBlockSequenceID) -> Content) {
         self.preparation = preparation
         self.content = content
     }
 
-    public var body: some View {
+    package var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(preparation.items) { item in
                 HStack(alignment: .top, spacing: CGFloat(preparation.markerGap)) {
@@ -159,17 +159,17 @@ public struct NativeSemanticListPlacementView<Content: View>: View {
 }
 
 @MainActor
-public struct NativeSemanticQuotePlacementView<Content: View>: View {
-    public let preparation: NativeSemanticQuotePlacement
+package struct NativeSemanticQuotePlacementView<Content: View>: View {
+    package let preparation: NativeSemanticQuotePlacement
     private let content: (SemanticBlockSequenceID) -> Content
 
-    public init(preparation: NativeSemanticQuotePlacement,
+    package init(preparation: NativeSemanticQuotePlacement,
         @ViewBuilder content: @escaping (SemanticBlockSequenceID) -> Content) {
         self.preparation = preparation
         self.content = content
     }
 
-    public var body: some View {
+    package var body: some View {
         content(preparation.sequence)
             .frame(width: CGFloat(preparation.childWidth), alignment: .leading)
             .padding(.leading, CGFloat(preparation.geometry.paddingStart))

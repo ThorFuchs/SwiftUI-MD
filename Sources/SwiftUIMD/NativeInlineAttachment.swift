@@ -4,12 +4,12 @@ import SwiftUIMDCore
 
 /// An already admitted, prepared native drawing. No resource lookup,
 /// Markdown parsing, external fetch or arbitrary view lifecycle occurs here.
-public struct NativeInlineAttachment {
-    public let metrics: InlineAttachmentMetrics
-    public let artwork: Image
-    public let accessibilityLabel: String
+package struct NativeInlineAttachment {
+    package let metrics: InlineAttachmentMetrics
+    package let artwork: Image
+    package let accessibilityLabel: String
 
-    public init?(metrics: InlineAttachmentMetrics, artwork: Image, accessibilityLabel: String) {
+    package init?(metrics: InlineAttachmentMetrics, artwork: Image, accessibilityLabel: String) {
         guard !accessibilityLabel.isEmpty, accessibilityLabel.utf8.count <= 4096 else { return nil }
         self.metrics = metrics
         self.artwork = artwork
@@ -17,7 +17,7 @@ public struct NativeInlineAttachment {
     }
 }
 
-public enum InlineAttachmentBindingError: Error, Equatable {
+package enum InlineAttachmentBindingError: Error, Equatable {
     case tooManyOccurrences
     case unknownOccurrence(PreparedNodeID)
     case duplicateOccurrence(PreparedNodeID)

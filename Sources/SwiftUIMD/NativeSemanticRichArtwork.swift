@@ -5,11 +5,11 @@ import SwiftUIMDCore
 
 /// Bind only completed artifacts to exact source occurrences. Producer failure
 /// stays visible as the original code plus a short diagnostic.
-public enum NativeRichResolution: Sendable {
+package enum NativeRichResolution: Sendable {
     case ready(NativeRichPDF)
     case failed(RichArtifactSource, String)
 
-    public var source: RichArtifactSource {
+    package var source: RichArtifactSource {
         switch self {
         case .ready(let art): art.request.content
         case .failed(let source, _): source
@@ -36,20 +36,20 @@ struct NativeSemanticBlockArtwork: Sendable {
 /// attachments for the next semantic preparation, so text layout reserves
 /// their geometry. No provider is started here; unbound occurrences keep
 /// their readable source.
-public struct NativeSemanticRichArtwork {
+package struct NativeSemanticRichArtwork {
     /// The established request budget of the rich document session.
-    public static let maximumOccurrences = 32
-    public static let maximumArtworkBytes = 32 * 1024 * 1024
+    package static let maximumOccurrences = 32
+    package static let maximumArtworkBytes = 32 * 1024 * 1024
 
-    public let revision: UUID
+    package let revision: UUID
     let blocks: NativeSemanticBlockArtwork
     /// Pass to `NativeSemanticSequenceRenderer.prepare(_:availableWidth:attachments:)`.
-    public let inlineAttachments: [PreparedNodeID: NativeInlineAttachment]
+    package let inlineAttachments: [PreparedNodeID: NativeInlineAttachment]
 
-    public var blockIDs: Set<PreparedNodeID> { Set(blocks.values.keys) }
+    package var blockIDs: Set<PreparedNodeID> { Set(blocks.values.keys) }
 
     @MainActor
-    public static func prepare(_ resolutions: [PreparedNodeID: NativeRichResolution],
+    package static func prepare(_ resolutions: [PreparedNodeID: NativeRichResolution],
         plan: SemanticCompoundCompositionPlan,
         strings: SemanticAccessibilityStrings = .english) -> Self {
         var blocks: [PreparedNodeID: NativeRichResolution] = [:]

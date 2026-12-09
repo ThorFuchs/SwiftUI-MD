@@ -3,26 +3,26 @@ import Foundation
 
 /// NR09C.3: one displayed reference to an endnote: the actual reference run
 /// and the block that contains it (the scroll anchor of a backlink).
-public struct SemanticEndnoteReferenceSite: Sendable, Hashable {
-    public let runID: PreparedNodeID
-    public let blockID: PreparedNodeID
+package struct SemanticEndnoteReferenceSite: Sendable, Hashable {
+    package let runID: PreparedNodeID
+    package let blockID: PreparedNodeID
     /// 1-based position among the references to the same note.
-    public let ordinal: Int
+    package let ordinal: Int
 }
 
 /// NR09C.3: navigation facts of one validated endnote. Derived from the
 /// pinned producer's endnote index only; never from labels or source text.
-public struct SemanticEndnoteTarget: Sendable, Hashable {
-    public let number: Int
+package struct SemanticEndnoteTarget: Sendable, Hashable {
+    package let number: Int
     /// The endnote block in the root suffix (the scroll anchor of a jump).
-    public let definitionBlockID: PreparedNodeID
-    public let references: [SemanticEndnoteReferenceSite]
+    package let definitionBlockID: PreparedNodeID
+    package let references: [SemanticEndnoteReferenceSite]
 }
 
 extension SemanticCompoundCompositionPlan {
     /// Endnotes in number order with their displayed reference sites.
     /// Empty without a validated endnote index.
-    public var endnoteTargets: [SemanticEndnoteTarget] {
+    package var endnoteTargets: [SemanticEndnoteTarget] {
         guard let index = context.endnotes, index.revision == revision else { return [] }
         // The containing block of every displayed reference run.
         var blockOf: [PreparedNodeID: PreparedNodeID] = [:]

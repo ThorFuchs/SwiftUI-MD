@@ -31,18 +31,19 @@ The renderer never opens a URL, fetches a resource or executes code. Links becom
 - ``MarkdownView``
 - ``MarkdownLayoutMode``
 
-### Prepared documents
-
-- ``NativeSemanticSequenceRenderer``
-- ``NativeSemanticSequenceView``
-- ``NativeSemanticDocumentPreparation``
+- ``NativeRichMarkdownView``
 
 ### Links and navigation
 
 - ``NativeLinkAuthority``
-- ``NativeSemanticLinks``
 - ``NativeDocumentNavigator``
+- ``NativeSemanticNavigationRequest``
 
-### Inline text
+### Resources
 
-- ``MarkdownInlineView``
+- ``NativeImageResources``
+- ``NativeRasterImage``
+- ``NativeRichArtifactProvider``
+- ``NativeRichPDF``
+- ``NativeCodeHighlightOptions``
+- ``NativeCodeTheme``

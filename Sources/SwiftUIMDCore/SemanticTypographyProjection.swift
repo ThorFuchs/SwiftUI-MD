@@ -4,13 +4,13 @@ import Foundation
 /// Logical typography after contextual declaration resolution, before any
 /// installed-font lookup or conversion to native geometry. Logical pixels
 /// are not physical display pixels or a claim of native point parity.
-public struct SemanticTypographyValue: Equatable, Sendable {
-    public let font: SemanticStyleContract.ResolvedThemeFont
-    public let logicalFontPixels: Double
+package struct SemanticTypographyValue: Equatable, Sendable {
+    package let font: SemanticStyleContract.ResolvedThemeFont
+    package let logicalFontPixels: Double
     /// Absolute requested CSS-style weight (400/500/600/700/900 for the
     /// admitted vocabulary and relative bolder resolution).
-    public let weight: Int
-    public let slant: SemanticStyleContract.StyleFontSlant
+    package let weight: Int
+    package let slant: SemanticStyleContract.StyleFontSlant
 }
 
 /// Computed logical typography for one ordered semantic context. The
@@ -18,10 +18,10 @@ public struct SemanticTypographyValue: Equatable, Sendable {
 /// values. This projection does not install fonts or build native views.
 /// Only the body-root/paper path boundary is validated here; callers use
 /// actual paths from SemanticRoleContextIndex for document occurrences.
-public enum SemanticTypographyProjection {
+package enum SemanticTypographyProjection {
     private typealias Contract = SemanticStyleContract
 
-    public static func resolve(selection: SemanticStyleSelection,
+    package static func resolve(selection: SemanticStyleSelection,
         rolePath: [SemanticStyleContract.DocumentStyleRole]) -> SemanticTypographyValue? {
         guard rolePath.first == .body,
               !rolePath.dropFirst().contains(.body),
@@ -67,9 +67,9 @@ public enum SemanticTypographyProjection {
     /// Fixed reader policy for an admitted numbered endnote reference:
     /// 75 % of its actual contextual size. The footnote-reference role is
     /// outside the canonical profile; this is a disclosed native choice.
-    public static let endnoteReferenceScale = 0.75
+    package static let endnoteReferenceScale = 0.75
 
-    public static func endnoteReference(_ value: SemanticTypographyValue) -> SemanticTypographyValue {
+    package static func endnoteReference(_ value: SemanticTypographyValue) -> SemanticTypographyValue {
         .init(font: value.font, logicalFontPixels: value.logicalFontPixels * endnoteReferenceScale,
               weight: value.weight, slant: value.slant)
     }

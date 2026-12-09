@@ -8,7 +8,7 @@ import AppKit
 import UIKit
 #endif
 
-public enum NativeSemanticVerticalIssue: Equatable, Sendable {
+package enum NativeSemanticVerticalIssue: Equatable, Sendable {
     /// The requested ratio would require compression below native
     /// natural spacing. This slice never uses negative lineSpacing.
     case nativeMinimumRetained
@@ -21,47 +21,47 @@ public enum NativeSemanticVerticalIssue: Equatable, Sendable {
 /// A contextual unitless request and the native homogeneous-line estimate.
 /// A nil natural/extra value is an explicit deferred measurement, not zero.
 /// Actual individual rendered baseline locations are not stored here.
-public struct NativeSemanticVerticalGeometry {
-    public let leading: SemanticLeadingValue
-    public let spacing: SemanticLocalBlockSpacing
-    public let referenceFont: NativeSemanticFontResolution
-    public let requestedBaselinePoints: Double
-    public let naturalBaselinePoints: Double?
-    public let additionalLineSpacingPoints: Double?
+package struct NativeSemanticVerticalGeometry {
+    package let leading: SemanticLeadingValue
+    package let spacing: SemanticLocalBlockSpacing
+    package let referenceFont: NativeSemanticFontResolution
+    package let requestedBaselinePoints: Double
+    package let naturalBaselinePoints: Double?
+    package let additionalLineSpacingPoints: Double?
     /// NR09E: half of the reference line box's leading, placed above the
     /// first and below the last line (CSS half-leading). Zero when the
     /// request is below the native natural interval.
-    public let halfLeadingPoints: Double
-    public let diagnostics: [NativeSemanticVerticalIssue]
+    package let halfLeadingPoints: Double
+    package let diagnostics: [NativeSemanticVerticalIssue]
 }
 
 /// NR09E: a CSS line box for one homogeneous reference font: extra native
 /// lineSpacing between lines and half-leading at the outer edges.
-public struct NativeSemanticLineBox: Equatable, Sendable {
-    public let requestedPoints: Double
-    public let naturalPoints: Double
-    public var lineSpacingPoints: Double { max(0, requestedPoints - naturalPoints) }
-    public var halfLeadingPoints: Double { lineSpacingPoints / 2 }
+package struct NativeSemanticLineBox: Equatable, Sendable {
+    package let requestedPoints: Double
+    package let naturalPoints: Double
+    package var lineSpacingPoints: Double { max(0, requestedPoints - naturalPoints) }
+    package var halfLeadingPoints: Double { lineSpacingPoints / 2 }
 }
 
 /// One actual paragraph or heading occurrence and its qualified paint.
 /// No source editing or new resource authority.
-public struct NativeSemanticVerticalPreparation {
-    public let blockID: PreparedNodeID
-    public let role: SemanticStyleContract.DocumentStyleRole
-    public let headingLevel: Int?
-    public let paint: NativeSemanticPaintPreparation
-    public let geometry: NativeSemanticVerticalGeometry
+package struct NativeSemanticVerticalPreparation {
+    package let blockID: PreparedNodeID
+    package let role: SemanticStyleContract.DocumentStyleRole
+    package let headingLevel: Int?
+    package let paint: NativeSemanticPaintPreparation
+    package let geometry: NativeSemanticVerticalGeometry
 }
 
 /// Opt-in vertical preparation. The contextual leading ratio is a
 /// request, not an observed baseline distance. Measure outside view body
 /// using the same resolved Font request and native text representation.
 @MainActor
-public enum NativeSemanticVerticalRenderer {
+package enum NativeSemanticVerticalRenderer {
     private typealias Role = SemanticStyleContract.DocumentStyleRole
 
-    public static func prepare(_ block: BlockDisplayProjection,
+    package static func prepare(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection,
         style: NativeInlineStyle = .init(),
         attachments: [PreparedNodeID: NativeInlineAttachment] = [:]
@@ -204,14 +204,14 @@ public enum NativeSemanticVerticalRenderer {
 /// The host owns surrounding sibling/container placement and width.
 /// No native measurement, margin collapse or resource lookup in body.
 @MainActor
-public struct NativeSemanticVerticalBlockView: View {
-    public let preparation: NativeSemanticVerticalPreparation
+package struct NativeSemanticVerticalBlockView: View {
+    package let preparation: NativeSemanticVerticalPreparation
 
-    public init(preparation: NativeSemanticVerticalPreparation) {
+    package init(preparation: NativeSemanticVerticalPreparation) {
         self.preparation = preparation
     }
 
-    public var body: some View {
+    package var body: some View {
         adjustedContent
             .padding(.vertical, CGFloat(preparation.geometry.halfLeadingPoints))
             .padding(.top, CGFloat(preparation.geometry.spacing.before))

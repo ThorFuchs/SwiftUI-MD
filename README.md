@@ -32,32 +32,17 @@ MarkdownView(markdown: source)
 MarkdownView(markdown: source, style: hostSnapshot, layout: .lazy)
 ```
 
-Without `style:` the view uses the embedded, donor-verified canonical default resolved-wire snapshot; a host passes a validated `SemanticStyleSnapshot` instead. A markdownV1 snapshot is refused explicitly and shown as a visible failure. The source-driven view owns a persistent session for its SwiftUI identity. Exact UTF-8 and parser profile drive bounded portable preparation; semantic style, color scheme and width drive native preparation. The host owns the scroll container. No parsing or compilation in body. For explicit prepared-document consumers:
+Without `style:` the view uses the embedded, donor-verified canonical default resolved-wire snapshot; a host passes a validated `SemanticStyleSnapshot` instead. A markdownV1 snapshot is refused explicitly and shown as a visible failure. The source-driven view owns a persistent session for its SwiftUI identity. Exact UTF-8 and parser profile drive bounded portable preparation; semantic style, color scheme and width drive native preparation. The host owns the scroll container. No parsing or compilation in body.
 
-```swift
-import SwiftUIMD
-import SwiftUIMDCore
+The host owns outer paper/padding and scroll. Links stay inert unless a host `NativeLinkAuthority` admits them; unadmitted images retain literal fallback. Raw markup and unsupported blocks get visible fallback. Tables use native SwiftUI Grid, with horizontal scrolling when the intrinsic grid does not fit. No rich fence execution or renderer-owned document selection.
 
-// Prepare once, outside SwiftUI body, on the main actor.
-let display = PreparedDisplayDocument(try MarkdownPreparer().prepare("# Hello\n\n**Native** Markdown."))
-let selection = try SemanticStyleSelection(snapshot: .canonicalDefault(), mode: .light)
-let plan = SemanticCompoundCompositionPlan.prepare(display, selection: selection)!
-let preparation = try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: 640)!
-// In a SwiftUI view:
-NativeSemanticSequenceView(preparation: preparation)
-```
+## Public API (NR10.2)
 
-The host owns outer paper/padding and scroll. The explicit prepared path is width-specific: reprepare on changed revision, style, color mode or width; it does not use the view-owned cache. `MarkdownInlineView` remains available. Links remain inert; unadmitted images retain literal fallback. Raw markup and unsupported blocks get visible fallback. Tables use native SwiftUI Grid, with horizontal scrolling when the intrinsic grid does not fit. No rich fence execution or renderer-owned document selection.
-
-## Prepared inline attachments
-
-NR06 adds a bounded, explicit inline API. A host supplies `InlineAttachmentMetrics` (width, ascent, descent in points), a prepared SwiftUI `Image` artwork and a label via `NativeInlineAttachment`. Bind to exact `PreparedNodeID` occurrences using `NativeInlineTextRenderer.prepare(projection, attachments: ...)`; display the result with `MarkdownInlineView`. Only typed image-fallback slots are admitted in this wave; missing bindings remain literal fallbacks. No image fetching or Markdown math recognition.
-
-Native Text reserves space and a custom TextRenderer paints the artwork at the resolved line baseline. No separate overlay views, geometry feedback, or source reparsing.
+Only the host API is public: the views (`MarkdownView`, `NativeRichMarkdownView`), preparation (`MarkdownPreparer`, `PreparedMarkdownDocument`, `PreparedDisplayDocument`, `MarkdownPreparationCache`), style (`SemanticStyleSnapshot`, `SemanticStyleSelection`, `SemanticStyleContract`), link and navigation authorities, and the inputs of host-supplied providers (images, rich artwork, code highlighting). Composition plans, native preparations, measurement and drawing are `package` declarations: they can change without breaking hosts. The exact public surface is recorded in `Docs/API/` and checked by CI.
 
 ## Optional rich artwork (NR07A)
 
-`Adapters/SwiftUIMDRich` is an explicit Apple-only, Swift 6.4 local package. It requires compatible Swift-KaTeX 0.2.1 and Swift-Mermaid 0.1.5 releases, using their local offscreen WebKit hosts to prepare PDFs. The root remains WebKit-free. `NativeRichMarkdownView(markdown:provider:)` renders actual `math` and `mermaid` fences via native PDF drawing. Pending/failed blocks retain source. NR07B.2 opts into typed dollar math in NativeRichMarkdownView; inline formulas use the NR06 baseline-aware TextRenderer. Ordinary MarkdownView and MarkdownPreparer default to disabled math recognition. Pending/failed formulas retain delimited source. No extra Markdown parser.
+`Adapters/SwiftUIMDRich` is an explicit Apple-only, Swift 6.4 local package. It requires compatible Swift-KaTeX 0.2.1 and Swift-Mermaid 0.1.5 releases, using their local offscreen WebKit hosts to prepare PDFs. The root remains WebKit-free. `NativeRichMarkdownView(markdown:provider:)` renders actual `math` and `mermaid` fences via native PDF drawing. Pending/failed blocks retain source. NR07B.2 opts into typed dollar math in NativeRichMarkdownView; inline formulas use the baseline-aware TextRenderer. Ordinary MarkdownView and MarkdownPreparer default to disabled math recognition. Pending/failed formulas retain delimited source. No extra Markdown parser.
 
 See the [adapter README](Adapters/SwiftUIMDRich/README.md).
 

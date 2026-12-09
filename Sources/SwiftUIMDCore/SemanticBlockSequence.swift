@@ -3,38 +3,38 @@ import Foundation
 
 /// A snapshot-local structural location, never a persistent editor anchor.
 /// A list has item sequences; it is not flattened into its parent's sequence.
-public enum SemanticBlockSequenceID: Hashable, Sendable {
+package enum SemanticBlockSequenceID: Hashable, Sendable {
     case document(UUID)
     case quote(PreparedNodeID)
     case listItem(PreparedNodeID)
     case footnote(PreparedNodeID)
 }
 
-public struct SemanticBlockSequence: Sendable {
-    public let id: SemanticBlockSequenceID
-    public let parent: SemanticBlockSequenceID?
+package struct SemanticBlockSequence: Sendable {
+    package let id: SemanticBlockSequenceID
+    package let parent: SemanticBlockSequenceID?
     /// Quote/list/footnote block in the parent's sequence; nil for the root.
-    public let containerBlockID: PreparedNodeID?
-    public let blocks: [BlockDisplayProjection]
+    package let containerBlockID: PreparedNodeID?
+    package let blocks: [BlockDisplayProjection]
 }
 
 /// Read-only navigation of existing prepared blocks. No new parse, UI state,
 /// edit authority, stable cross-revision anchors, or implicit expansion.
-public struct SemanticBlockSequenceIndex: Sendable {
-    public let revision: UUID
-    public let root: SemanticBlockSequenceID
+package struct SemanticBlockSequenceIndex: Sendable {
+    package let revision: UUID
+    package let root: SemanticBlockSequenceID
     private let sequences: [SemanticBlockSequenceID: SemanticBlockSequence]
     private let children: [PreparedNodeID: [SemanticBlockSequenceID]]
     private let containing: [PreparedNodeID: SemanticBlockSequenceID]
 
-    public func sequence(_ id: SemanticBlockSequenceID) -> SemanticBlockSequence? { sequences[id] }
-    public func childSequences(for blockID: PreparedNodeID) -> [SemanticBlockSequenceID] {
+    package func sequence(_ id: SemanticBlockSequenceID) -> SemanticBlockSequence? { sequences[id] }
+    package func childSequences(for blockID: PreparedNodeID) -> [SemanticBlockSequenceID] {
         children[blockID] ?? []
     }
-    public func containingSequence(for blockID: PreparedNodeID) -> SemanticBlockSequenceID? {
+    package func containingSequence(for blockID: PreparedNodeID) -> SemanticBlockSequenceID? {
         containing[blockID]
     }
-    public func breadcrumbs(to id: SemanticBlockSequenceID) -> [SemanticBlockSequenceID]? {
+    package func breadcrumbs(to id: SemanticBlockSequenceID) -> [SemanticBlockSequenceID]? {
         var path: [SemanticBlockSequenceID] = []
         var visited = Set<SemanticBlockSequenceID>()
         var current: SemanticBlockSequenceID? = id
@@ -49,7 +49,7 @@ public struct SemanticBlockSequenceIndex: Sendable {
 
     /// Preserve the direct block sequence at every actual container.
     /// Recursion is bounded by the admitted preparation depth, not UI zoom.
-    public static func prepare(_ display: PreparedDisplayDocument) -> Self? {
+    package static func prepare(_ display: PreparedDisplayDocument) -> Self? {
         let root = SemanticBlockSequenceID.document(display.revision)
         var sequences: [SemanticBlockSequenceID: SemanticBlockSequence] = [:]
         var children: [PreparedNodeID: [SemanticBlockSequenceID]] = [:]

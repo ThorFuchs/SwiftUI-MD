@@ -22,7 +22,7 @@ public struct SemanticLinkOccurrence: Sendable, Hashable {
 
 extension SemanticCompoundCompositionPlan {
     /// Link occurrences in document order. The caller applies its own budget.
-    public var linkOccurrences: [SemanticLinkOccurrence] {
+    package var linkOccurrences: [SemanticLinkOccurrence] {
         var result: [SemanticLinkOccurrence] = []
         func inline(_ projection: InlineTextProjection, block: PreparedNodeID) {
             var open: (link: LinkReference, runs: [InlineDisplayRun])?

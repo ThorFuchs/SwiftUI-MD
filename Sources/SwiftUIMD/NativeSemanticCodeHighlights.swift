@@ -9,18 +9,18 @@ import SwiftUIMDCore
 /// and surface; the code theme contributes scope colors and bold/italic
 /// only. Exact source bytes must survive, otherwise the literal is shown.
 /// No analysis, execution or HTML interpretation happens here.
-public struct NativeSemanticCodeHighlights: Sendable {
-    public static let maximumBytes = 128 * 1024
-    public static let maximumRuns = 16384
+package struct NativeSemanticCodeHighlights: Sendable {
+    package static let maximumBytes = 128 * 1024
+    package static let maximumRuns = 16384
 
-    public let revision: UUID
+    package let revision: UUID
     private let values: [PreparedNodeID: (literal: String, text: AttributedString)]
 
-    public var count: Int { values.count }
-    public var blockIDs: Set<PreparedNodeID> { Set(values.keys) }
+    package var count: Int { values.count }
+    package var blockIDs: Set<PreparedNodeID> { Set(values.keys) }
 
     /// Prepare outside view body for a whole-document preparation.
-    @MainActor public static func prepare(_ highlights: PreparedCodeHighlights,
+    @MainActor package static func prepare(_ highlights: PreparedCodeHighlights,
         display: PreparedDisplayDocument, preparation: NativeSemanticDocumentPreparation,
         theme: NativeCodeTheme) -> Self {
         prepare(highlights, display: display, revision: preparation.revision,
@@ -28,7 +28,7 @@ public struct NativeSemanticCodeHighlights: Sendable {
     }
 
     /// Prepare outside view body for an expanded focus preparation.
-    @MainActor public static func prepare(_ highlights: PreparedCodeHighlights,
+    @MainActor package static func prepare(_ highlights: PreparedCodeHighlights,
         display: PreparedDisplayDocument, preparation: NativeSemanticFocusedPreparation,
         theme: NativeCodeTheme) -> Self {
         prepare(highlights, display: display, revision: preparation.revision,

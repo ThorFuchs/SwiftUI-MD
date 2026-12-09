@@ -11,7 +11,7 @@ import UIKit
 
 /// Metric authority is explicit. SwiftUI's generic Font is opaque;
 /// an intrinsic zero-width probe is not a verified physical glyph advance.
-public enum NativeSemanticReadingMetricSource: Equatable, Sendable {
+package enum NativeSemanticReadingMetricSource: Equatable, Sendable {
     case fixedLogicalLength
     case coreTextNamedFace(postScriptName: String)
     case swiftUIIntrinsicZero
@@ -20,19 +20,19 @@ public enum NativeSemanticReadingMetricSource: Equatable, Sendable {
 /// One selection, its already qualified body font and logical requests.
 /// The measured width belongs to this exact selection, not a global cache.
 /// Leading is still a logical ratio: not a native line-height receipt.
-public struct NativeSemanticReadingGeometry {
-    public let selection: SemanticStyleSelection
-    public let logical: SemanticReadingGeometry
-    public let bodyFont: NativeSemanticFontResolution
-    public let metricSource: NativeSemanticReadingMetricSource
+package struct NativeSemanticReadingGeometry {
+    package let selection: SemanticStyleSelection
+    package let logical: SemanticReadingGeometry
+    package let bodyFont: NativeSemanticFontResolution
+    package let metricSource: NativeSemanticReadingMetricSource
     /// Actual named-face advance or intrinsic SwiftUI zero probe width.
     /// Nil only for a fixed logical length.
-    public let zeroWidthPoints: Double?
-    public let requestedWidthPoints: Double
+    package let zeroWidthPoints: Double?
+    package let requestedWidthPoints: Double
 
     /// Nil available width means an unconstrained host. Invalid/empty
     /// available width refuses; the host owns the surrounding layout.
-    public func width(fitting availableWidth: Double?) -> Double? {
+    package func width(fitting availableWidth: Double?) -> Double? {
         guard requestedWidthPoints.isFinite, requestedWidthPoints > 0 else { return nil }
         guard let availableWidth else { return requestedWidthPoints }
         guard availableWidth.isFinite, availableWidth > 0 else { return nil }
@@ -44,8 +44,8 @@ public struct NativeSemanticReadingGeometry {
 /// No font registration, guessed advance, repeated zoom or global cache.
 /// All hosting/font measurement is outside the column's view body.
 @MainActor
-public enum NativeSemanticReadingRenderer {
-    public static func prepare(selection: SemanticStyleSelection) -> NativeSemanticReadingGeometry? {
+package enum NativeSemanticReadingRenderer {
+    package static func prepare(selection: SemanticStyleSelection) -> NativeSemanticReadingGeometry? {
         guard let logical = SemanticGeometryProjection.reading(selection: selection),
               let typography = SemanticTypographyProjection.resolve(selection: selection, rolePath: [.body]) else {
             return nil
@@ -125,18 +125,18 @@ public enum NativeSemanticReadingRenderer {
 /// No parsing, clipping, attachment rebinding or font work in body.
 /// A frame offers the chosen width; it does not fix noncompliant children.
 @MainActor
-public struct NativeSemanticReadingColumn<Content: View>: View {
-    public let widthPoints: Double
+package struct NativeSemanticReadingColumn<Content: View>: View {
+    package let widthPoints: Double
     private let content: Content
 
-    public init?(geometry: NativeSemanticReadingGeometry, availableWidth: Double? = nil,
+    package init?(geometry: NativeSemanticReadingGeometry, availableWidth: Double? = nil,
                  @ViewBuilder content: () -> Content) {
         guard let width = geometry.width(fitting: availableWidth) else { return nil }
         self.widthPoints = width
         self.content = content()
     }
 
-    public var body: some View {
+    package var body: some View {
         content.frame(width: CGFloat(widthPoints), alignment: .leading)
     }
 }

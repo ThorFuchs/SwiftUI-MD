@@ -3,7 +3,7 @@ import Foundation
 
 /// NR09C.2: block-level accessibility semantics derived from the typed plan
 /// at preparation. Never inferred from paint, geometry or rendered glyphs.
-public enum SemanticBlockAccessibility: Sendable, Hashable {
+package enum SemanticBlockAccessibility: Sendable, Hashable {
     /// ATX/setext heading level 1...6.
     case heading(level: Int)
     /// A list container; task counts only for actual GFM task items.
@@ -15,7 +15,7 @@ public enum SemanticBlockAccessibility: Sendable, Hashable {
 }
 
 /// NR09C.2: inline accessibility of attachment-capable runs.
-public enum SemanticInlineAccessibility: Sendable, Hashable {
+package enum SemanticInlineAccessibility: Sendable, Hashable {
     case formula(source: String)
     /// Alt text; empty when the author gave none (announced as "Image").
     case image(alt: String)
@@ -24,13 +24,13 @@ public enum SemanticInlineAccessibility: Sendable, Hashable {
 /// NR09C.4: position of an actual table cell, derived from the typed table.
 /// `row` counts header rows; both are 1-based. `columnHeader` is the plain
 /// text of the column's first header cell, for body cells only.
-public struct SemanticTableCellAccessibility: Sendable, Hashable {
-    public let row: Int
-    public let column: Int
-    public let isHeader: Bool
-    public let columnHeader: String?
+package struct SemanticTableCellAccessibility: Sendable, Hashable {
+    package let row: Int
+    package let column: Int
+    package let isHeader: Bool
+    package let columnHeader: String?
 
-    public init(row: Int, column: Int, isHeader: Bool, columnHeader: String?) {
+    package init(row: Int, column: Int, isHeader: Bool, columnHeader: String?) {
         self.row = row
         self.column = column
         self.isHeader = isHeader
@@ -40,10 +40,10 @@ public struct SemanticTableCellAccessibility: Sendable, Hashable {
 
 extension TableDisplayProjection {
     /// Spoken header names are bounded; the cell text itself is unchanged.
-    public static let maximumSpokenHeaderLength = 120
+    package static let maximumSpokenHeaderLength = 120
 
     /// Every actual cell keyed by its id (NR09C.4).
-    public var cellAccessibility: [PreparedNodeID: SemanticTableCellAccessibility] {
+    package var cellAccessibility: [PreparedNodeID: SemanticTableCellAccessibility] {
         let headerRow = rows.first(where: \.isHeader)
         var headers: [Int: String] = [:]
         for cell in headerRow?.cells ?? [] {
@@ -63,22 +63,22 @@ extension TableDisplayProjection {
 
 /// English spoken strings: the established API, delegating to
 /// `SemanticAccessibilityStrings.english` (NR09C.3b localizes).
-public enum SemanticAccessibilityText {
-    public static func describe(_ value: SemanticBlockAccessibility) -> String? {
+package enum SemanticAccessibilityText {
+    package static func describe(_ value: SemanticBlockAccessibility) -> String? {
         SemanticAccessibilityStrings.english.describe(value)
     }
 
-    public static func describe(_ value: SemanticInlineAccessibility) -> String {
+    package static func describe(_ value: SemanticInlineAccessibility) -> String {
         SemanticAccessibilityStrings.english.describe(value)
     }
 
     /// Name of the accessibility action that activates an admitted link.
-    public static func linkAction(_ text: String) -> String {
+    package static func linkAction(_ text: String) -> String {
         SemanticAccessibilityStrings.english.linkAction(text)
     }
 
     /// NR09C.3: backlink from endnote `number` to its `ordinal`-th reference.
-    public static func backlink(number: Int, ordinal: Int, of count: Int) -> String {
+    package static func backlink(number: Int, ordinal: Int, of count: Int) -> String {
         SemanticAccessibilityStrings.english.backlink(number: number, ordinal: ordinal, of: count)
     }
 }
@@ -101,7 +101,7 @@ extension SemanticCompoundCompositionPlan {
     }
 
     /// Every block with block-level semantics, keyed by block id.
-    public var blockAccessibility: [PreparedNodeID: SemanticBlockAccessibility] {
+    package var blockAccessibility: [PreparedNodeID: SemanticBlockAccessibility] {
         var result: [PreparedNodeID: SemanticBlockAccessibility] = [:]
         forEachEntryInDocumentOrder { entry in
             switch entry.block.content {
@@ -130,7 +130,7 @@ extension SemanticCompoundCompositionPlan {
     }
 
     /// Inline formula and image runs, keyed by run id.
-    public var inlineAccessibility: [PreparedNodeID: SemanticInlineAccessibility] {
+    package var inlineAccessibility: [PreparedNodeID: SemanticInlineAccessibility] {
         var result: [PreparedNodeID: SemanticInlineAccessibility] = [:]
         func inline(_ projection: InlineTextProjection) {
             for run in projection.runs {

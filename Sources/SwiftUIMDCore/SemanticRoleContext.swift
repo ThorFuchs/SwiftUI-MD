@@ -7,16 +7,16 @@ import Foundation
 /// leaves, not synthetic markers, inline wrappers or image-alt descendants.
 /// Deferred content contributes its visible placeholder only. Traversal
 /// and path length are bounded by the admitted preparation tree.
-public struct SemanticRoleContextIndex: Sendable {
-    public let revision: UUID
+package struct SemanticRoleContextIndex: Sendable {
+    package let revision: UUID
     private let paths: [PreparedNodeID: [SemanticStyleContract.DocumentStyleRole]]
     /// Validated pinned-producer endnote numbering; nil when the actual
     /// definition/reference shape is refused (notes then stay deferred).
-    public let endnotes: SemanticEndnoteIndex?
+    package let endnotes: SemanticEndnoteIndex?
     /// Exact typed raw HTML literals; nil when the inventory is refused.
-    public let rawHTML: RawHTMLHighlightInventory?
+    package let rawHTML: RawHTMLHighlightInventory?
 
-    public init(_ prepared: PreparedDisplayDocument) {
+    package init(_ prepared: PreparedDisplayDocument) {
         revision = prepared.revision
         var paths: [PreparedNodeID: [SemanticStyleContract.DocumentStyleRole]] = [:]
         var definitions: [PreparedNodeID: [PreparedBlock]] = [:]
@@ -43,19 +43,19 @@ public struct SemanticRoleContextIndex: Sendable {
     }
 
     /// Admitted numbered reference for an actual inline occurrence.
-    public func endnoteReference(for id: PreparedNodeID) -> SemanticEndnoteReference? {
+    package func endnoteReference(for id: PreparedNodeID) -> SemanticEndnoteReference? {
         guard id.revision == revision else { return nil }
         return endnotes?.reference(for: id)
     }
 
     /// Exact typed raw HTML literal for an actual block/inline occurrence.
-    public func rawHTMLSource(for id: PreparedNodeID) -> RawHTMLHighlightSource? {
+    package func rawHTMLSource(for id: PreparedNodeID) -> RawHTMLHighlightSource? {
         guard id.revision == revision else { return nil }
         return rawHTML?.source(for: id)
     }
 
     /// Foreign revisions and IDs without a displayed occurrence refuse.
-    public func rolePath(for id: PreparedNodeID) -> [SemanticStyleContract.DocumentStyleRole]? {
+    package func rolePath(for id: PreparedNodeID) -> [SemanticStyleContract.DocumentStyleRole]? {
         guard id.revision == revision else { return nil }
         return paths[id]
     }
@@ -204,12 +204,12 @@ struct SemanticTextContextCascade {
 /// Task overlay follows the accepted NR09B native contract (list-item base);
 /// the pinned CSS projector's nil task values emit inherit, not that overlay.
 /// This difference is tracked for NR09D, not represented as renderer parity.
-public struct SemanticTextContextDeclarations: Sendable {
+package struct SemanticTextContextDeclarations: Sendable {
     private typealias Role = SemanticStyleContract.DocumentStyleRole
     private typealias Property = SemanticStyleContract.DocumentStyleProperty
     private let owners: [Property: Role]
 
-    public init(selection: SemanticStyleSelection,
+    package init(selection: SemanticStyleSelection,
                 rolePath: [SemanticStyleContract.DocumentStyleRole]) {
         let cascade = SemanticTextContextCascade(selection: selection)
         var effective: [Property: Role] = [:]
@@ -219,7 +219,7 @@ public struct SemanticTextContextDeclarations: Sendable {
         owners = effective
     }
 
-    public func sourceRole(for property: SemanticStyleContract.DocumentStyleProperty)
+    package func sourceRole(for property: SemanticStyleContract.DocumentStyleProperty)
         -> SemanticStyleContract.DocumentStyleRole? {
         owners[property]
     }
