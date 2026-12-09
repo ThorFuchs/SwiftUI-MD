@@ -149,7 +149,18 @@ public enum NativeSemanticLeafRenderer {
     public static func prepareDeferred(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection
     ) -> NativeSemanticDeferredPreparation? {
-        nil
+        guard case .deferred(let preview) = block.content,
+              block.id.revision == context.revision,
+              let path = context.rolePath(for: block.id), !path.isEmpty else { return nil }
+        let paragraphPath = Array(path.dropLast()) + [.paragraph]
+        guard let font = font(selection: selection, rolePath: paragraphPath),
+              let foreground = SemanticPaintProjection.foreground(selection: selection, rolePath: paragraphPath),
+              let spacing = SemanticGeometryProjection.blockSpacing(selection: selection, role: .paragraph),
+              validSpacing(spacing) else { return nil }
+        return .init(blockID: block.id, rolePath: path, kind: preview.kind,
+            label: preview.kind.label + " · Text preview only", text: preview.text,
+            font: font, foreground: foreground, spacing: spacing,
+            diagnostics: [.deferredShownAsTextPreview])
     }
 
     public static func prepareRule(_ block: BlockDisplayProjection,
@@ -245,7 +256,23 @@ struct NativeSemanticDeferredView: View {
     let preparation: NativeSemanticDeferredPreparation
 
     var body: some View {
-        EmptyView()
+        let ink = nativePaintColor(preparation.foreground.color)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: preparation.label)
+                .font(preparation.font.font.weight(.semibold))
+            if !preparation.text.isEmpty {
+                Text(verbatim: preparation.text)
+                    .font(preparation.font.font)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text("Original Markdown retained")
+                .font(preparation.font.font.italic())
+        }
+        .foregroundStyle(ink)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .padding(.top, CGFloat(preparation.spacing.before))
+        .padding(.bottom, CGFloat(preparation.spacing.after))
     }
 }
 

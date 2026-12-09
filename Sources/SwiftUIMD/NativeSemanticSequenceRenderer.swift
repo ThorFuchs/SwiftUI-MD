@@ -14,11 +14,6 @@ public enum NativeSemanticProfileRefusal: Error, Equatable, Sendable, CustomStri
     }
 }
 
-/// Explicitly retained legacy leaf disposition, not a semantic paint claim.
-public enum NativeSemanticLeafFallbackReason: Equatable, Sendable {
-    case deferredSemanticLeaf
-}
-
 /// One prepared native block at its original semantic occurrence.
 /// No new source nodes, parse, provider requests or view-owned style.
 public struct NativeSemanticSequenceBlock: Identifiable {
@@ -33,7 +28,6 @@ public struct NativeSemanticSequenceBlock: Identifiable {
         case displayMath(NativeSemanticDisplayMathPreparation)
         case rawHTML(NativeSemanticCodeBlockPreparation)
         case endnote(NativeSemanticEndnotePlacement)
-        case legacy(NativeMarkdownBlock, reason: NativeSemanticLeafFallbackReason)
         /// NR09B.7c.2: inert semantic text preview of a deferred leaf.
         case deferred(NativeSemanticDeferredPreparation)
     }
@@ -152,12 +146,10 @@ public enum NativeSemanticSequenceRenderer {
 
     public static func prepare(_ plan: SemanticCompoundCompositionPlan,
         availableWidth: Double,
-        attachments: [PreparedNodeID: NativeInlineAttachment] = [:],
-        fallbackStyle: NativeMarkdownStyle = .editorial) throws
+        attachments: [PreparedNodeID: NativeInlineAttachment] = [:]) throws
         -> NativeSemanticDocumentPreparation? {
         guard let sequences = try prepareSubtree(plan, startingAt: plan.root,
-            availableWidth: availableWidth, attachments: attachments,
-            fallbackStyle: fallbackStyle) else { return nil }
+            availableWidth: availableWidth, attachments: attachments) else { return nil }
         return .init(revision: plan.revision, selection: plan.selection,
             root: plan.root, sequences: sequences)
     }
@@ -168,8 +160,7 @@ public enum NativeSemanticSequenceRenderer {
     /// the width-sensitive worklist.
     private static func prepareSubtree(_ plan: SemanticCompoundCompositionPlan,
         startingAt sequenceID: SemanticBlockSequenceID, availableWidth: Double,
-        attachments: [PreparedNodeID: NativeInlineAttachment],
-        fallbackStyle: NativeMarkdownStyle) throws
+        attachments: [PreparedNodeID: NativeInlineAttachment]) throws
         -> [SemanticBlockSequenceID: NativeSemanticSequencePlacement]? {
         // NR09B.7c.1: explicit admission boundary before any measurement.
         guard plan.selection.snapshot.theme.profile == .markdownV2 else {
@@ -300,7 +291,7 @@ public enum NativeSemanticSequenceRenderer {
                 case (.leaf, .paragraph(let text)):
                     let local = try localBindings(text)
                     guard let paragraph = try NativeSemanticParagraphRenderer.prepare(entry.block,
-                        context: plan.context, selection: plan.selection, style: fallbackStyle.paragraph,
+                        context: plan.context, selection: plan.selection, style: NativeInlineStyle(),
                         attachments: local, layoutDirection: .leftToRight),
                         paragraph.vertical.blockID == entry.id else { return nil }
                     content = .paragraph(paragraph)
@@ -309,7 +300,7 @@ public enum NativeSemanticSequenceRenderer {
                     let local = try localBindings(text)
                     guard let heading = try NativeSemanticVerticalRenderer.prepare(entry.block,
                         context: plan.context, selection: plan.selection,
-                        style: fallbackStyle.headings.style(for: level), attachments: local),
+                        style: NativeInlineStyle(), attachments: local),
                         heading.blockID == entry.id else { return nil }
                     content = .heading(heading)
 
@@ -323,7 +314,7 @@ public enum NativeSemanticSequenceRenderer {
                     }
                     guard let measured = try NativeSemanticTableRenderer.prepare(entry.block,
                         context: plan.context, selection: plan.selection, availableWidth: request.width,
-                        style: fallbackStyle.paragraph, attachments: local),
+                        style: NativeInlineStyle(), attachments: local),
                         measured.geometry.blockID == entry.id else { return nil }
                     content = .table(measured)
 
@@ -365,10 +356,12 @@ public enum NativeSemanticSequenceRenderer {
                     content = .rawHTML(html)
 
                 case (.leaf, .deferred):
-                    // Custom blocks and refused notes keep the explicit,
-                    // visible legacy preview until NR09B.7c.2.
-                    content = .legacy(NativeMarkdownRenderer.prepare(entry.block, style: fallbackStyle),
-                        reason: .deferredSemanticLeaf)
+                    // Custom blocks, refused notes and refused raw HTML keep
+                    // an explicit, visible inert text preview (NR09B.7c.2).
+                    guard let preview = NativeSemanticLeafRenderer.prepareDeferred(entry.block,
+                        context: plan.context, selection: plan.selection),
+                        preview.blockID == entry.id else { return nil }
+                    content = .deferred(preview)
 
                 default:
                     // The admitted compound plan may not change block kind
@@ -398,12 +391,10 @@ public enum NativeSemanticSequenceRenderer {
     /// occurrences in this subtree; no implicit reuse of old art or layout.
     public static func prepareFocused(_ plan: SemanticCompoundCompositionPlan,
         focusing sequenceID: SemanticBlockSequenceID, availableWidth: Double,
-        attachments: [PreparedNodeID: NativeInlineAttachment] = [:],
-        fallbackStyle: NativeMarkdownStyle = .editorial) throws
+        attachments: [PreparedNodeID: NativeInlineAttachment] = [:]) throws
         -> NativeSemanticFocusedPreparation? {
         guard let sequences = try prepareSubtree(plan, startingAt: sequenceID,
-            availableWidth: availableWidth, attachments: attachments,
-            fallbackStyle: fallbackStyle) else { return nil }
+            availableWidth: availableWidth, attachments: attachments) else { return nil }
         return .init(revision: plan.revision, selection: plan.selection,
             documentRoot: plan.root, focus: sequenceID, sequences: sequences)
     }
@@ -576,10 +567,6 @@ private struct NativeSemanticSequenceBlockContent: View {
             }
         case .deferred(let preview):
             NativeSemanticDeferredView(preparation: preview)
-        case .legacy(let fallback, _):
-            MarkdownBlockView(block: fallback)
-                .padding(.top, CGFloat(fallback.spacing.before))
-                .padding(.bottom, CGFloat(fallback.spacing.after))
         }
     }
 }

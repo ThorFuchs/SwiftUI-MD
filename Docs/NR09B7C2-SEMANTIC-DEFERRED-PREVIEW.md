@@ -42,3 +42,8 @@ Native inventory goes from 105 to 106. New:
 RED scaffold: `prepareDeferred` returns nil. Expected RED: native 106
 start, 105 pass, and the new witness fails. Portable is unchanged at 112.
 No dependency, pin or platform floor changes.
+
+GREEN implements the preview and removes the legacy disposition and the
+`fallbackStyle` parameters. The semantic renderer no longer references
+`NativeMarkdownStyle`, `NativeMarkdownRenderer` or `MarkdownBlockView`. The
+native result is confirmed only by macOS CI.
