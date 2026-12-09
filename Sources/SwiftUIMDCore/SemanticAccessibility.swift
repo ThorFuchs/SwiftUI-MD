@@ -21,6 +21,33 @@ public enum SemanticInlineAccessibility: Sendable, Hashable {
     case image(alt: String)
 }
 
+/// NR09C.4: position of an actual table cell, derived from the typed table.
+/// `row` counts header rows; both are 1-based. `columnHeader` is the plain
+/// text of the column's first header cell, for body cells only.
+public struct SemanticTableCellAccessibility: Sendable, Hashable {
+    public let row: Int
+    public let column: Int
+    public let isHeader: Bool
+    public let columnHeader: String?
+
+    public init(row: Int, column: Int, isHeader: Bool, columnHeader: String?) {
+        self.row = row
+        self.column = column
+        self.isHeader = isHeader
+        self.columnHeader = columnHeader
+    }
+}
+
+extension TableDisplayProjection {
+    /// Spoken header names are bounded; the cell text itself is unchanged.
+    public static let maximumSpokenHeaderLength = 120
+
+    /// Every actual cell keyed by its id (NR09C.4).
+    public var cellAccessibility: [PreparedNodeID: SemanticTableCellAccessibility] {
+        [:] // NR09C.4 RED stub
+    }
+}
+
 /// English spoken strings: the established API, delegating to
 /// `SemanticAccessibilityStrings.english` (NR09C.3b localizes).
 public enum SemanticAccessibilityText {

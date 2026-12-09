@@ -13,13 +13,17 @@ public struct NativeSemanticMarkerPreparation {
     public let ordinaryForeground: SemanticForegroundValue?
     public let ordinaryGlyphSizePoints: Double?
     public let taskMarker: SemanticTaskMarkerRequest?
+    /// NR09C.4: 1-based item position and the list's item count.
+    public let position: Int?
+    public let count: Int?
     // Prepared once; no surface preparation in view body.
     fileprivate let taskSurface: NativeSemanticSurfaceView?
 }
 
 @MainActor
 public enum NativeSemanticMarkerRenderer {
-    public static func prepare(_ item: SemanticListItemGeometry) -> NativeSemanticMarkerPreparation? {
+    public static func prepare(_ item: SemanticListItemGeometry,
+        position: Int? = nil, of count: Int? = nil) -> NativeSemanticMarkerPreparation? {
         var label: SemanticMarkerLabel?
         var font: NativeSemanticFontResolution?
         var foreground: SemanticForegroundValue?
@@ -52,7 +56,15 @@ public enum NativeSemanticMarkerRenderer {
         }
         return .init(itemID: item.id, ordinaryLabel: label, ordinaryFont: font,
             ordinaryForeground: foreground, ordinaryGlyphSizePoints: glyphSize,
-            taskMarker: item.taskMarker, taskSurface: surface)
+            taskMarker: item.taskMarker, position: nil, count: nil, // NR09C.4 RED stub
+            taskSurface: surface)
+    }
+}
+
+extension NativeSemanticMarkerPreparation {
+    /// NR09C.4: the marker's one spoken label, or nil without a position.
+    public func spokenLabel(_ strings: SemanticAccessibilityStrings) -> String? {
+        nil // NR09C.4 RED stub
     }
 }
 

@@ -14,6 +14,8 @@ public struct NativeSemanticTableCellPreparation: Identifiable {
     public let paint: NativeSemanticPaintPreparation
     public let widthPoints: Double
     public let measuredHeightPoints: Double
+    /// NR09C.4: typed position and column header, prepared with the cell.
+    public let accessibility: SemanticTableCellAccessibility?
     fileprivate let surfaceView: NativeSemanticSurfaceView
 }
 
@@ -145,7 +147,9 @@ public enum NativeSemanticTableRenderer {
                 let height = measured.height
                 rowHeight = max(rowHeight, height + padY)
                 prepared.append(.init(geometry: cell.geometry, paint: cell.paint,
-                    widthPoints: width, measuredHeightPoints: height, surfaceView: cell.surface))
+                    widthPoints: width, measuredHeightPoints: height,
+                    accessibility: nil, // NR09C.4 RED stub
+                    surfaceView: cell.surface))
             }
             guard rowHeight.isFinite, rowHeight > 0,
                   y + rowHeight + tracks.ruleWidth <= extent else { return nil }

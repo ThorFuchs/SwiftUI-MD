@@ -62,6 +62,17 @@ public struct SemanticAccessibilityStrings: Sendable, Hashable {
         }
     }
 
+    /// NR09C.4: position of a table cell, read after the cell's own text.
+    public func describe(_ cell: SemanticTableCellAccessibility) -> String {
+        "" // NR09C.4 RED stub
+    }
+
+    /// NR09C.4: spoken label of a list item marker: position, the author's
+    /// counter when it differs from the position, and the task state.
+    public func listItem(position: Int, of count: Int, counter: String?, checked: Bool?) -> String {
+        "" // NR09C.4 RED stub
+    }
+
     public func linkAction(_ text: String) -> String { "\(de ? "Link öffnen" : "Open link"), \(text)" }
 
     // MARK: Markers, rules and endnotes
@@ -105,6 +116,14 @@ public struct SemanticAccessibilityStrings: Sendable, Hashable {
     public var readerUnavailable: String {
         de ? "Vorbereitete Leseebene nicht verfügbar" : "Prepared reading level unavailable"
     }
+
+    // MARK: Preparation status (NR09C.4)
+
+    public var preparingDocument: String { "" }
+    public var preparationFailed: String { "" }
+    public var sourcePreviewTruncated: String { "" }
+    public var originalSourceRetained: String { "" }
+    public var sequenceUnavailable: String { "" }
 
     private func spoken(_ source: String) -> String {
         source.trimmingCharacters(in: .whitespacesAndNewlines)
