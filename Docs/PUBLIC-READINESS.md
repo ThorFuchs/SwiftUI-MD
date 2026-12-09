@@ -78,7 +78,8 @@ default match the donor.
   - no force-push.
 - Delete the obsolete remote branches listed above. This session may push
   only its own branch.
-- **Runner cost:** the macOS job uses the runner label `xcode-27` (hosted image
-  `xcode-27-arm64`). Check under Billing that this label counts as a standard
-  GitHub-hosted runner. *Larger runners* are billed even for public
-  repositories.
+- **Runner cost (verified 2026-12-09):** after the switch to public, the macOS
+  job with label `xcode-27` (image `xcode-27-arm64`) ran in the standard
+  "GitHub Actions" runner group while the account spending limit was
+  exhausted, so it is not billed as a larger runner. No self-hosted runner
+  is needed.

@@ -18,7 +18,7 @@ includes the module's extension graphs (`Module@Other`).
 | Module | Baseline | Where it is checked |
 | --- | --- | --- |
 | `SwiftUIMDCore` | `Docs/API/SwiftUIMDCore.api.txt` (976 symbols) | Ubuntu CI |
-| `SwiftUIMD` | `Docs/API/SwiftUIMD.api.txt` | macOS CI (needs the Apple SDK) |
+| `SwiftUIMD` | `Docs/API/SwiftUIMD.api.txt` (499 symbols) | macOS CI (needs the Apple SDK) |
 
 The CI step "Public API baseline and documentation (NR10.1)" works as
 follows:
@@ -48,8 +48,12 @@ plugin is added.
   - adapters use 13 types;
   - the native module uses 60;
   - 53 types are used by neither, only by tests or qualification packages.
-- **Native:** about 97 public types. Their listing comes from the first
-  macOS run.
+- **Native:** 499 public symbols under 193 top-level paths, measured by
+  the first macOS run. The paths include extensions of Core and SwiftUI
+  types (for example `SemanticMarkdownRequest`, `View`). Most of the
+  surface is renderer machinery: `NativeSemantic…` preparations,
+  placements and geometry (e.g. `NativeSemanticSequenceBlock` alone has
+  19 public members).
 
 | Core types | Count | Examples |
 | --- | --- | --- |
@@ -93,5 +97,17 @@ change only, not host API.
 
 - A baseline is a record, not an API-stability claim. Nothing in this
   slice is a release.
-- The native baseline is produced by macOS CI. Until the first macOS run,
-  `Docs/API/SwiftUIMD.api.txt` is empty and that check is RED by design.
+- The native baseline is copied from macOS CI output; it cannot be
+  produced on Linux.
+
+## CI evidence
+
+- RED (intended, empty native baseline): run 48327195506 on `a85c5a9`.
+  Ubuntu job 148385453321 passed: Core listing matched 976 symbols and
+  DocC converted with warnings as errors. macOS job 148385451268 (Xcode
+  27.2, hosted `xcode-27`) passed every earlier step and failed only the
+  API check, printing the 499-line native listing as a unified diff.
+- Linux DocC fix: the Ubuntu runner exposes `swift` through a
+  `/usr/local/bin` symlink; DocC is now taken from the resolved toolchain
+  directory (`/usr/share/swift/usr/bin/docc`).
+- GREEN: recorded after the run with the native baseline.
