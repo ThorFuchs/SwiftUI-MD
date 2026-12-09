@@ -135,3 +135,15 @@ receipt `math.json`:
 The math receipt now uses the producer shape. The custody step itself
 requires the math adapter's Swift-GFM entry to equal the root receipt
 exactly. No existing check was changed.
+
+## Observed CI evidence
+
+`2d877a9` passed on macOS 27.0.1 (Xcode 27.2, `core (xcode-27)`) and on
+Linux (`core (ubuntu-24.04)`).
+- **Math adapter:** `5 exact math methods started and passed`. The evidence
+  `nr07c-engine-math.png` was retained.
+- **Engine custody:** exact revision `2af331d…`, checkout clean. The adapter
+  resolved the same Swift-GFM 1.2.0 receipt as the root.
+- **Unchanged groups:** native root 75, portable 112, highlight 6 + 1, NR09A
+  witness 17, rich adapter 7, NR08D 2, plus every evidence gate and the root
+  custody reverification.
