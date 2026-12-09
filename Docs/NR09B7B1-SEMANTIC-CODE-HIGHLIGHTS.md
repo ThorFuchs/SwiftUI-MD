@@ -61,3 +61,10 @@ Updated expectations in `nr09bSemanticCodeBlockProjectsAdmittedCodeRole`:
 RED scaffold: no occurrence is admitted. Expected RED: native 97 start, 95
 pass, and exactly the two new witnesses fail. Portable is unchanged at 110/110.
 No dependency, pin or platform floor changes.
+
+Observed RED (CI run on head `9aed384`): the native build failed to compile
+before any test ran. The candidate helper was inserted between the
+renderer's `@MainActor` attribute and its declaration, which detached the
+attribute. The intended RED test failure was therefore not observed in CI.
+The same defect is in GREEN `476c5be`. Follow-up commit `fix:` restores the
+attribute and changes no behavior.

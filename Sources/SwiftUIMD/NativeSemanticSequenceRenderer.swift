@@ -90,10 +90,6 @@ public struct NativeSemanticFocusedPreparation {
     }
 }
 
-/// Native orchestration consumes one immutable semantic plan and already
-/// admitted host attachments. Preparation failure is atomic; the caller
-/// retains its previous reader. No parsing or provider access in this API.
-@MainActor
 extension NativeSemanticDocumentPreparation {
     /// Actual prepared code and raw HTML source blocks, keyed by block ID.
     var codeCandidates: [PreparedNodeID: NativeSemanticCodeBlockPreparation] {
@@ -122,6 +118,10 @@ private func nativeSemanticCodeCandidates(
     return result
 }
 
+/// Native orchestration consumes one immutable semantic plan and already
+/// admitted host attachments. Preparation failure is atomic; the caller
+/// retains its previous reader. No parsing or provider access in this API.
+@MainActor
 public enum NativeSemanticSequenceRenderer {
     /// Aggregate budget for this initial explicit host-binding profile,
     /// separate from the existing per-inline assembly and table budgets.
