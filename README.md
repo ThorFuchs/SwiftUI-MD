@@ -62,7 +62,7 @@ swift run SwiftUIMDSpecimen
 - [Source-driven math contract](Docs/NR07B2-SOURCE-DRIVEN-MATH.md)
 - [Wave plan](Docs/ROADMAP.md)
 
-Swift tools 6.4+ (Swift 6 language mode); SwiftGFM requires the compatible release range starting at the published 1.2.0 (typed AST and table mathematics). Qualification retains exact resolved release, tag and checkout receipts. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the minimum-OS runtime matrix is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
+Swift tools 6.4+ (Swift 6 language mode); SwiftGFM requires the compatible release range starting at the published 1.2.0 (typed AST and table mathematics). Qualification retains exact resolved release, tag and checkout receipts. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the root test suites run on actual macOS 15 and an iOS 18.6 simulator for every pull request (NR10.3), while rich rendering on the minimum OS is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
 
 ## Optional native syntax highlighting (NR08A/B)
 
