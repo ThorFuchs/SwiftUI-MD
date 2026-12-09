@@ -108,7 +108,9 @@ jobs:
           python3 Scripts/generate-nr09a-style-contract.py --check
           swift package --package-path Qualification/NR09A resolve
           python3 Scripts/verify-nr09b-producer.py witness
-          swift test --package-path Qualification/NR09A 2>&1 | tee "$RUNNER_TEMP/swiftuimd-evidence/nr09a-witness-tests.log"
+          NR09D_MATRIX_OUT="$RUNNER_TEMP/swiftuimd-evidence/nr09d-declaration-matrix.md" \
+            swift test --package-path Qualification/NR09A 2>&1 | tee "$RUNNER_TEMP/swiftuimd-evidence/nr09a-witness-tests.log"
+          diff -u Docs/NR09D-DECLARATION-MATRIX.md "$RUNNER_TEMP/swiftuimd-evidence/nr09d-declaration-matrix.md"
           python3 Scripts/verify-nr09b-context.py witness "$RUNNER_TEMP/swiftuimd-evidence/nr09a-witness-tests.log"
           python3 Scripts/verify-nr09b-producer.py witness
       - name: Verify embedded canonical default style
