@@ -31,11 +31,13 @@ func semanticPresentation(_ session: NativeSemanticDocumentSession, source: Stri
 }
 
 /// Root blocks of the actual preparation.
+@MainActor
 func semanticRoot(_ presentation: NativeSemanticPresentation) -> [NativeSemanticSequenceBlock] {
     presentation.preparation.sequence(presentation.preparation.root)?.blocks ?? []
 }
 
 /// First block of an actual quote's retained child sequence.
+@MainActor
 func semanticQuoteChildren(_ presentation: NativeSemanticPresentation,
     _ block: NativeSemanticSequenceBlock) -> [NativeSemanticSequenceBlock] {
     guard case .quote(let quote) = block.content else { return [] }

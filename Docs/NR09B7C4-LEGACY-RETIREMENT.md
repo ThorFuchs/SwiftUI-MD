@@ -44,3 +44,12 @@ Semantic differences, stated rather than hidden:
   the same source without a rich provider.
 
 The native result is confirmed only by macOS CI.
+
+### 7c.4a CI correction
+
+The first macOS run of `7616fc0` failed to compile the rich adapter tests:
+`main actor-isolated property 'preparation' can not be referenced from a
+nonisolated context` (`SemanticFixtureSupport.swift:35`, `:42`). The
+presentation value is `@MainActor`; the helpers `semanticRoot`,
+`semanticQuoteChildren` and the NR08D `FixtureBlocks.init` are now
+`@MainActor`. Test-only change, no assertion changed.

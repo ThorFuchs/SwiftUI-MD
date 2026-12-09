@@ -63,7 +63,7 @@ private struct FixtureBlocks {
     let missing: NativeSemanticSequenceBlock
     let link: NativeSemanticSequenceBlock
 
-    init(_ presentation: NativeSemanticPresentation) throws {
+    @MainActor init(_ presentation: NativeSemanticPresentation) throws {
         let preparation = presentation.preparation
         guard let blocks = preparation.sequence(preparation.root)?.blocks,
               blocks.count == 13,
