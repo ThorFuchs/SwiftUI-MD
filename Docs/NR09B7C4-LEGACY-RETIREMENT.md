@@ -144,3 +144,20 @@ The verifier now expects the semantic keys, still with exact values:
   - Revoked catalog: 1.
 - **Pinning:** the verifier now prints the actual value on a mismatch. The value is pinned by the next macOS run.
 - **Retired metric:** the legacy `projectionBuilds` count (legacy highlight projection) has no semantic counterpart. Code highlight correctness stays asserted by the test.
+
+## Observed CI evidence (7c.4)
+
+`b86cee4` is green on macOS (`core (xcode-27)`) and Linux (`core (ubuntu-24.04)`):
+
+| Suite | Tests | Result |
+|---|---|---|
+| Native root | 75 | Exact methods passed |
+| Portable Core | 112 | Exact methods passed |
+| Highlight | 6 portable + 1 native | Passed |
+| NR09A witness | 17 | Passed |
+| Rich adapter | 7 | Passed |
+| NR08D | 2 | Passed |
+
+- All required PNG evidence gates pass, including the semantic `nr09b-table-catalog-*` images.
+- The exact NR08D receipt check passes, which confirms the derived `nativePreparations=13`.
+- Earlier commits of this slice failed as recorded above: `7616fc0`, `99bd8ee`, `5572cdc`, `462445d` and `a8c0fa4`.
