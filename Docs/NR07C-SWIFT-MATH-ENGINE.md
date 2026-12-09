@@ -1,0 +1,84 @@
+# NR07C — Swift Math Engine provider (NR10 wave 4)
+
+Owner decision, 2026-12-09 (AGENTS.md, [NR10 audit](NR10-AUDIT-2026-12-09.md)):
+NR07C is reopened. A new optional nested adapter, `Adapters/SwiftUIMDMath`,
+may pin the exact Swift-Math-Engine revision
+`2af331d4d36fa7c80f202a95d049267c105b20c6`. This is a temporary NR01
+exception until a compatible engine release exists.
+
+## Scope
+
+- **New package.** `Adapters/SwiftUIMDMath` with the library product
+  `SwiftUIMDMath`. Its type `SwiftMathEngineProvider` conforms to the existing
+  `NativeRichArtifactProvider`.
+  - It needs no change to the root package, Core, the semantic session or
+    `NativeRichPDF`.
+  - The root does not resolve or link the engine.
+- **Math only.**
+  - `mathInline` and `mathDisplay` go to the engine.
+  - `mermaid` is refused explicitly with
+    `SwiftMathEngineProviderError.unsupportedKind`. The semantic session then
+    keeps the readable source fallback. Mermaid stays in `SwiftUIMDRich`.
+- **Engine route.** `HeadlessEngine.render` with:
+  - `HeadlessInput.math`
+  - `HeadlessMode.inline` or `.display`
+  - `HeadlessOutput.pdf(.openType)` with the packaged OpenType resources
+  - `pointSize = request.mathPointSize` and zero padding
+  - A transparent background, with black foreground for light appearance and
+    white for dark (the same contract as the KaTeX provider)
+- **No recognition in the engine.** The engine receives only the typed formula
+  literal that SwiftGFM recognized. There is no second math grammar and no
+  dollar inference.
+- **Geometry.** The engine viewport becomes the `NativeRichPDF` envelope:
+  width, height and baseline measured from the top, the same convention as
+  `FormulaViewport`. The NR06 inline reservation follows from it. No math axis
+  or ink bounds are fabricated.
+- **Threading.** The engine is synchronous and owns its native resources on
+  the calling thread. The provider runs each render in one detached task and
+  forwards cancellation. The main actor is never blocked.
+- **Cache.** The cache is an instance-local LRU keyed on the exact
+  `RichArtifactRequest`, with the same bounds as the rich adapter (16 entries,
+  16 MiB). Failed or cancelled results are never retained.
+- **Platforms.**
+  - The engine declares macOS 27.0 only, so the adapter does too. The root
+    floors (macOS 15 / iOS 18) are unchanged.
+  - KaTeX stays the transitional math path until the engine lowers and
+    qualifies its floors.
+
+## Qualification (macOS 27 native gate)
+
+**Custody** (`Scripts/verify-nr07c-math.py custody`):
+- The runner runs macOS 27 or later.
+- The engine pin is exactly the approved revision, and the checkout HEAD
+  matches and is clean.
+- Swift-GFM is identical to the root receipt.
+- The receipt is retained.
+
+**Tests** (5, exact inventory), all against the real engine:
+1. `nr07cInlineMathUsesEngineArtworkAndMetrics`: geometry, NR06 metrics, ink,
+   and point-size scaling.
+2. `nr07cDisplayModeAndAppearanceReachTheEngine`: display mode is taller than
+   inline and has no inline metrics; dark gives light ink.
+3. `nr07cRefusesMermaidAndInvalidFormulasExplicitly`: explicit refusals, with
+   nothing retained.
+4. `nr07cCachesExactRequestsOnly`: appearance and size are part of the key.
+5. `nr07cSemanticSessionBindsEngineMath`: one inline attachment and one
+   display block through the production semantic session. Retains
+   `nr07c-engine-math.png`.
+
+The CI adds two macOS steps: resolve plus custody, then tests plus inventory
+and evidence. No existing step or gate changes.
+
+## RED
+
+The provider is a stub that throws `notImplemented`. Expected: all five tests
+fail by name on macOS. Custody must already pass.
+
+## Limitations
+
+- The provider does not take the foreground colour from the semantic style.
+  The `RichArtifactRequest` carries only the appearance; using the style's ink
+  colour would need a separate request-contract change.
+- Only `HeadlessInput.math` with the established OpenType selection is used.
+  The 20 versioned routes and the structural selection are not admitted.
+- A visual comparison with KaTeX output is not part of this wave (NR09D).
