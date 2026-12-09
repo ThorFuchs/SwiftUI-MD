@@ -2,7 +2,7 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status:** NR00–NR09B and table-cell mathematics are consolidated on main. The exact integration main commit `fa392d31e2026071d360df4f4cf931dc0dbf596a` passed [Linux and macOS qualification](https://github.com/ThorFuchs/SwiftUI-MD/actions/runs/46899134839). NR07C remains deferred. Not a release; the next dependency-admission wave uses compatible published versions and exact resolver evidence. Current iOS SDK and minimum-OS runtime qualification are separate gates.
+**Status:** NR00–NR09B.6c.2c.3a (semantic style, tables, list/quote composition, focus and navigation) and compatible published dependency requirements are on main; main `3fe00ae1` passed [Linux and macOS qualification](https://github.com/ThorFuchs/SwiftUI-MD/actions/runs/47097536933). Not a release. The legacy `NativeMarkdownStyle` path is being retired in favour of the semantic style; NR07C (Swift Math Engine provider) is reopened. See the [audit and completion plan](Docs/NR10-AUDIT-2026-12-09.md). Current iOS SDK and minimum-OS runtime qualification are separate gates.
 
 ## Portable preparation
 
@@ -67,7 +67,7 @@ swift run SwiftUIMDSpecimen
 - [Source-driven math contract](Docs/NR07B2-SOURCE-DRIVEN-MATH.md)
 - [Wave plan](Docs/ROADMAP.md)
 
-Swift tools 6.4+ (Swift 6 language mode); SwiftGFM requires the compatible release range starting at 1.2.0 (typed AST and table mathematics). Until that release exists and the complete dependency matrix passes, this change remains a draft. Qualification retains exact resolved release, tag and checkout receipts. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the minimum-OS runtime matrix is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
+Swift tools 6.4+ (Swift 6 language mode); SwiftGFM requires the compatible release range starting at the published 1.2.0 (typed AST and table mathematics). Qualification retains exact resolved release, tag and checkout receipts. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the minimum-OS runtime matrix is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
 
 ## Optional native syntax highlighting (NR08A/B)
 

@@ -12,14 +12,17 @@
 | NR07A | Optional Swift-KaTeX/Swift-Mermaid PDF providers and native artifact bridge |
 | NR07B.1 | Typed SwiftGFM math recognition |
 | NR07B.2 | Source-driven math IR, native occurrence bindings and provider lifecycle |
-| NR07C | DEFERRED: optional Swift Math Engine provider switch; non-blocking for NR07D/NR08/NR09 |
+| NR07C | REOPENED 2026-12-09: optional Adapters/SwiftUIMDMath on the exact Swift Math Engine revision; KaTeX retired once the engine supports macOS 15 / iOS 18 |
 | NR07D | Close transitional mathematical reading profile with real production session and current iOS SDK compile-floor evidence |
 | NR08A | Optional portable Swift-Highlight analysis and exact-text scoped runs |
 | NR08B | Native code-block style projection and lifecycle integration |
 | NR08C | Host-admitted images and responsive diagram presentation |
 | NR08D | Rich-document regression and platform qualification |
 | NR09A | Versioned canonical resolved-style transfer and property admission |
-| NR09B | Native semantic style projection and context-preserving typography/layout |
+| NR09B | Native semantic style projection and context-preserving typography/layout (merged through 6c.2c.3a) |
+| NR09B.6c.3 | Semantic code block, display math and thematic break; no legacy leaf fallback |
+| NR09B.6c.4 | Native numbered endnotes and raw HTML as highlighted source |
+| NR09B.7 | Public views on one semantic preparation; embedded canonical default; V2 only; legacy style removed |
 | NR09C | Authorized links, accessibility and host interaction |
 | NR09D | Cross-renderer semantic style qualification |
 | NR10 | Public API, DocC, examples, platform matrix and release qualification |
@@ -29,3 +32,5 @@ NR01 exact candidate passed the hosted Linux/macOS gate (12/12 each); NR02 exact
 [NR07D independent acceptance](https://github.com/ThorFuchs/SwiftUI-MD/pull/9#issuecomment-7245729745). [NR08A contract](NR08A-CODE-HIGHLIGHT-PROJECTION.md). [NR08B contract](NR08B-NATIVE-CODE-RENDERING.md). NR08A/B combined qualification is pending; NR08C is a separate stacked candidate for host-admitted images and diagram layout. [NR08C contract](NR08C-IMAGES-AND-DIAGRAMS.md). NR08D is a qualification-only integrated consumer candidate, stacked on NR08C without changing production sources or pins. [NR08D contract](NR08D-INTEGRATED-RICH-DOCUMENTS.md). NR08A/B/C/D acceptance remains pending exact-source evidence; any preceding repair must be explicitly reconciled. NR09 remains a separate style and interaction slice. No release admission.
 
 NR08 functional closure accepted at ae307893ae9fdb150bb7ced57041277480f27116: 110 macOS + 55 Linux portable, four iOS Simulator SDK builds. [Evidence](https://github.com/ThorFuchs/SwiftUI-MD/pull/13#issuecomment-7255271415). NR09A takes the actual ViewMarkdown TB01F3B.3 draft as canonical resolved vocabulary (20 v1 / 31 v2 core / 38 catalog); no independent token resolution, no app dependency. [NR09A contract](NR09A-SEMANTIC-STYLE-CONTRACT.md). Native style projection and cross-renderer qualification remain separate.
+
+Current state and the owner decisions of 2026-12-09 are recorded in the [audit and completion plan](NR10-AUDIT-2026-12-09.md).

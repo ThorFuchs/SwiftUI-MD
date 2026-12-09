@@ -7,12 +7,12 @@ Use Swift tools 6.4 or later and Swift language mode 6 for all five SwiftUI-MD m
 | Component | Tools | Declared Apple minima | Exact admission |
 | --- | --- | --- | --- |
 | Root (Core + Native), Highlight and Rich adapters, NR08D and NR09A qualification packages | 6.4 | macOS 15 / iOS 18 | All five local manifests |
-| Swift-GFM | 6.4 | no explicit platform override | `0cbe61ebe8cc513dc314ea121020a7133eb913c1` |
+| Swift-GFM | 6.4 | no explicit platform override | `>=1.2.0, <2.0.0`; published 1.2.0 = `56b02dc07cc07f143e4886c38ff521a2299e5dfd` (historical pin `0cbe61eb`) |
 | Swift-Highlight | 6.1 | macOS 15 / iOS 18 | 1.1.0 / `50b0dcf73cb8c27d0d402f52efa1e294cc3d50ee` |
 | Swift-KaTeX | 6.4 | macOS 14 / iOS 17 / visionOS 1 | 0.2.1 / `0a4b542ae56954bc0ab21c85fe3c3949428cf497` |
 | Swift-Mermaid | 6.4 | macOS 14 / iOS 17 / visionOS 1 | 0.1.5 / `7b5d315c8c3232808f190e85b31b1513508cbe9a` |
 
-These external manifests introduce no additional SwiftPM dependencies. The root resolves only Swift-GFM; the optional adapters admit their respective providers; the integrated graph admits all four. An older tools minimum is compatible with a 6.4 compiler. Lower dependency OS floors are intentional and are not raised. The exact Swift-GFM revision is reachable from its main, and is retained instead of changing to a moving branch or silently repinning. Swift-Math-Engine is not a dependency; any future provider must independently satisfy the deployment contract or remain isolated.
+These external manifests introduce no additional SwiftPM dependencies. The root resolves only Swift-GFM; the optional adapters admit their respective providers; the integrated graph admits all four. An older tools minimum is compatible with a 6.4 compiler. Lower dependency OS floors are intentional and are not raised. Active manifests use compatible published ranges (NR01.1); CI retains the exact resolved release, tag and checkout. Swift-Math-Engine is not a root dependency: the optional `Adapters/SwiftUIMDMath` may pin its exact revision as a temporary owner exception. The engine currently declares macOS 27.0 only, so that adapter cannot meet the macOS 15 / iOS 18 floors until the engine lowers and qualifies them; it stays isolated meanwhile.
 
 The native renderer uses SwiftUI TextRenderer and custom TextAttribute (introduced with iOS 18 / macOS 15, see [WWDC24](https://developer.apple.com/videos/play/wwdc2024/10151/?time=743)). Core itself has no SwiftUI dependency; its independently lower Apple floor is not established, and SwiftPM applies the root platform declarations to its products. Linux remains portable Core only. The optional Rich adapter isolates WebKit from the root. Other Apple platforms are not admitted by this policy.
 
