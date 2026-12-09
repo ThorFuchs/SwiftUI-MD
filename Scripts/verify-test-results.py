@@ -4,10 +4,10 @@
 
 Console output of parallel tests can lose bytes on CI runners, so this reads
 the result file instead: `swift test --xunit-output` (`*-swift-testing.xml`)
-or an Xcode result bundle summary exported as JSON test nodes.
+or Swift Testing ABI v0 event records (JSON lines).
 
 usage: verify-test-results.py [--ios] xunit RESULT.xml MODULE=TESTDIR [MODULE=TESTDIR ...]
-       verify-test-results.py [--ios] xcresult TESTS.json MODULE=TESTDIR [...]
+       verify-test-results.py [--ios] abi RECORDS.jsonl MODULE=TESTDIR [...]
 
 Every `@Test func` in each TESTDIR must appear exactly once for its MODULE,
 passed; no other test, failure, error or skip is admitted. With --ios, code
@@ -75,22 +75,30 @@ def from_xunit(path):
     return results
 
 
-def from_xcresult(path):
-    results = []
-
-    def walk(node, module):
-        kind = node.get("nodeType")
-        if kind == "Unit test bundle":
-            module = node.get("name", "").removesuffix(".xctest")
-        if kind == "Test Case":
-            name = node.get("name", "").split("(")[0]
-            results.append((module, name, node.get("result", "").lower()))
-        for child in node.get("children", []):
-            walk(child, module)
-
-    for node in json.loads(pathlib.Path(path).read_text()).get("testNodes", []):
-        walk(node, None)
-    return results
+def from_abi(path):
+    """Swift Testing ABI v0 JSON records (one per line), as written by
+    Qualification/NR10-3/IOSTestRunner.swift."""
+    names, status, stray = {}, {}, []
+    for line in pathlib.Path(path).read_text().splitlines():
+        if not line.strip():
+            continue
+        record = json.loads(line)
+        payload = record.get("payload", {})
+        if record.get("kind") == "test" and payload.get("kind") == "function":
+            names[payload["id"]] = payload["name"]
+        elif record.get("kind") == "event":
+            kind, test = payload.get("kind"), payload.get("testID")
+            if kind == "issueRecorded" and not payload.get("issue", {}).get("isKnown"):
+                if test is None:
+                    stray.append(json.dumps(payload.get("issue"))[:300])
+                status[test] = "failed"
+            elif kind == "testSkipped":
+                status.setdefault(test, "skipped")
+            elif kind == "testEnded":
+                status.setdefault(test, "passed")
+    require(not stray, "issues outside any test: " + "; ".join(stray))
+    return [(re.split(r"[./]", test, maxsplit=1)[0], name.split("(")[0], status.get(test, "not run"))
+            for test, name in names.items()]
 
 
 def main(argv):
@@ -98,8 +106,8 @@ def main(argv):
     if argv and argv[0] == "--ios":
         IOS, argv = True, argv[1:]
     mode, path, *specs = argv
-    require(mode in ("xunit", "xcresult") and specs, __doc__)
-    results = from_xunit(path) if mode == "xunit" else from_xcresult(path)
+    require(mode in ("xunit", "abi") and specs, __doc__)
+    results = from_xunit(path) if mode == "xunit" else from_abi(path)
     counted = collections.Counter((m, n) for m, n, _ in results)
     require(all(c == 1 for c in counted.values()), "duplicate result entries")
     bad = sorted(f"{m}.{n}: {r}" for m, n, r in results if r != "passed")

@@ -53,103 +53,71 @@ jobs:
           name: runtime-macos-15
           path: ${{ runner.temp }}/evidence/
           if-no-files-found: warn
-  ios-18-build:
-    # Xcode 26.3 (Swift 6.2.4) cannot load tools-version 6.4 manifests and
-    # Xcode 27 cannot download iOS 18 simulator runtimes. So the test
-    # products are built here with Xcode 27.2 (deployment target iOS 18.0,
-    # from the manifest) and run on the macos-15 image's iOS 18 simulator.
-    name: runtime (iOS 18 build)
-    runs-on: xcode-27
-    timeout-minutes: 90
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Build root tests for iOS Simulator
-        run: |
-          set -o pipefail
-          xcodebuild -version
-          xcodebuild build-for-testing -scheme SwiftUI-MD-Package -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/derived" ARCHS=arm64 2>&1 | tee "$RUNNER_TEMP/ios-build.log" \
-            | grep -E "error:|Undefined symbol|ld: |\*\* .*(SUCCEEDED|FAILED)"
-          cd "$RUNNER_TEMP/derived/Build/Products"
-          # The test bundles link Xcode 27's Swift Testing; the iOS 18 runner's
-          # Xcode 26.3 ships an older one. Carry the matching test frameworks
-          # (test infrastructure only, not product code) with the products.
-          sim="$DEVELOPER_DIR/Platforms/iPhoneSimulator.platform/Developer"
-          ls "$sim/Library/Frameworks" "$sim/usr/lib"
-          mkdir xcode27-testing
-          for item in "$sim"/Library/Frameworks/*Testing* "$sim"/usr/lib/*Testing*; do
-            [ -e "$item" ] && cp -R "$item" xcode27-testing/
-          done
-          ls xcode27-testing
-          ls
-          tar -czf "$RUNNER_TEMP/ios-products.tgz" .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ios-18-products
-          path: ${{ runner.temp }}/ios-products.tgz
-          retention-days: 3
   ios-18:
+    # Actual iOS 18 runtime. Xcode 26.3 (Swift 6.2.4) cannot load tools-6.4
+    # manifests and Xcode 27 has no iOS 18 simulator runtime; Xcode 27 test
+    # bundles cannot load on iOS 18 (Swift Testing ABI mismatch). So the
+    # swift.org 6.4.3 toolchain builds the tests against the Xcode 26.3 iOS
+    # Simulator SDK and that SDK's Swift Testing; a small runner calls Swift
+    # Testing's ABI v0 entry point in an iOS 18.6 simulator process.
     name: runtime (iOS 18 Simulator)
-    needs: ios-18-build
     runs-on: macos-15
     timeout-minutes: 90
     env:
+      SWIFT_PKG: swift-6.4.3-RELEASE-osx.pkg
+      SWIFT_URL: https://download.swift.org/swift-6.4.3-release/xcode/swift-6.4.3-RELEASE/swift-6.4.3-RELEASE-osx.pkg
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: ios-18-products
-          path: ${{ runner.temp }}/in
-      - name: Root tests on iOS 18.6 Simulator
-        run: |
-          set -o pipefail
-          mkdir -p "$RUNNER_TEMP/products" "$RUNNER_TEMP/evidence"
-          tar -xzf "$RUNNER_TEMP/in/ios-products.tgz" -C "$RUNNER_TEMP/products"
-          ls "$RUNNER_TEMP/products"
-          run="$(ls "$RUNNER_TEMP"/products/*.xctestrun | head -1)"
-          echo "xctestrun: $run"
-          python3 -I - "$run" <<'PY'
-          import plistlib, sys
-          path = sys.argv[1]
-          plist = plistlib.load(open(path, "rb"))
-          first = "__TESTROOT__/xcode27-testing"
-          def visit(node):
-              if isinstance(node, dict):
-                  for key in ("EnvironmentVariables", "TestingEnvironmentVariables"):
-                      env = node.get(key)
-                      if isinstance(env, dict):
-                          for var in ("DYLD_FRAMEWORK_PATH", "DYLD_LIBRARY_PATH"):
-                              env[var] = first + (":" + env[var] if env.get(var) else "")
-                  for value in node.values():
-                      visit(value)
-              elif isinstance(node, list):
-                  for value in node:
-                      visit(value)
-          visit(plist)
-          plistlib.dump(plist, open(path, "wb"))
-          PY
-          plutil -p "$run" | grep -E "DYLD_(FRAMEWORK|LIBRARY)_PATH" | tee "$RUNNER_TEMP/evidence/ios-dyld-paths.txt"
-          ls "$RUNNER_TEMP/products/xcode27-testing" | tee "$RUNNER_TEMP/evidence/ios-testing-frameworks.txt"
-          udid="$(xcrun simctl create nr103-iphone com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro com.apple.CoreSimulator.SimRuntime.iOS-18-6)"
-          xcrun simctl list devices | grep "$udid" | tee "$RUNNER_TEMP/evidence/ios-device.txt"
-          xcodebuild test-without-building -xctestrun "$run" -destination "id=$udid" \
-            -resultBundlePath "$RUNNER_TEMP/evidence/ios18.xcresult" 2>&1 | tee "$RUNNER_TEMP/evidence/ios18-tests.log" | tail -60
-          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/evidence/ios18.xcresult" --format json | tee "$RUNNER_TEMP/evidence/ios18-summary.json"
-          xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/evidence/ios18.xcresult" --format json > "$RUNNER_TEMP/evidence/ios18-tests.json"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          path: source
-      - name: Verify exact iOS 18 test inventory
+      - name: Install swift.org Swift 6.4.3 toolchain
         run: |
-          python3 -I source/Scripts/verify-test-results.py --ios xcresult "$RUNNER_TEMP/evidence/ios18-tests.json" \
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/evidence"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$SWIFT_PKG" "$SWIFT_URL"
+          pkgutil --check-signature "$RUNNER_TEMP/$SWIFT_PKG"
+          sudo installer -pkg "$RUNNER_TEMP/$SWIFT_PKG" -target /
+      - name: Build root tests for the iOS 18 Simulator
+        run: |
+          set -euo pipefail
+          export TOOLCHAINS="$(plutil -extract CFBundleIdentifier raw /Library/Developer/Toolchains/swift-6.4.3-RELEASE.xctoolchain/Info.plist)"
+          swift --version | tee "$RUNNER_TEMP/evidence/ios18-swift-version.txt"
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
+          dev="$(xcrun --sdk iphonesimulator --show-sdk-platform-path)/Developer"
+          echo "SDK: $sdk" | tee "$RUNNER_TEMP/evidence/ios18-sdk.txt"
+          ls "$dev/Library/Frameworks" "$dev/usr/lib" | tee -a "$RUNNER_TEMP/evidence/ios18-sdk.txt"
+          swift build --build-tests --triple arm64-apple-ios18.0-simulator --sdk "$sdk" \
+            -Xswiftc -F -Xswiftc "$dev/Library/Frameworks" -Xswiftc -I -Xswiftc "$dev/usr/lib" \
+            -Xlinker -F -Xlinker "$dev/Library/Frameworks" -Xlinker -L -Xlinker "$dev/usr/lib" \
+            2>&1 | tee "$RUNNER_TEMP/evidence/ios18-build.log" | grep -E "error:|warning: .*(Testing|XCTest)|Build complete|Compiling.*Tests" | tail -40
+          find .build -name "*.xctest" -maxdepth 4 | tee "$RUNNER_TEMP/evidence/ios18-bundles.txt"
+          swiftc -swift-version 5 -target arm64-apple-ios18.0-simulator -sdk "$sdk" \
+            Qualification/NR10-3/IOSTestRunner.swift -o "$RUNNER_TEMP/IOSTestRunner"
+      - name: Run root tests on the iOS 18.6 Simulator
+        run: |
+          set -euo pipefail
+          dev="$(xcrun --sdk iphonesimulator --show-sdk-platform-path)/Developer"
+          bundle="$(head -1 "$RUNNER_TEMP/evidence/ios18-bundles.txt")"
+          binary="$bundle/$(basename "$bundle" .xctest)"
+          file "$binary"
+          udid="$(xcrun simctl create nr103-iphone com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro com.apple.CoreSimulator.SimRuntime.iOS-18-6)"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl list devices | grep "$udid" | tee "$RUNNER_TEMP/evidence/ios18-device.txt"
+          export SIMCTL_CHILD_DYLD_FRAMEWORK_PATH="$dev/Library/Frameworks"
+          export SIMCTL_CHILD_DYLD_LIBRARY_PATH="$dev/usr/lib"
+          status=0
+          xcrun simctl spawn "$udid" "$RUNNER_TEMP/IOSTestRunner" "$RUNNER_TEMP/evidence/ios18-records.jsonl" "$binary" \
+            > "$RUNNER_TEMP/evidence/ios18-tests.log" 2>&1 || status=$?
+          tail -20 "$RUNNER_TEMP/evidence/ios18-tests.log"
+          head -c 1500 "$RUNNER_TEMP/evidence/ios18-records.jsonl" || true
+          echo
+          echo "runner exit: $status"
+          python3 -I Scripts/verify-test-results.py --ios abi "$RUNNER_TEMP/evidence/ios18-records.jsonl" \
             SwiftUIMDCoreTests=Tests/SwiftUIMDCoreTests SwiftUIMDTests=Tests/SwiftUIMDTests
+          exit "$status"
       - name: Retain iOS 18 evidence
         if: always()
         uses: actions/upload-artifact@v4
