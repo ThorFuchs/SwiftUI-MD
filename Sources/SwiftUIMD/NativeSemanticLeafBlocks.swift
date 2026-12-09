@@ -72,19 +72,56 @@ public enum NativeSemanticLeafRenderer {
     public static func prepareCode(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection
     ) -> NativeSemanticCodeBlockPreparation? {
-        nil // NR09B.6c.3 RED scaffold
+        guard case .code(let code) = block.content,
+              block.id.revision == context.revision,
+              let path = context.rolePath(for: block.id),
+              let codeIndex = path.lastIndex(of: .code),
+              path.index(after: codeIndex) >= path.count - 1,
+              let font = font(selection: selection, rolePath: path),
+              let foreground = SemanticPaintProjection.foreground(selection: selection, rolePath: path),
+              let spacing = SemanticGeometryProjection.blockSpacing(selection: selection, role: .code),
+              validSpacing(spacing) else { return nil }
+        let surface = SemanticPaintProjection.surface(selection: selection, role: .code)
+        switch surface {
+        case .outsideProfile, .reserved, .notApplicable: return nil
+        default: break
+        }
+        var diagnostics: [NativeSemanticLeafIssue] = [.codeInsetNotProjected]
+        if path.last == .displayMath || path.last == .diagram {
+            diagnostics.append(.richArtworkBindingDeferred)
+        } else if CodeHighlightLanguage.explicit(for: code) != nil {
+            diagnostics.append(.codeHighlightBindingDeferred)
+        }
+        return .init(blockID: block.id, rolePath: path, literal: code.literal, info: code.info,
+            font: font, foreground: foreground, surface: surface, spacing: spacing,
+            diagnostics: diagnostics)
     }
 
     public static func prepareRule(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection
     ) -> NativeSemanticRulePreparation? {
-        nil // NR09B.6c.3 RED scaffold
+        guard case .thematicBreak = block.content,
+              block.id.revision == context.revision,
+              let path = context.rolePath(for: block.id), path.last == .thematicBreak,
+              let foreground = SemanticPaintProjection.foreground(selection: selection, rolePath: path),
+              let spacing = SemanticGeometryProjection.blockSpacing(selection: selection, role: .thematicBreak),
+              validSpacing(spacing) else { return nil }
+        return .init(blockID: block.id, foreground: foreground, spacing: spacing)
     }
 
     public static func prepareDisplayMath(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection
     ) -> NativeSemanticDisplayMathPreparation? {
-        nil // NR09B.6c.3 RED scaffold
+        guard case .mathDisplay(let formula) = block.content,
+              block.id.revision == context.revision,
+              let path = context.rolePath(for: block.id), path.last == .displayMath,
+              let font = font(selection: selection, rolePath: path),
+              let foreground = SemanticPaintProjection.foreground(selection: selection, rolePath: path),
+              let spacing = SemanticGeometryProjection.blockSpacing(selection: selection, role: .paragraph),
+              validSpacing(spacing) else { return nil }
+        return .init(blockID: block.id, rolePath: path, source: formula.fallback, font: font,
+            foreground: foreground, spacing: spacing,
+            diagnostics: [.richArtworkBindingDeferred, .displayMathSpacingFromParagraph])
     }
 }
 

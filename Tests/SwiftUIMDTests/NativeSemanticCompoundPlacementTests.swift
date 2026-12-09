@@ -409,24 +409,33 @@ private func retainPlacementPNG(_ image: CGImage, name: String) throws {
     #expect(measuredCell.id == cell.id)
     #expect(measuredCell.paint.text.attachmentCount == 1)
     #expect(measuredCell.paint.text.accessibleText == "$y$")
-    var fallbackCount = 0
+    // NR09B.6c.3: code and rule leaves are semantic; only the deferred
+    // raw HTML leaf retains its explicit legacy disposition.
+    var fallbackCount = 0, semanticLeaves = 0
     for entry in nativeRoot.blocks {
         switch entry.content {
         case .legacy(let block, let reason):
             fallbackCount += 1
             #expect(block.id == entry.id && reason == .deferredSemanticLeaf)
             switch (entry.block.content, block.content) {
-            case (.code(let original), .code(let retained)):
-                #expect(original.literal == retained.literal && original.info == retained.info)
-            case (.thematicBreak, .thematicBreak): break
             case (.deferred(let original), .deferred(let retained)):
                 #expect(original == retained.preview)
             default: Issue.record("Unexpected fallback disposition")
             }
+        case .code(let code):
+            semanticLeaves += 1
+            guard case .code(let original) = entry.block.content else {
+                Issue.record("Expected original code"); continue
+            }
+            #expect(code.literal == original.literal && code.info == original.info)
+            #expect(code.diagnostics.contains(.richArtworkBindingDeferred))
+        case .rule(let rule):
+            semanticLeaves += 1
+            #expect(rule.blockID == entry.id)
         default: break
         }
     }
-    #expect(fallbackCount == 3)
+    #expect(fallbackCount == 1 && semanticLeaves == 2)
     let image = try placementImage(NativeSemanticSequenceView(preparation: prepared))
     let pixels = try PlacementPixels(image)
     #expect(pixels.bounds(0x00FF00) != .zero && pixels.bounds(0x0000FF) != .zero)

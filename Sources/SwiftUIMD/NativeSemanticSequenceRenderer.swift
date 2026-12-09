@@ -291,9 +291,28 @@ public enum NativeSemanticSequenceRenderer {
                     }
 
                 case (.leaf, .code), (.leaf, .mathDisplay), (.leaf, .thematicBreak):
-                    // RED: semantic leaves are not yet wired.
-                    content = .legacy(NativeMarkdownRenderer.prepare(entry.block, style: fallbackStyle),
-                        reason: .deferredSemanticLeaf)
+                    guard plan.selection.snapshot.theme.profile == .markdownV2 else {
+                        content = .legacy(NativeMarkdownRenderer.prepare(entry.block, style: fallbackStyle),
+                            reason: .legacyProfile)
+                        break
+                    }
+                    switch entry.block.content {
+                    case .code:
+                        guard let code = NativeSemanticLeafRenderer.prepareCode(entry.block,
+                            context: plan.context, selection: plan.selection),
+                            code.blockID == entry.id, code.rolePath == entry.rolePath else { return nil }
+                        content = .code(code)
+                    case .thematicBreak:
+                        guard let rule = NativeSemanticLeafRenderer.prepareRule(entry.block,
+                            context: plan.context, selection: plan.selection),
+                            rule.blockID == entry.id else { return nil }
+                        content = .rule(rule)
+                    default:
+                        guard let math = NativeSemanticLeafRenderer.prepareDisplayMath(entry.block,
+                            context: plan.context, selection: plan.selection),
+                            math.blockID == entry.id, math.rolePath == entry.rolePath else { return nil }
+                        content = .displayMath(math)
+                    }
 
                 case (.leaf, .deferred):
                     // Explicit legacy disposition, not a claim that the
