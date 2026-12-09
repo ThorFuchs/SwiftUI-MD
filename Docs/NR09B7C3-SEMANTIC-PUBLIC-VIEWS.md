@@ -52,3 +52,6 @@ select light mode. Expected RED: native 109 start, 107 pass, and the first
 two witnesses fail. The lazy witness is expected to pass in RED, because
 it is not discriminating (see Limitations). Portable is unchanged at 112.
 No dependency, pin or platform floor changes.
+
+GREEN honors the host style and derives the mode from the color scheme.
+The native result is confirmed only by macOS CI.

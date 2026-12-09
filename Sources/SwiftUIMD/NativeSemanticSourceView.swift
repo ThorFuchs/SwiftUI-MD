@@ -14,7 +14,7 @@ enum NativeSemanticSourceRequest {
         Result {
             SemanticMarkdownRequest(source: .init(markdown, configuration: configuration,
                 mathRecognition: mathRecognition),
-                style: try SemanticStyleSnapshot.canonicalDefault(), adjustments: adjustments)  // RED scaffold
+                style: try style ?? SemanticStyleSnapshot.canonicalDefault(), adjustments: adjustments)
         }
     }
 
@@ -25,7 +25,7 @@ enum NativeSemanticSourceRequest {
         resources: NativeImageResources?, highlighting: NativeCodeHighlightOptions?,
         richProvider: (any NativeRichArtifactProvider)?, mathPointSize: Double)
         -> NativeSemanticPresentationInputs {
-        let dark = false  // RED scaffold
+        let dark = colorScheme == .dark
         return .init(request: request, mode: dark ? .dark : .light, width: width,
             imageCatalog: resources?.identity,
             highlightProvider: highlighting.map { ObjectIdentifier($0.provider) },
