@@ -53,6 +53,13 @@ through a host-supplied authority. The renderer never opens a URL itself.
   encodes the revision and the admission index. `route` resolves only its own
   token table. Portable: 113/113 on Linux (Swift 6.4.3). The native tests are
   verified by macOS CI (`core (xcode-27)`).
+- CI on `1c89e02`: `core (ubuntu-24.04)` success (Core 113/113);
+  `core (xcode-27)` success (Core 113, native 80/80 including the five
+  `nr09c1*` tests, adapters unchanged).
+- Disclosure: the native RED was not observed failing on macOS. The RED
+  commit `169e5a7` did not compile there because of a nested `#require`
+  (recursive macro expansion), fixed in `1c89e02`. Only the portable RED is
+  evidenced (Ubuntu CI and local: 1 expected failure).
 
 ## Known limitations (disclosed)
 
