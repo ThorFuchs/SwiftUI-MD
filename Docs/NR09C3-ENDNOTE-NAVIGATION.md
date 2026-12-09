@@ -74,3 +74,17 @@ Navigation therefore mirrors the NR09C.1 link authority:
 - **Link colour:** SwiftUI may tint the navigable superscript with the accent
   colour. This is not measured.
 - **Backlink labels** are English until NR09C.3b.
+
+## Evidence
+
+- RED `ff324ff`:
+  - macOS CI failed exactly the five `nr09c3*` tests: Core 115 with 1 issue;
+    native 87 with 5 issues. All other tests passed.
+  - Ubuntu failed only the Core test.
+  - Disclosure: the RED fixtures did not yet enable the `.footnotes` option.
+    GREEN corrected them with `MarkdownConfiguration(extensions: .gfm,
+    options: [.footnotes])`, as the existing endnote witnesses do.
+- GREEN `6f245ee`:
+  - `core (ubuntu-24.04)`: success.
+  - `core (xcode-27)`: success. Core 115/115, native 87/87, with all adapters
+    and NR08D qualification green.
