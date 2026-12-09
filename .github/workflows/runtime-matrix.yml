@@ -42,31 +42,37 @@ jobs:
           set -o pipefail
           export TOOLCHAINS="$(plutil -extract CFBundleIdentifier raw /Library/Developer/Toolchains/swift-6.4.3-RELEASE.xctoolchain/Info.plist)"
           swift --version
-          swift test 2>&1 | tail -40
+          swift test 2>&1 | tee "$RUNNER_TEMP/macos15-tests.log" | grep -E "Test run with|failed|error:" 
   ios-18:
-    # Actual iOS 18 runtime on the Swift 6.4 / Xcode 27 runner: the iOS 18.6
-    # simulator runtime is downloaded explicitly.
+    # Actual iOS 18 runtime: the macos-15 image carries the iOS 18.5/18.6
+    # simulator runtimes; Xcode 27 cannot download them. Probe whether
+    # Xcode 26.3 builds the Swift 6.4 package with the swift.org toolchain.
     name: runtime (iOS 18 Simulator)
-    runs-on: xcode-27
+    runs-on: macos-15
     timeout-minutes: 120
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      SWIFT_PKG: swift-6.4.3-RELEASE-osx.pkg
+      SWIFT_URL: https://download.swift.org/swift-6.4.3-release/xcode/swift-6.4.3-RELEASE/swift-6.4.3-RELEASE-osx.pkg
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Install iOS 18.6 simulator runtime
+      - name: Install swift.org Swift 6.4.3 toolchain
         run: |
           set -euo pipefail
-          xcodebuild -version
-          xcodebuild -downloadPlatform iOS -buildVersion 18.6
-          xcrun simctl list runtimes
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$SWIFT_PKG" "$SWIFT_URL"
+          pkgutil --check-signature "$RUNNER_TEMP/$SWIFT_PKG" | grep -F 'Developer ID Installer: Swift Open Source (V9AUD2URP3)'
+          sudo installer -pkg "$RUNNER_TEMP/$SWIFT_PKG" -target /
       - name: Root tests on iOS 18 Simulator
         run: |
           set -o pipefail
-          xcodebuild -list
-          udid="$(xcrun simctl create nr103-iphone com.apple.CoreSimulator.SimDeviceType.iPhone-16 com.apple.CoreSimulator.SimRuntime.iOS-18-6)"
+          export TOOLCHAINS="$(plutil -extract CFBundleIdentifier raw /Library/Developer/Toolchains/swift-6.4.3-RELEASE.xctoolchain/Info.plist)"
+          echo "TOOLCHAINS=$TOOLCHAINS"
+          xcrun swift --version
+          udid="$(xcrun simctl create nr103-iphone com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro com.apple.CoreSimulator.SimRuntime.iOS-18-6)"
           echo "device $udid"
+          xcodebuild -list 2>&1 | tail -20
           xcodebuild test -scheme SwiftUI-MD-Package -destination "id=$udid" \
-            -derivedDataPath "$RUNNER_TEMP/derived" 2>&1 | tail -60
+            -derivedDataPath "$RUNNER_TEMP/derived" 2>&1 | tee "$RUNNER_TEMP/ios.log" | tail -80
