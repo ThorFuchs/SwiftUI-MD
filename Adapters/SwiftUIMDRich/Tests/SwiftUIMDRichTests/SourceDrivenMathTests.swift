@@ -4,7 +4,7 @@ import AppKit
 import CoreGraphics
 import Foundation
 import SwiftUI
-import SwiftUIMD
+@testable import SwiftUIMD
 import SwiftUIMDCore
 import SwiftUIMDRich
 import Testing
@@ -56,43 +56,40 @@ private func snapshotHasInk(_ image: CGImage) throws -> Bool {
 
     Prices $12 and $34, `$code$`, and \$escaped\$ remain literal.
     """#
+    // NR09B.7c.4: one production semantic session per width; the shared
+    // cache proves one parse and the producer cache one call per formula.
     let cache = MarkdownPreparationCache()
-    let prepared = try await cache.prepare(.init(source, mathRecognition: .enabled))
-    let doc = NativeMarkdownRenderer.prepare(prepared)
-    let occurrences = doc.richOccurrences
-    #expect(doc.source == source)
+    let session = NativeSemanticDocumentSession(cache: cache)
+    let wideDocument = try await semanticPresentation(session, source: source, width: 520, rich: provider)
+    let occurrences = wideDocument.plan.richOccurrences
+    #expect(wideDocument.display.document.source == source)
     #expect(occurrences.map(\.source.kind) == [.mathInline, .mathInline, .mathDisplay, .mathInline, .mermaid])
     #expect(Set(occurrences.map(\.id)).count == 5)
-    guard occurrences.count == 5, doc.blocks.count >= 4 else {
+    let root = semanticRoot(wideDocument)
+    guard occurrences.count == 5, root.count >= 4 else {
         Issue.record("Expected complete mixed-document fixture"); return
     }
     #expect(occurrences[0].source == occurrences[1].source)
-    var bindings: [PreparedNodeID: NativeRichResolution] = [:]
-    for occurrence in occurrences {
-        let request = try #require(RichArtifactRequest(content: occurrence.source))
-        let art = try await provider.render(request)
-        #expect(art.request == request)
-        bindings[occurrence.id] = .ready(art)
-    }
     #expect(provider.statistics().producerCalls == 4)
     #expect(provider.statistics().hits == 1)
-    let inline = doc.prepareInlineMath(bindings: bindings)
-    guard case .paragraph(let paragraph) = doc.blocks[1].content,
-          case .mathDisplay = doc.blocks[2].content,
-          case .quote(let quote) = doc.blocks[3].content,
-          case .paragraph(let nested) = try #require(quote.placements.first).block.content else {
+    let artwork = try #require(wideDocument.richArtwork)
+    #expect(artwork.inlineAttachments.count == 3 && artwork.blockIDs.count == 2)
+    guard case .displayMath = root[2].content, case .quote = root[3].content else {
         Issue.record("Expected ordinary hierarchy with typed formula leaves"); return
     }
-    let resolved = inline.resolvedText(for: paragraph)
+    let resolved = try #require(semanticText(root[1]))
+    let nested = try #require(semanticText(semanticQuoteChildren(wideDocument, root[3]).first))
     #expect(resolved.attachmentCount == 2)
-    #expect(inline.resolvedText(for: nested).attachmentCount == 1)
-    #expect(resolved.accessibleText == String(paragraph.attributedString.characters))
+    #expect(nested.attachmentCount == 1)
+    // The same source without bindings keeps the readable delimited text.
+    let plainDocument = try await semanticPresentation(NativeSemanticDocumentSession(cache: cache),
+        source: source, width: 520)
+    let paragraph = try #require(semanticText(semanticRoot(plainDocument)[1]))
     #expect(paragraph.attachmentCount == 0)
-    let view = MarkdownView(document: doc)
-        .nativeRichArtifacts(bindings)
-        .nativeRichInlineMath(inline)
-    let wide = try mathSnapshot(view, width: 520)
-    let narrow = try mathSnapshot(view, width: 180)
+    #expect(paragraph.accessibleText.contains(#"$\frac{x^2+1}{y-1}$"#))
+    let narrowDocument = try await semanticPresentation(session, source: source, width: 180, rich: provider)
+    let wide = try mathSnapshot(semanticView(wideDocument), width: 520)
+    let narrow = try mathSnapshot(semanticView(narrowDocument), width: 180)
     let plain = try mathSnapshot(MarkdownInlineView(content: paragraph), width: 520)
     let math = try mathSnapshot(MarkdownInlineView(content: resolved), width: 520)
     #expect(narrow.height > wide.height)

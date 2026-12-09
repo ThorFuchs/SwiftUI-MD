@@ -4,7 +4,7 @@ import AppKit
 import CoreGraphics
 import Foundation
 import SwiftUI
-import SwiftUIMD
+@testable import SwiftUIMD
 import SwiftUIMDCore
 import SwiftUIMDHighlight
 import Testing
@@ -72,33 +72,57 @@ private func keywordInk(_ image: CGImage, dark: Bool = false) throws -> Int {
     x^2
     ```
     """#
+    // NR09B.7c.4: the production semantic session analyzes once per
+    // revision and provider and projects the theme of the current mode.
     let cache = MarkdownPreparationCache()
-    let display = try await cache.prepare(.init(source))
-    let doc = NativeMarkdownRenderer.prepare(display)
     let analyzer = CodeHighlightPreparation()
+    let display = try await cache.prepare(.init(source))
     let analysis = try await analyzer.prepare(display)
     #expect(analysis.attempts == 2)
     #expect(analysis.results.count == 3)
-    #expect(doc.source == source)
-    let light = doc.prepareCodeHighlights(analysis, theme: .light)
-    let dark = doc.prepareCodeHighlights(analysis, theme: .dark)
+    let options = NativeCodeHighlightOptions(provider: analyzer)
+    let style = try SemanticStyleSnapshot.canonicalDefault()
+    let request = SemanticMarkdownRequest(source: .init(source), style: style)
+    let session = NativeSemanticDocumentSession(cache: cache)
+    func present(dark: Bool) async throws -> NativeSemanticPresentation {
+        let inputs = NativeSemanticSourceRequest.inputs(request, colorScheme: dark ? .dark : .light,
+            width: 520, resources: nil, highlighting: options, richProvider: nil, mathPointSize: 0)
+        await session.load(inputs, resources: nil, highlighting: options, richProvider: nil)
+        guard case .ready(let value) = session.phase(for: inputs) else {
+            throw CancellationError()
+        }
+        return value
+    }
+    let lightDocument = try await present(dark: false)
+    #expect(lightDocument.display.document.source == source)
+    let light = try #require(lightDocument.codeHighlights)
     #expect(light.count == 2)
-    #expect(dark.count == 2)
-    let first = try #require(doc.blocks.first)
-    guard case .code(let code) = first.content else {
+    let root = try #require(lightDocument.preparation.sequence(lightDocument.preparation.root)?.blocks)
+    guard let firstBlock = root.first, case .code(let code) = firstBlock.content else {
         Issue.record("Expected code block"); return
     }
-    let lightCode = try #require(light.highlightedCode(for: code))
-    let darkCode = try #require(dark.highlightedCode(for: code))
-    #expect(String(lightCode.attributedString.characters).utf8.elementsEqual(code.literal.utf8))
-    #expect(String(darkCode.attributedString.characters).utf8.elementsEqual(code.literal.utf8))
-    let plain = try capture(MarkdownBlockView(block: first), width: 520, dark: false)
-    let lightBlock = try capture(MarkdownBlockView(block: first).nativeCodeHighlights(light),
-                                 width: 520, dark: false)
-    let darkBlock = try capture(MarkdownBlockView(block: first).nativeCodeHighlights(dark),
-                                width: 520, dark: true)
-    let narrow = try capture(MarkdownBlockView(block: first).nativeCodeHighlights(light),
-                             width: 190, dark: false)
+    let lightCode = try #require(light.highlighted(code))
+    #expect(String(lightCode.characters).utf8.elementsEqual(code.literal.utf8))
+    let plain = try capture(NativeSemanticCodeBlockView(preparation: code), width: 520, dark: false)
+    let lightBlock = try capture(NativeSemanticCodeBlockView(preparation: code)
+        .environment(\.nativeSemanticCodeHighlights, light), width: 520, dark: false)
+    let narrow = try capture(NativeSemanticCodeBlockView(preparation: code)
+        .environment(\.nativeSemanticCodeHighlights, light), width: 190, dark: false)
+    let mixed = try capture(NativeSemanticPresentationView(presentation: lightDocument, layout: .eager),
+        width: 520, dark: false)
+
+    let darkDocument = try await present(dark: true)
+    let dark = try #require(darkDocument.codeHighlights)
+    #expect(dark.count == 2)
+    let darkRoot = try #require(darkDocument.preparation.sequence(darkDocument.preparation.root)?.blocks)
+    guard let darkFirst = darkRoot.first, case .code(let darkCodePreparation) = darkFirst.content else {
+        Issue.record("Expected dark code block"); return
+    }
+    let darkCode = try #require(dark.highlighted(darkCodePreparation))
+    #expect(String(darkCode.characters).utf8.elementsEqual(code.literal.utf8))
+    let darkBlock = try capture(NativeSemanticCodeBlockView(preparation: darkCodePreparation)
+        .environment(\.nativeSemanticCodeHighlights, dark), width: 520, dark: true)
+    #expect(session.statistics().analysisAttempts == 1)
     let lightInk = try keywordInk(lightBlock)
     let darkInk = try keywordInk(darkBlock, dark: true)
     let plainInk = try keywordInk(plain)
@@ -116,16 +140,15 @@ private func keywordInk(_ image: CGImage, dark: Bool = false) throws -> Int {
     #expect(try keywordInk(narrow) > 5)
     // Independently require actual keyword-colored text runs, not just
     // a colored pixel somewhere in the Unicode-containing screenshot.
-    #expect(lightCode.attributedString.runs.contains { run in
+    #expect(lightCode.runs.contains { run in
         run.swiftUI.foregroundColor == NativeCodeTheme.light.scopes["keyword"]?.color &&
-        String(lightCode.attributedString[run.range].characters).contains("let")
+        String(lightCode[run.range].characters).contains("let")
     })
-    #expect(darkCode.attributedString.runs.contains { run in
+    #expect(darkCode.runs.contains { run in
         run.swiftUI.foregroundColor == NativeCodeTheme.dark.scopes["keyword"]?.color &&
-        String(darkCode.attributedString[run.range].characters).contains("let")
+        String(darkCode[run.range].characters).contains("let")
     })
     #expect(narrow.height > lightBlock.height)
-    let mixed = try capture(MarkdownView(document: doc).nativeCodeHighlights(light), width: 520, dark: false)
     #expect(try keywordInk(mixed) > lightInk)
     let stats = await cache.statistics()
     #expect(stats.parseAttempts == 1)

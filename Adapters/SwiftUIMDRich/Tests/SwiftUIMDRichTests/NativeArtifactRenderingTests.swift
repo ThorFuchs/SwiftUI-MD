@@ -4,7 +4,7 @@ import Foundation
 import AppKit
 import CoreGraphics
 import SwiftUI
-import SwiftUIMD
+@testable import SwiftUIMD
 import SwiftUIMDCore
 import SwiftUIMDRich
 import Testing
@@ -41,12 +41,18 @@ private func hasInk(_ image: CGImage) throws -> Bool {
     let provider = LegacyRichProvider()
     let formula = #"\frac{x^2+1}{y-1}"#
     let source = "```math\n" + formula + "\n```"
-    let prepared = try MarkdownPreparer().prepare(source)
-    let document = NativeMarkdownRenderer.prepare(prepared)
-    let occurrence = try #require(document.richOccurrences.first)
-    let display = try #require(RichArtifactRequest(content: occurrence.source))
-    let art = try await provider.render(display)
-    let blockImage = try render(MarkdownView(document: document).nativeRichArtifacts([occurrence.id: .ready(art)]), width: 340)
+    // NR09B.7c.4: the production semantic session binds the real artwork.
+    let session = NativeSemanticDocumentSession()
+    let presentation = try await semanticPresentation(session, source: source, width: 340, rich: provider)
+    let occurrence = try #require(presentation.plan.richOccurrences.first)
+    #expect(presentation.plan.richOccurrences.count == 1 && occurrence.source.kind == .mathDisplay)
+    let artwork = try #require(presentation.richArtwork)
+    #expect(artwork.blockIDs == [occurrence.id])
+    guard case .ready(let art)? = artwork.blocks.resolution(for: occurrence.id, source: occurrence.source) else {
+        Issue.record("Expected actual block artwork"); return
+    }
+    #expect(art.request.content == occurrence.source)
+    let blockImage = try render(semanticView(presentation), width: 340)
     #expect(try hasInk(blockImage))
 
     // Explicit host binding witness only, NOT a production math grammar.

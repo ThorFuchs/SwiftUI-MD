@@ -73,40 +73,36 @@ private func mediaInk(_ image: CGImage) throws -> (green: Int, dark: Int) {
     ![Unadmitted image](https://example.org/missing.png)
     """#
     let provider = LegacyRichProvider()
-    let session = NativeRichDocumentSession()
-    let request = NativeMarkdownRequest(source: .init(source, mathRecognition: .enabled))
-    let key = RichDocumentIdentity(markdown: request, appearance: .light,
-        mathPointSize: 18, provider: ObjectIdentifier(provider))
-    await session.load(key, provider: provider)
-    guard case .ready(let doc) = session.native.phase(for: request),
-          doc.blocks.count == 4,
-          case .paragraph(let paragraph) = doc.blocks[0].content,
-          case .paragraph(let standalone) = doc.blocks[1].content,
-          case .paragraph(let missing) = doc.blocks[3].content else {
-        Issue.record("Expected full mixed document"); return
-    }
-    let math = try #require(session.inlineBindings(for: key, revision: doc.revision))
-    let rich = session.bindings(for: key, revision: doc.revision)
-    #expect(rich.count == 2)
-    let diagramBlock = doc.blocks[2]
-    guard case .ready(let art)? = rich[diagramBlock.id], art.request.content.kind == .mermaid else {
-        Issue.record("Expected actual Mermaid vector artwork"); return
-    }
+    // NR09B.7c.4: the production semantic session binds the source-exact
+    // host catalog and the real rich artwork into one presentation.
     let resource = try #require(MarkdownImageResourceKey("host.png"))
     let resources = try #require(NativeImageResources(source: source, images: [resource: try mediaFixture()]))
-    let images = doc.prepareImages(resources: resources, math: math)
-    #expect(images.inlineText(for: paragraph)?.attachmentCount == 2)
-    #expect(images.standaloneImage(for: standalone)?.label == "Cover")
-    #expect(images.standaloneImage(for: missing) == nil)
-    #expect(missing.accessibleText == "[Image: Unadmitted image]")
-    #expect(doc.source == source)
+    let session = NativeSemanticDocumentSession()
+    let doc = try await semanticPresentation(session, source: source, width: 520,
+        resources: resources, rich: provider)
+    let root = semanticRoot(doc)
+    guard root.count == 4, let diagram = semanticCode(root[2]) else {
+        Issue.record("Expected full mixed document"); return
+    }
+    let artwork = try #require(doc.richArtwork)
+    #expect(artwork.blockIDs == [root[2].id])
+    #expect(artwork.inlineAttachments.count == 1)
+    guard let artifact = diagram.artifact,
+          case .ready(let art)? = artwork.blocks.resolution(for: root[2].id, source: artifact),
+          art.request.content.kind == .mermaid else {
+        Issue.record("Expected actual Mermaid vector artwork"); return
+    }
+    let images = try #require(doc.images)
+    #expect(semanticText(root[0])?.attachmentCount == 2)
+    #expect(images.standaloneImage(for: root[1].id)?.label == "Cover")
+    #expect(images.standaloneImage(for: root[3].id) == nil)
+    #expect(semanticText(root[3])?.accessibleText == "[Image: Unadmitted image]")
+    #expect(doc.display.document.source == source)
 
-    let document = MarkdownView(document: doc)
-        .nativeRichArtifacts(rich)
-        .nativeRichInlineMath(math)
-        .nativePreparedImages(images)
-    let wide = try mediaSnapshot(document, width: 520)
-    let narrow = try mediaSnapshot(document, width: 180)
+    let narrowDoc = try await semanticPresentation(session, source: source, width: 180,
+        resources: resources, rich: provider)
+    let wide = try mediaSnapshot(semanticView(doc), width: 520)
+    let narrow = try mediaSnapshot(semanticView(narrowDoc), width: 180)
     #expect(try mediaInk(wide).green > 1000)
     #expect(try mediaInk(wide).dark > 5)
     #expect(try mediaInk(narrow).green > 1000)
@@ -115,21 +111,24 @@ private func mediaInk(_ image: CGImage) throws -> (green: Int, dark: Int) {
     // exercises the intrinsic branch at sufficient width, not ScrollView
     // gesture behavior. At narrow width assert viewport height only: a
     // platform ImageRenderer need not capture an interactive scrolling view.
-    let fit = try mediaSnapshot(MarkdownBlockView(block: diagramBlock)
-        .nativeRichArtifacts(rich).nativeDiagramLayout(.fit), width: 150)
-    let natural = try mediaSnapshot(MarkdownBlockView(block: diagramBlock)
-        .nativeRichArtifacts(rich).nativeDiagramLayout(.naturalWidth),
-        width: CGFloat(art.width + 16))
-    let viewport = try mediaSnapshot(MarkdownBlockView(block: diagramBlock)
-        .nativeRichArtifacts(rich).nativeDiagramLayout(.naturalWidth), width: 150)
+    // The semantic code block adds its admitted local spacing once.
+    let spacing = diagram.spacing.before + diagram.spacing.after
+    func block(_ layout: NativeDiagramLayout) -> AnyView {
+        AnyView(NativeSemanticCodeBlockView(preparation: diagram)
+            .environment(\.nativeSemanticBlockArtwork, artwork.blocks)
+            .nativeDiagramLayout(layout))
+    }
+    let fit = try mediaSnapshot(block(.fit), width: 150)
+    let natural = try mediaSnapshot(block(.naturalWidth), width: CGFloat(art.width + 16))
+    let viewport = try mediaSnapshot(block(.naturalWidth), width: 150)
     #expect(art.width > 150)
     #expect(try mediaInk(fit).dark > 0)
     #expect(try mediaInk(natural).dark > 0)
-    #expect(abs(Double(natural.height) - (art.height + 24)) <= 2)
-    #expect(abs(Double(viewport.height) - (art.height + 24)) <= 2)
+    #expect(abs(Double(natural.height) - (art.height + 24 + spacing)) <= 2)
+    #expect(abs(Double(viewport.height) - (art.height + 24 + spacing)) <= 2)
     #expect(viewport.height > fit.height)
     #expect(provider.statistics().producerCalls == 2)
-    #expect(session.native.statistics().nativeBuilds == 1)
+    #expect(session.statistics().planBuilds == 1)
     if let path = ProcessInfo.processInfo.environment["SWIFTUIMD_RICH_EVIDENCE_DIR"] {
         let dir = URL(fileURLWithPath: path, isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -139,8 +138,8 @@ private func mediaInk(_ image: CGImage) throws -> (green: Int, dark: Int) {
             let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
             try png.write(to: dir.appendingPathComponent(name + ".png"))
         }
-        let receipt = "mathImageAttachments=2\nstandalone=\(images.standaloneCount)\n" +
-            "producerCalls=\(provider.statistics().producerCalls)\nnativeBuilds=\(session.native.statistics().nativeBuilds)\n" +
+        let receipt = "mathImageAttachments=2\nstandalone=\(images.standaloneBlockIDs.count)\n" +
+            "producerCalls=\(provider.statistics().producerCalls)\nplanBuilds=\(session.statistics().planBuilds)\n" +
             "diagram=\(art.width)x\(art.height)\nfitHeight=\(fit.height)\nnaturalHeight=\(natural.height)\nviewportHeight=\(viewport.height)\n"
         try Data(receipt.utf8).write(to: dir.appendingPathComponent("nr08c-mixed-receipt.txt"))
     }
