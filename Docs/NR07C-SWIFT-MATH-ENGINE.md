@@ -89,3 +89,31 @@ fail by name on macOS. Custody must already pass.
 module behind that product is `RhoeMathHeadless`. `3cb6cf6` therefore cannot
 compile and is not the observed RED. The stub now imports `RhoeMathHeadless`;
 the tests are unchanged.
+
+### Observed RED (`726a245`, macOS 27.0.1, Xcode 27.2)
+
+- **Custody passed.** The adapter's resolved closure:
+
+  | Package | Resolved as |
+  |---|---|
+  | `swift-math-engine` | revision `2af331d…` exactly |
+  | `swift-gfm` | 1.2.0, identical to the root |
+  | `swift-crypto` | 5.2.0 (exact pin of the engine) |
+  | `swift-asn1` | 1.7.6 (dependency of `swift-crypto`) |
+
+- **All five witnesses failed by name** with 7 issues: `.notImplemented`, the
+  wrong refusal for Mermaid, and no inline attachment or producer call
+  through the session.
+- **Every other group stayed green:** root, highlight, witness, rich, NR08D and Linux.
+- **Weak assertion.** `blockIDs.count == 1` did not fail in RED, because a
+  refused display formula still occupies a semantic block. GREEN therefore
+  relies on the inline attachment and the producer count, not on that
+  assertion.
+
+## GREEN
+
+The provider renders through `HeadlessEngine` as specified in Scope:
+- one detached task per render, with cancellation forwarded;
+- an exact-request LRU cache;
+- a refusal that names the engine's `HeadlessFailure` stage and message;
+- `missingGeometry` when the engine returns no viewport.
