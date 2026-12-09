@@ -39,8 +39,41 @@ public struct NativeSemanticCodeHighlights: Sendable {
         display: PreparedDisplayDocument, revision: UUID,
         candidates: [PreparedNodeID: NativeSemanticCodeBlockPreparation],
         theme: NativeCodeTheme) -> Self {
-        // NR09B.7b.1 RED scaffold: no occurrence is admitted yet.
-        .init(revision: revision, values: [:])
+        guard highlights.revision == revision, display.revision == revision,
+              highlights.results.count <= CodeHighlightInput.maximumCount,
+              (0...CodeHighlightInput.maximumCount).contains(highlights.attempts),
+              (0...maximumBytes).contains(highlights.analyzedBytes) else {
+            return .init(revision: revision, values: [:])
+        }
+        var values: [PreparedNodeID: (literal: String, text: AttributedString)] = [:]
+        var bytes = 0
+        var runs = 0
+        // Actual typed block inputs only (fences and raw HTML blocks), in
+        // prepared traversal order; inline raw HTML stays a paragraph run.
+        for input in CodeHighlightInput.collect(display) {
+            if case .rawHTML(let html) = input, html.placement != .block { continue }
+            guard let code = candidates[input.id],
+                  let value = highlights.highlight(for: input),
+                  value.source.utf8.elementsEqual(code.literal.utf8),
+                  value.source.utf8.count <= maximumBytes - bytes,
+                  value.runs.count <= maximumRuns - runs else { continue }
+            var text = AttributedString()
+            for run in value.runs {
+                var segment = AttributedString(run.text)
+                let scope = theme.style(for: run.scopes)
+                var font = code.font.font
+                if scope?.bold == true { font = font.weight(.bold) }
+                if scope?.italic == true { font = font.italic() }
+                segment.swiftUI.font = font
+                segment.swiftUI.foregroundColor = scope?.color ?? nativePaintColor(code.foreground.color)
+                text.append(segment)
+            }
+            guard String(text.characters).utf8.elementsEqual(code.literal.utf8) else { continue }
+            bytes += value.source.utf8.count
+            runs += value.runs.count
+            values[input.id] = (code.literal, text)
+        }
+        return .init(revision: revision, values: values)
     }
 
     fileprivate init(revision: UUID,
