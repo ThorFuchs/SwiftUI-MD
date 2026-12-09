@@ -13,9 +13,20 @@ extension SemanticStyleSnapshot {
 
     /// The embedded canonical default, admitted like any saved host style.
     public static func canonicalDefault() throws -> SemanticStyleSnapshot {
-        // NR09B.7a RED scaffold: the embedded wire is not yet admitted.
-        throw SemanticStyleAdmissionError.malformedTransfer
+        try admittedCanonicalDefault.get()
     }
+
+    /// Admitted once per process; the embedded bytes are immutable.
+    private static let admittedCanonicalDefault: Result<SemanticStyleSnapshot, SemanticStyleAdmissionError> = {
+        do {
+            return .success(try SemanticStyleSnapshot(
+                encodedTheme: Data(SemanticCanonicalDefaultWire.encodedTheme.utf8), purpose: .saved))
+        } catch let failure as SemanticStyleAdmissionError {
+            return .failure(failure)
+        } catch {
+            return .failure(.malformedTransfer)
+        }
+    }()
 }
 
 extension SemanticStyleSelection {

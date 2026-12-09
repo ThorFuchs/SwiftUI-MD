@@ -64,3 +64,6 @@ RED scaffold: `canonicalDefault()` throws `.malformedTransfer`. Expected RED:
 portable 110 start, 108 pass, and exactly these two fail. This was observed
 locally on Linux with Swift 6.4.3. The native inventory is unchanged at 95. No
 dependency, pin or platform floor changes.
+
+GREEN admits the embedded bytes once per process. Locally on Linux with Swift
+6.4.3, portable passes 110/110 and the generator `--check` passes.
