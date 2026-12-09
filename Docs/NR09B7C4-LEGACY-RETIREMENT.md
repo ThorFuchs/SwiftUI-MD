@@ -99,3 +99,22 @@ treated `semanticRequest` as optional. The witness now reads the
 non-optional `Result` directly and drops the `document == nil` assertion,
 because the property no longer exists. The assertions on the request, style
 and source are unchanged.
+
+### 7c.4b evidence gate
+
+After the compile fix, the macOS tests pass. The required-evidence step then
+failed because `nr09b-table-catalog-{fallback,combined,revoked}.png` were
+missing. Those images came from the deleted legacy
+`tableCatalogBindsInlineImagesAndConservesCurrentMath` witness.
+
+The gate stays unchanged. A semantic successor in `NativeSemanticImageTests`
+now produces the same three images:
+`nr09b7SemanticTableCatalogBindsCellImagesAndConservesMath`.
+
+- **Inputs:** the same table source with `.enabledIncludingTableCells`. Table-cell images bind only through the exact-source catalog.
+- **Fallback:** no catalog. No red pixels.
+- **Combined:** both admitted badges are painted. The unadmitted key keeps its literal label.
+- **Revoked:** empty catalog. No red pixels.
+- **Math:** the table-cell math attachment is painted in all three states.
+
+The native root inventory is now 75.

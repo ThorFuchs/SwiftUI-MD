@@ -120,4 +120,83 @@ private func image<V: View>(_ view: V) throws -> CGImage {
         try png.write(to: dir.appendingPathComponent("nr09b7b3-images.png"), options: .atomic)
     }
 }
+private func countGreen(_ image: CGImage) throws -> Int {
+    let w = image.width, h = image.height
+    var data = [UInt8](repeating: 0, count: w * h * 4)
+    let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+    try data.withUnsafeMutableBytes { raw in
+        let flags = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        let context = try #require(CGContext(data: raw.baseAddress, width: w, height: h,
+            bitsPerComponent: 8, bytesPerRow: w * 4, space: space, bitmapInfo: flags))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+    }
+    var count = 0
+    for i in stride(from: 0, to: data.count, by: 4)
+        where data[i] <= 60 && data[i + 1] >= 200 && data[i + 2] <= 60 { count += 1 }
+    return count
+}
+
+/// NR09B.7c.4b: semantic successor of the retired legacy table-catalog
+/// witness. Table-cell images bind only through the exact-source catalog;
+/// the unadmitted key and a revoked catalog keep literal fallbacks, and the
+/// current table-cell math attachment is conserved in every state.
+@Test @MainActor func nr09b7SemanticTableCatalogBindsCellImagesAndConservesMath() throws {
+    _ = NSApplication.shared
+    let source = """
+    | Mixed | Unauthorized |
+    | --- | --- |
+    | ![badge](badge.png) and $x$ | ![missing](missing.png) |
+    | ![alone](badge.png) | plain |
+    """
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(source,
+        mathRecognition: .enabledIncludingTableCells))
+    let plan = try #require(SemanticCompoundCompositionPlan.prepare(display,
+        selection: try .canonicalDefault(mode: .light)))
+    let occurrences = plan.imageOccurrences
+    try #require(occurrences.count == 3)
+    #expect(occurrences.allSatisfy { !$0.standalone })
+    try #require(plan.richOccurrences.count == 1)
+    let formula = try #require(plan.richOccurrences.first)
+    #expect(formula.source.source == "x")
+    let metrics = try #require(InlineAttachmentMetrics(width: 24, ascent: 16, descent: 4))
+    let math = try #require(NativeInlineAttachment(metrics: metrics,
+        artwork: Image(size: CGSize(width: 24, height: 20)) { cg in
+            cg.fill(Path(CGRect(x: 0, y: 0, width: 24, height: 20)),
+                with: .color(Color(.sRGB, red: 0, green: 1, blue: 0)))
+        }, accessibilityLabel: formula.fallback))
+
+    let badge = try #require(MarkdownImageResourceKey("badge.png"))
+    let admitted = try #require(NativeImageResources(source: source,
+        images: [badge: try NativeRasterImage(data: redPNG(width: 16, height: 12))]))
+    let bound = NativeSemanticImages.prepare(resources: admitted, display: display, plan: plan)
+    #expect(Set(bound.inlineAttachments.keys) == [occurrences[0].id, occurrences[2].id])
+    let empty = try #require(NativeImageResources(source: source, images: [:]))
+    let revokedImages = NativeSemanticImages.prepare(resources: empty, display: display, plan: plan)
+    #expect(revokedImages.inlineAttachments.isEmpty)
+
+    func render(_ images: NativeSemanticImages?) throws -> CGImage {
+        var attachments = images?.inlineAttachments ?? [:]
+        attachments[formula.id] = math
+        let prepared = try #require(try NativeSemanticSequenceRenderer.prepare(plan,
+            availableWidth: 440, attachments: attachments))
+        return try image(NativeSemanticSequenceView(preparation: prepared, images: images))
+    }
+    let fallback = try render(nil)
+    let combined = try render(bound)
+    let revoked = try render(revokedImages)
+    #expect(try countRed(fallback) == 0)
+    #expect(try countRed(combined) > 150)
+    #expect(try countRed(revoked) == 0)
+    for shot in [fallback, combined, revoked] { #expect(try countGreen(shot) > 150) }
+
+    if let path = ProcessInfo.processInfo.environment["SWIFTUIMD_NATIVE_EVIDENCE_DIR"] {
+        let dir = URL(fileURLWithPath: path, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for (name, shot) in [("fallback", fallback), ("combined", combined), ("revoked", revoked)] {
+            let png = try #require(NSBitmapImageRep(cgImage: shot).representation(using: .png, properties: [:]))
+            try png.write(to: dir.appendingPathComponent("nr09b-table-catalog-" + name + ".png"),
+                options: .atomic)
+        }
+    }
+}
 #endif
