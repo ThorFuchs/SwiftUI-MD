@@ -31,8 +31,23 @@ public final class NativeSemanticImages {
 
     public static func prepare(resources: NativeImageResources, display: PreparedDisplayDocument,
         plan: SemanticCompoundCompositionPlan) -> NativeSemanticImages {
-        // NR09B.7b.3 RED scaffold: no image is bound yet.
-        .init(revision: plan.revision, inlineAttachments: [:], standalone: [:])
+        guard plan.revision == display.revision,
+              resources.matches(source: display.document.source) else {
+            return .init(revision: plan.revision, inlineAttachments: [:], standalone: [:])
+        }
+        var inline: [PreparedNodeID: NativeInlineAttachment] = [:]
+        var standalone: [PreparedNodeID: NativeStandaloneImage] = [:]
+        for occurrence in plan.imageOccurrences.prefix(maximumOccurrences) {
+            guard occurrence.id.revision == plan.revision,
+                  let image = resources.image(for: occurrence.reference) else { continue }
+            let label = occurrence.reference.accessibilityLabel
+            if occurrence.standalone {
+                standalone[occurrence.blockID] = .init(image: image, label: label)
+            } else if let attachment = image.attachment(label: label) {
+                inline[occurrence.id] = attachment
+            }
+        }
+        return .init(revision: plan.revision, inlineAttachments: inline, standalone: standalone)
     }
 
     /// Exact paragraph block of this revision; anything else stays text.

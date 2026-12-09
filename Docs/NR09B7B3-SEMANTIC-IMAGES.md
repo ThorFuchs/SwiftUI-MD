@@ -54,3 +54,6 @@ nothing. Expected RED:
 - Native: 101 start, 99 pass, both new native witnesses fail.
 
 No dependency, pin or platform floor changes.
+
+GREEN collects and binds within the budget. Locally on Linux with Swift
+6.4.3, portable passes 112/112.

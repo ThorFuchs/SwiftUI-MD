@@ -77,7 +77,25 @@ extension SemanticCompoundCompositionPlan {
 
     /// Image runs in document order. The caller applies its own budget.
     public var imageOccurrences: [SemanticImageOccurrence] {
-        // NR09B.7b.3 RED scaffold: no occurrence is collected yet.
-        []
+        var result: [SemanticImageOccurrence] = []
+        func inline(_ projection: InlineTextProjection, block: PreparedNodeID, paragraph: Bool) {
+            for run in projection.runs {
+                guard run.role == .imageFallback, let reference = run.image else { continue }
+                result.append(.init(id: run.id, blockID: block, reference: reference,
+                    standalone: paragraph && projection.runs.count == 1 && run.link == nil))
+            }
+        }
+        forEachLeafInDocumentOrder { entry in
+            switch entry.block.content {
+            case .paragraph(let text): inline(text, block: entry.id, paragraph: true)
+            case .heading(_, let text): inline(text, block: entry.id, paragraph: false)
+            case .table(let table):
+                for row in table.rows {
+                    for cell in row.cells { inline(cell.content, block: entry.id, paragraph: false) }
+                }
+            default: break
+            }
+        }
+        return result
     }
 }
