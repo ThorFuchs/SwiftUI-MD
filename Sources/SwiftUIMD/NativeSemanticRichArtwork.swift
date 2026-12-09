@@ -37,9 +37,32 @@ public struct NativeSemanticRichArtwork {
     @MainActor
     public static func prepare(_ resolutions: [PreparedNodeID: NativeRichResolution],
         plan: SemanticCompoundCompositionPlan) -> Self {
-        // NR09B.7b.2 RED scaffold: no occurrence is bound yet.
-        .init(revision: plan.revision, blocks: .init(revision: plan.revision, values: [:]),
-            inlineAttachments: [:])
+        var blocks: [PreparedNodeID: NativeRichResolution] = [:]
+        var inline: [PreparedNodeID: NativeInlineAttachment] = [:]
+        var bytes = 0
+        for occurrence in plan.richOccurrences.prefix(maximumOccurrences) {
+            guard occurrence.id.revision == plan.revision,
+                  let resolution = resolutions[occurrence.id],
+                  resolution.source == occurrence.source else { continue }
+            switch (occurrence.placement, resolution) {
+            case (.block, .ready(let art)):
+                guard art.pdf.count <= maximumArtworkBytes - bytes else { continue }
+                bytes += art.pdf.count
+                blocks[occurrence.id] = resolution
+            case (.block, .failed):
+                blocks[occurrence.id] = resolution
+            case (.inline, .ready(let art)):
+                guard art.pdf.count <= maximumArtworkBytes - bytes,
+                      let attachment = try? art.inlineAttachment(label: occurrence.fallback) else { continue }
+                bytes += art.pdf.count
+                inline[occurrence.id] = attachment
+            case (.inline, .failed):
+                // The delimited fallback text stays in the layout.
+                continue
+            }
+        }
+        return .init(revision: plan.revision, blocks: .init(revision: plan.revision, values: blocks),
+            inlineAttachments: inline)
     }
 }
 
