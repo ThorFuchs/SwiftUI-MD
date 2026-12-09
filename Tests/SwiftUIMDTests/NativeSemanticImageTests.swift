@@ -33,10 +33,13 @@ private func redPNG(width: Int, height: Int) throws -> Data {
 
 @MainActor
 private func catalog(source: String = semanticImageSource) throws -> NativeImageResources {
-    try #require(NativeImageResources(source: source, images: [
-        try #require(MarkdownImageResourceKey("block.png")): try NativeRasterImage(data: redPNG(width: 200, height: 60)),
-        try #require(MarkdownImageResourceKey("badge.png")): try NativeRasterImage(data: redPNG(width: 16, height: 12)),
-    ]))
+    let block = try #require(MarkdownImageResourceKey("block.png"))
+    let badge = try #require(MarkdownImageResourceKey("badge.png"))
+    let images = [
+        block: try NativeRasterImage(data: redPNG(width: 200, height: 60)),
+        badge: try NativeRasterImage(data: redPNG(width: 16, height: 12)),
+    ]
+    return try #require(NativeImageResources(source: source, images: images))
 }
 
 @MainActor
