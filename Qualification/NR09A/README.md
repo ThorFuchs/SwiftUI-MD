@@ -10,3 +10,7 @@ exported personal/saved styles.
 python3 Scripts/generate-nr09a-style-contract.py --check
 swift test --package-path Qualification/NR09A
 ```
+
+## Licence of the donor copies
+
+The donor files in this package are exact copies of source from the ViewMarkdown project by the same copyright holder. They are kept byte-identical so that the qualification can compare them with the donor Git blobs, which is why they carry no SPDX header. They are provided under this repository's Apache License 2.0 (`LICENSE`), for qualification only. They are not part of any SwiftUI-MD product. See `NOTICE`.

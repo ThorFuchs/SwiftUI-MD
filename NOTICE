@@ -1,0 +1,14 @@
+SwiftUI-MD
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository contains, for qualification only, exact copies of source
+files from the ViewMarkdown project by the same copyright holder:
+
+  Qualification/NR09A/Sources/CanonicalThemeWitness/
+  Qualification/NR09B7/Sources/ViewMarkdownPublication/
+  Qualification/NR09B7/Sources/CanonicalDefaultDonor/ (except main.swift)
+
+They are copied from donor revision
+814c00c56b3421c07452d524c970527357b70158, kept byte-identical for
+Git-blob comparison, and provided here under the Apache License 2.0.
+They are not part of the SwiftUIMD or SwiftUIMDCore products.

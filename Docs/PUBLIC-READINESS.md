@@ -29,7 +29,15 @@ so that GitHub-hosted Actions minutes for public repositories apply. This is
 - **`CONTRIBUTING.md`:** wave discipline, tests, API baseline and licence of contributions.
 - **README:** current pre-release status instead of the stale NR09B.6 status.
 
-## Owner decisions before switching
+## Owner decisions (2026-12-09)
+
+- **D1 — option A:** the ViewMarkdown donor copies are published under the
+  Apache-2.0 licence for qualification only. They are recorded in `NOTICE`
+  and in both qualification READMEs, and stay byte-identical.
+- **D2 — option A:** the commit e-mail address in the history is accepted.
+  The owner enables *Keep my email address private* for future commits.
+
+## Options considered before switching
 
 ### D1 — ViewMarkdown donor copies
 
