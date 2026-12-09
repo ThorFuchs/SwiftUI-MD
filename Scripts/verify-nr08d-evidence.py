@@ -83,11 +83,12 @@ def integrated_receipt(directory):
     expected = {
         "richOccurrences": "7", "richReady": "6", "richRefused": "1",
         "inlineAttachments": "3", "standaloneImages": "1", "highlightedBlocks": "2",
-        "nativeBuilds": "2", "analysisAttempts": "1", "projectionBuilds": "3",
-        "producerCalls": "13", "cacheHits": "8",
+        "planBuilds": "3", "analysisAttempts": "1", "nativePreparations": "13",
+        "producerCalls": "12", "cacheHits": "2",
     }
     for key, value in expected.items():
-        checker.require(actual.get(key) == value, f"Incorrect integrated receipt {key}")
+        checker.require(actual.get(key) == value,
+                        f"Incorrect integrated receipt {key}: {actual.get(key)!r} != {value!r}")
     wide = png_size(directory / "nr08d-light-wide.png")
     narrow = png_size(directory / "nr08d-light-narrow.png")
     checker.require(wide[0] == 664 and narrow[0] == 264 and narrow[1] > wide[1],

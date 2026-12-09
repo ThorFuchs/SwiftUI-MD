@@ -10,6 +10,9 @@ public enum NativeSemanticPaintIssue: Equatable, Sendable {
     /// Run-local native line painting approximates ancestor decoration
     /// coverage; no promise of exact CSS line color or continuity.
     case decorationFlattened
+    /// Admitted endnote reference shown as its resolved number with a
+    /// fixed superscript offset; activation belongs to NR09C.
+    case endnoteReferenceSuperscript
 }
 
 public struct NativeSemanticInlinePaintReceipt {
@@ -30,7 +33,7 @@ public struct NativeSemanticPaintPreparation {
 
 /// Convert admitted opaque RGB channels explicitly in native sRGB.
 /// Not a color-scheme-dependent semantic system color.
-private func nativePaintColor(_ color: SemanticStyleContract.ResolvedThemeColor) -> Color {
+func nativePaintColor(_ color: SemanticStyleContract.ResolvedThemeColor) -> Color {
     let rgb = color.rgb
     return Color(.sRGB, red: Double((rgb >> 16) & 255) / 255,
         green: Double((rgb >> 8) & 255) / 255, blue: Double(rgb & 255) / 255)
@@ -75,6 +78,7 @@ public enum NativeSemanticPaintRenderer {
                 return nil
             }
             var diagnostics: [NativeSemanticPaintIssue] = []
+            if run.role == .footnoteFallback { diagnostics.append(.endnoteReferenceSuperscript) }
             if !decoration.underlineSources.isEmpty || decoration.strike {
                 diagnostics.append(.decorationFlattened)
             }
@@ -95,7 +99,17 @@ public enum NativeSemanticPaintRenderer {
         }
 
         let text = try NativeInlineTextRenderer.assemble(projection, attachments: attachments) { run in
-            var segment = NativeInlineTextRenderer.styled(run, style: style, fontOverride: fonts[run.id]?.font)
+            var segment: AttributedString
+            if run.role == .footnoteFallback, let reference = context.endnoteReference(for: run.id),
+               let font = fonts[run.id] {
+                // Exact resolved number; the original literal and backlink
+                // identity stay in the prepared projection and index.
+                segment = AttributedString(String(reference.number))
+                segment.swiftUI.font = font.font
+                segment.swiftUI.baselineOffset = CGFloat(font.plan.pointSize * 0.5)
+            } else {
+                segment = NativeInlineTextRenderer.styled(run, style: style, fontOverride: fonts[run.id]?.font)
+            }
             if let receipt = receipts[run.id], let foreground = receipt.foreground {
                 segment.swiftUI.foregroundColor = nativePaintColor(foreground.color)
                 if let decoration = receipt.decoration {

@@ -81,6 +81,14 @@ jobs:
           for name in navigation-root navigation-item navigation-return; do
             test -s "$RUNNER_TEMP/swiftuimd-evidence/nr09b6c2b-$name.png"
           done
+          test -s "$RUNNER_TEMP/swiftuimd-evidence/nr09b7b1-highlights.png"
+          test -s "$RUNNER_TEMP/swiftuimd-evidence/nr09b7b2-rich-artwork.png"
+          test -s "$RUNNER_TEMP/swiftuimd-evidence/nr09b7b3-images.png"
+          test -s "$RUNNER_TEMP/swiftuimd-evidence/nr09b6c3-leaves.png"
+          test -s "$RUNNER_TEMP/swiftuimd-evidence/nr09b6c3-deferred-preview.png"
+          for name in endnotes raw-html; do
+            test -s "$RUNNER_TEMP/swiftuimd-evidence/nr09b6c4-$name.png"
+          done
       - name: Resolve optional highlight adapter
         run: |
           swift package --package-path Adapters/SwiftUIMDHighlight resolve
@@ -103,6 +111,8 @@ jobs:
           swift test --package-path Qualification/NR09A 2>&1 | tee "$RUNNER_TEMP/swiftuimd-evidence/nr09a-witness-tests.log"
           python3 Scripts/verify-nr09b-context.py witness "$RUNNER_TEMP/swiftuimd-evidence/nr09a-witness-tests.log"
           python3 Scripts/verify-nr09b-producer.py witness
+      - name: Verify embedded canonical default style
+        run: python3 Scripts/generate-nr09b7-canonical-default.py --check
       - name: Build highlight specimen
         if: runner.os == 'macOS'
         run: swift build --package-path Adapters/SwiftUIMDHighlight --product SwiftUIMDHighlightSpecimen

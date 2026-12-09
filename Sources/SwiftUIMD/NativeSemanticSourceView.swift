@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import SwiftUI
+import SwiftGFM
+import SwiftUIMDCore
+
+/// NR09B.7c.3: the one source-driven semantic presentation behind both
+/// public views. A style-less view uses the embedded, donor-verified
+/// canonical default; no hand-written defaults or second resolver.
+enum NativeSemanticSourceRequest {
+    static func make(markdown: String, configuration: MarkdownConfiguration,
+        mathRecognition: MarkdownMathRecognition, style: SemanticStyleSnapshot?,
+        adjustments: SemanticStyleContract.ReaderThemeAdjustments) -> Result<SemanticMarkdownRequest, any Error> {
+        Result {
+            SemanticMarkdownRequest(source: .init(markdown, configuration: configuration,
+                mathRecognition: mathRecognition),
+                style: try style ?? SemanticStyleSnapshot.canonicalDefault(), adjustments: adjustments)
+        }
+    }
+
+    /// Every presentation input, derived from the request and the actual
+    /// environment. Width is the measured whole-point container width.
+    @MainActor
+    static func inputs(_ request: SemanticMarkdownRequest, colorScheme: ColorScheme, width: Double,
+        resources: NativeImageResources?, highlighting: NativeCodeHighlightOptions?,
+        richProvider: (any NativeRichArtifactProvider)?, mathPointSize: Double)
+        -> NativeSemanticPresentationInputs {
+        let dark = colorScheme == .dark
+        return .init(request: request, mode: dark ? .dark : .light, width: width,
+            imageCatalog: resources?.identity,
+            highlightProvider: highlighting.map { ObjectIdentifier($0.provider) },
+            codeTheme: highlighting.map { dark ? $0.dark : $0.light },
+            richProvider: richProvider.map { ObjectIdentifier($0) },
+            mathPointSize: mathPointSize)
+    }
+}
+
+/// One published presentation, with all of its revision-bound bindings.
+@MainActor
+struct NativeSemanticPresentationView: View {
+    let presentation: NativeSemanticPresentation
+    let layout: MarkdownLayoutMode
+
+    var body: some View {
+        NativeSemanticSequenceView(preparation: presentation.preparation,
+            codeHighlights: presentation.codeHighlights, richArtwork: presentation.richArtwork,
+            images: presentation.images, layout: layout)
+    }
+}
+
+@MainActor
+struct NativeSemanticSourceContent: View {
+    let request: Result<SemanticMarkdownRequest, any Error>
+    let layout: MarkdownLayoutMode
+    let highlighting: NativeCodeHighlightOptions?
+    let richProvider: (any NativeRichArtifactProvider)?
+    let mathPointSize: Double
+    let source: String
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.nativeImageResources) private var resources
+    @State private var session = NativeSemanticDocumentSession()
+    @State private var width: Double = 0
+
+    var body: some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: Double.self) { proxy in
+                Double(proxy.size.width.rounded(.down))
+            } action: { width = $0 }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch request {
+        case .failure(let error):
+            NativeSemanticSourceFailure(reason: String(describing: error), source: source)
+        case .success(let request):
+            let inputs = NativeSemanticSourceRequest.inputs(request, colorScheme: colorScheme,
+                width: width, resources: resources, highlighting: highlighting,
+                richProvider: richProvider, mathPointSize: mathPointSize)
+            Group {
+                switch session.phase(for: inputs) {
+                case .idle, .loading:
+                    ProgressView("Preparing Markdown…")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                case .ready(let presentation):
+                    NativeSemanticPresentationView(presentation: presentation, layout: layout)
+                case .failed(let reason):
+                    NativeSemanticSourceFailure(reason: reason, source: source)
+                }
+            }
+            .task(id: inputs) {
+                // No preparation before the container has a real width.
+                guard inputs.width > 0 else { return }
+                await session.load(inputs, resources: resources, highlighting: highlighting,
+                    richProvider: richProvider)
+            }
+        }
+    }
+}
+
+/// A refused style, profile or preparation never makes the source vanish.
+@MainActor
+private struct NativeSemanticSourceFailure: View {
+    let reason: String
+    let source: String
+
+    var body: some View {
+        let preview = String(source.prefix(4096))
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Markdown preparation failed", systemImage: "exclamationmark.triangle")
+                .font(.headline)
+            Text(verbatim: reason).font(.caption)
+            Text(verbatim: preview).font(.system(.body, design: .monospaced))
+                .fixedSize(horizontal: false, vertical: true)
+            if source.count > preview.count {
+                Text("Source preview truncated; original request retained.").font(.caption)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}

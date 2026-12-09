@@ -174,7 +174,7 @@ public enum NativeSemanticTypographyRenderer {
                 if attachments[run.id] != nil { throw InlineAttachmentBindingError.duplicateOccurrence(run.id) }
                 return nil
             }
-            let value: SemanticTypographyValue
+            var value: SemanticTypographyValue
             if let cached = typographyByPath[path] {
                 value = cached
             } else {
@@ -182,8 +182,12 @@ public enum NativeSemanticTypographyRenderer {
                 value = computed
                 typographyByPath[path] = computed
             }
+            // An admitted numbered endnote reference is native superscript
+            // text, not a fallback label (NR09B.6c.4).
+            let endnote = run.role == .footnoteFallback ? context.endnoteReference(for: run.id) : nil
+            if endnote != nil { value = SemanticTypographyProjection.endnoteReference(value) }
             let key = FontKey(value)
-            let legacy = run.isFallback ||
+            let legacy = (run.isFallback && endnote == nil) ||
                 (run.role == .code && selection.snapshot.theme.profile == .markdownV1)
             if legacy {
                 guard let plan = SemanticNativeFontPlan.resolve(value, availableFamilies: installed) else { return nil }

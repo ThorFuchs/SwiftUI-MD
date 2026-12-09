@@ -409,24 +409,32 @@ private func retainPlacementPNG(_ image: CGImage, name: String) throws {
     #expect(measuredCell.id == cell.id)
     #expect(measuredCell.paint.text.attachmentCount == 1)
     #expect(measuredCell.paint.text.accessibleText == "$y$")
-    var fallbackCount = 0
+    // NR09B.6c.3/6c.4: code, rule and raw HTML source leaves are semantic;
+    // no legacy disposition remains in this V2 fixture.
+    var fallbackCount = 0, semanticLeaves = 0
     for entry in nativeRoot.blocks {
         switch entry.content {
-        case .legacy(let block, let reason):
+        case .deferred(let preview):
+            // NR09B.7c.2: an inert semantic text preview, never legacy.
             fallbackCount += 1
-            #expect(block.id == entry.id && reason == .deferredSemanticLeaf)
-            switch (entry.block.content, block.content) {
-            case (.code(let original), .code(let retained)):
-                #expect(original.literal == retained.literal && original.info == retained.info)
-            case (.thematicBreak, .thematicBreak): break
-            case (.deferred(let original), .deferred(let retained)):
-                #expect(original == retained.preview)
-            default: Issue.record("Unexpected fallback disposition")
+            #expect(preview.blockID == entry.id)
+        case .code(let code):
+            semanticLeaves += 1
+            guard case .code(let original) = entry.block.content else {
+                Issue.record("Expected original code"); continue
             }
+            #expect(code.literal == original.literal && code.info == original.info)
+            #expect(code.diagnostics == [.codeInsetNotProjected])
+        case .rule(let rule):
+            semanticLeaves += 1
+            #expect(rule.blockID == entry.id)
+        case .rawHTML(let html):
+            semanticLeaves += 1
+            #expect(html.blockID == entry.id && html.literal.hasPrefix("<div>inert html</div>"))
         default: break
         }
     }
-    #expect(fallbackCount == 3)
+    #expect(fallbackCount == 0 && semanticLeaves == 3)
     let image = try placementImage(NativeSemanticSequenceView(preparation: prepared))
     let pixels = try PlacementPixels(image)
     #expect(pixels.bounds(0x00FF00) != .zero && pixels.bounds(0x0000FF) != .zero)
@@ -477,16 +485,17 @@ private func retainPlacementPNG(_ image: CGImage, name: String) throws {
     }
     #expect(valid.sequence(.document(foreign.revision)) == nil)
 
+    // NR09B.7c.1: V1 is refused explicitly for whole and focused
+    // document presentation, never retained through a legacy table.
     let legacySelection = try placementSelection(profile: .markdownV1)
     let legacyPlan = try #require(SemanticCompoundCompositionPlan.prepare(display, selection: legacySelection))
-    let legacy = try #require(try NativeSemanticSequenceRenderer.prepare(legacyPlan, availableWidth: 320))
-    let root = try #require(legacy.sequence(legacy.root))
-    let table = try #require(root.blocks.first { if case .table = $0.block.content { true } else { false } })
-    guard case .legacy(let retained, let reason) = table.content,
-          case .table = retained.content else {
-        Issue.record("V1 table must retain explicit legacy disposition"); return
+    #expect(throws: NativeSemanticProfileRefusal.markdownV1) {
+        try NativeSemanticSequenceRenderer.prepare(legacyPlan, availableWidth: 320)
     }
-    #expect(retained.id == table.id && reason == .legacyTableProfile)
+    #expect(throws: NativeSemanticProfileRefusal.markdownV1) {
+        try NativeSemanticSequenceRenderer.prepareFocused(legacyPlan, focusing: legacyPlan.root,
+            availableWidth: 320)
+    }
 }
 #endif
 

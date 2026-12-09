@@ -33,7 +33,7 @@ private struct Specimen {
 
     ```swift
     let document = try MarkdownPreparer().prepare(source)
-    let presentation = NativeMarkdownRenderer.prepare(document)
+    let view = MarkdownView(markdown: source)
     ```
 
     ---
@@ -135,8 +135,8 @@ private struct SpecimenView: View {
                             Text(verbatim: String(describing: error))
                         }
                     } else {
+                        // NR09B.7c.3: canonical default semantic style.
                         MarkdownView(markdown: large ? Specimen.largeSource : Specimen.source,
-                                     style: editorial ? .editorial : .system,
                                      layout: large ? .lazy : .eager)
                     }
                 }

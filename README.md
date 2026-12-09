@@ -2,7 +2,7 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status:** NR00–NR09B and table-cell mathematics are consolidated on main. The exact integration main commit `fa392d31e2026071d360df4f4cf931dc0dbf596a` passed [Linux and macOS qualification](https://github.com/ThorFuchs/SwiftUI-MD/actions/runs/46899134839). NR07C remains deferred. Not a release; the next dependency-admission wave uses compatible published versions and exact resolver evidence. Current iOS SDK and minimum-OS runtime qualification are separate gates.
+**Status:** NR00–NR09B.6c.2c.3a (semantic style, tables, list/quote composition, focus and navigation) and compatible published dependency requirements are on main; main `3fe00ae1` passed [Linux and macOS qualification](https://github.com/ThorFuchs/SwiftUI-MD/actions/runs/47097536933). Not a release. The legacy `NativeMarkdownStyle`/`NativeMarkdownRenderer` path is removed on the NR10 branch; the semantic style is the only native style and only the markdownV2 profile is admitted; NR07C (Swift Math Engine provider) is reopened. See the [audit and completion plan](Docs/NR10-AUDIT-2026-12-09.md). Current iOS SDK and minimum-OS runtime qualification are separate gates.
 
 ## Portable preparation
 
@@ -21,27 +21,29 @@ import SwiftUIMD
 
 MarkdownView(markdown: source)
 // In a host ScrollView, opt in to lazy top-level blocks for large documents:
-MarkdownView(markdown: source, style: .editorial, layout: .lazy)
+MarkdownView(markdown: source, style: hostSnapshot, layout: .lazy)
 ```
 
-The source-driven view owns a persistent session for its SwiftUI identity. Exact UTF-8 and parser profile drive bounded portable preparation; explicit style drives native presentation. The host owns the scroll container. No parsing or compilation in body. For explicit prepared-document consumers:
+Without `style:` the view uses the embedded, donor-verified canonical default resolved-wire snapshot; a host passes a validated `SemanticStyleSnapshot` instead. A markdownV1 snapshot is refused explicitly and shown as a visible failure. The source-driven view owns a persistent session for its SwiftUI identity. Exact UTF-8 and parser profile drive bounded portable preparation; semantic style, color scheme and width drive native preparation. The host owns the scroll container. No parsing or compilation in body. For explicit prepared-document consumers:
 
 ```swift
 import SwiftUIMD
 import SwiftUIMDCore
 
 // Prepare once, outside SwiftUI body, on the main actor.
-let document = try MarkdownPreparer().prepare("# Hello\n\n**Native** Markdown.")
-let presentation = NativeMarkdownRenderer.prepare(document, style: .editorial)
+let display = PreparedDisplayDocument(try MarkdownPreparer().prepare("# Hello\n\n**Native** Markdown."))
+let selection = try SemanticStyleSelection(snapshot: .canonicalDefault(), mode: .light)
+let plan = SemanticCompoundCompositionPlan.prepare(display, selection: selection)!
+let preparation = try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: 640)!
 // In a SwiftUI view:
-MarkdownView(document: presentation)
+NativeSemanticSequenceView(preparation: preparation)
 ```
 
-The host owns outer paper/padding and scroll. For the explicit prepared-document path, reprepare on changed revision or style; it does not use the view-owned cache. The public document property is now optional (nil for a source-driven view). Standalone consumers can use `BlockDisplayProjection`, `NativeMarkdownRenderer.prepare(projection, style:)`, and `MarkdownBlockView(block:)`. `MarkdownInlineView` remains available. Links remain inert; unadmitted images retain literal fallback. Raw markup and unsupported blocks get visible fallback. Tables use native SwiftUI Grid, with horizontal scrolling when the intrinsic grid does not fit. List markers share a native Grid column. No rich fence execution or renderer-owned document selection.
+The host owns outer paper/padding and scroll. The explicit prepared path is width-specific: reprepare on changed revision, style, color mode or width; it does not use the view-owned cache. `MarkdownInlineView` remains available. Links remain inert; unadmitted images retain literal fallback. Raw markup and unsupported blocks get visible fallback. Tables use native SwiftUI Grid, with horizontal scrolling when the intrinsic grid does not fit. No rich fence execution or renderer-owned document selection.
 
 ## Prepared inline attachments
 
-NR06 adds a bounded, explicit inline API. A host supplies `InlineAttachmentMetrics` (width, ascent, descent in points), a prepared SwiftUI `Image` artwork and a label via `NativeInlineAttachment`. Bind to exact `PreparedNodeID` occurrences using `NativeInlineTextRenderer.prepare(projection, style: ..., attachments: ...)`; display the result with `MarkdownInlineView`. Only typed image-fallback slots are admitted in this wave; missing bindings remain literal fallbacks. No image fetching or Markdown math recognition. The automatic document view still uses inert fallback; provider integration follows NR07/NR08.
+NR06 adds a bounded, explicit inline API. A host supplies `InlineAttachmentMetrics` (width, ascent, descent in points), a prepared SwiftUI `Image` artwork and a label via `NativeInlineAttachment`. Bind to exact `PreparedNodeID` occurrences using `NativeInlineTextRenderer.prepare(projection, attachments: ...)`; display the result with `MarkdownInlineView`. Only typed image-fallback slots are admitted in this wave; missing bindings remain literal fallbacks. No image fetching or Markdown math recognition.
 
 Native Text reserves space and a custom TextRenderer paints the artwork at the resolved line baseline. No separate overlay views, geometry feedback, or source reparsing.
 
@@ -67,7 +69,7 @@ swift run SwiftUIMDSpecimen
 - [Source-driven math contract](Docs/NR07B2-SOURCE-DRIVEN-MATH.md)
 - [Wave plan](Docs/ROADMAP.md)
 
-Swift tools 6.4+ (Swift 6 language mode); SwiftGFM requires the compatible release range starting at 1.2.0 (typed AST and table mathematics). Until that release exists and the complete dependency matrix passes, this change remains a draft. Qualification retains exact resolved release, tag and checkout receipts. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the minimum-OS runtime matrix is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
+Swift tools 6.4+ (Swift 6 language mode); SwiftGFM requires the compatible release range starting at the published 1.2.0 (typed AST and table mathematics). Qualification retains exact resolved release, tag and checkout receipts. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the minimum-OS runtime matrix is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
 
 ## Optional native syntax highlighting (NR08A/B)
 

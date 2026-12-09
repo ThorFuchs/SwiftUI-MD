@@ -41,20 +41,17 @@ public final class NativeSemanticReaderNavigation {
     // The full map was admitted by root preparation before the session
     // became visible. It is never supplemented from a prior snapshot.
     private let attachments: [PreparedNodeID: NativeInlineAttachment]
-    private let fallbackStyle: NativeMarkdownStyle
 
     public init?(_ plan: SemanticCompoundCompositionPlan, availableWidth: Double,
-        attachments: [PreparedNodeID: NativeInlineAttachment] = [:],
-        fallbackStyle: NativeMarkdownStyle = .editorial) throws {
+        attachments: [PreparedNodeID: NativeInlineAttachment] = [:]) throws {
         guard let prepared = try NativeSemanticSequenceRenderer.prepareFocused(
             plan, focusing: plan.root, availableWidth: availableWidth,
-            attachments: attachments, fallbackStyle: fallbackStyle),
+            attachments: attachments),
             let initial = Self.makeSnapshot(plan: plan, preparation: prepared)
         else { return nil }
         self.plan = plan
         self.availableWidth = availableWidth
         self.attachments = attachments
-        self.fallbackStyle = fallbackStyle
         self.snapshot = initial
     }
 
@@ -89,7 +86,7 @@ public final class NativeSemanticReaderNavigation {
         guard let scoped = Self.scopedBindings(attachments, in: plan, focusing: target),
               let prepared = try NativeSemanticSequenceRenderer.prepareFocused(
                 plan, focusing: target, availableWidth: availableWidth,
-                attachments: scoped, fallbackStyle: fallbackStyle),
+                attachments: scoped),
               let next = Self.makeSnapshot(plan: plan, preparation: prepared)
         else { return false }
         snapshot = next
@@ -140,8 +137,8 @@ public final class NativeSemanticReaderNavigation {
                     }
                     guard append(id, owner: block.id, title: title) else { return nil }
                 }
-            case .leaf:
-                // No synthetic focus targets, including deferred notes.
+            case .leaf, .endnote:
+                // No synthetic focus targets, including endnote bodies.
                 break
             }
         }
@@ -205,6 +202,8 @@ public final class NativeSemanticReaderNavigation {
                     pending.append(child)
                 case .list(_, let children):
                     pending.append(contentsOf: children.reversed())
+                case .endnote(_, let child):
+                    pending.append(child)
                 case .leaf:
                     switch entry.block.content {
                     case .paragraph(let text), .heading(_, let text):

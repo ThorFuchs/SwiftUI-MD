@@ -227,19 +227,15 @@ private func retainTableCompositionPNG(_ image: CGImage, name: String) throws {
     let formula = try #require(formulaRun.formula)
     #expect(formula.origin == .decodedTableCell)
     #expect(formula.literal == "x^2")
-    let plan = try #require(NativeInlineMathPlan(projection: cell.content, style: .init()))
     let metrics = try #require(InlineAttachmentMetrics(width: 60, ascent: 24, descent: 6))
     let artwork = try #require(NativeInlineAttachment(metrics: metrics,
         artwork: // Fixed sRGB primary keeps pixel witnesses independent of semantic Color.green.
         Image(size: CGSize(width: 60, height: 30)) { cg in
             cg.fill(Path(CGRect(x: 0, y: 0, width: 60, height: 30)), with: .color(Color(.sRGB, red: 0, green: 1, blue: 0)))
         }, accessibilityLabel: formula.fallback))
-    let resolved = try NativeInlineTextRenderer.prepare(cell.content, style: .init(),
-        attachments: [formulaRun.id: artwork])
-    let presentation = NativeInlineMathPresentation(texts: [plan.identity: resolved])
     let selection = try compositionTableStyle()
     let prepared = try #require(try NativeSemanticTableRenderer.prepare(block,
-        context: context, selection: selection, availableWidth: 302, inlineMath: presentation))
+        context: context, selection: selection, availableWidth: 302, attachments: [formulaRun.id: artwork]))
     let preparedCell = try #require(prepared.rows.dropFirst().first?.cells.first)
     #expect(preparedCell.paint.text.attachmentCount == 1)
     #expect(preparedCell.paint.text.accessibleText == cell.content.plainText)
@@ -250,14 +246,18 @@ private func retainTableCompositionPNG(_ image: CGImage, name: String) throws {
     #expect(pixels.countNear((0, 255, 0), tolerance: 20) > 500)
     try retainTableCompositionPNG(rendered, name: "math-attachment")
 
-    // A presentation from another semantic revision cannot rebind the same
-    // table path; the second document retains its literal formula fallback.
+    // NR09B.7c.4: an attachment of another semantic revision is refused
+    // explicitly; the second document retains its literal formula fallback.
     let foreign = PreparedDisplayDocument(try MarkdownPreparer().prepare(
         source, mathRecognition: .enabledIncludingTableCells))
     let foreignBlock = try #require(foreign.blocks.first)
     let foreignContext = SemanticRoleContextIndex(foreign)
+    #expect(throws: InlineAttachmentBindingError.unknownOccurrence(formulaRun.id)) {
+        try NativeSemanticTableRenderer.prepare(foreignBlock, context: foreignContext,
+            selection: selection, availableWidth: 302, attachments: [formulaRun.id: artwork])
+    }
     let foreignTable = try #require(try NativeSemanticTableRenderer.prepare(foreignBlock,
-        context: foreignContext, selection: selection, availableWidth: 302, inlineMath: presentation))
+        context: foreignContext, selection: selection, availableWidth: 302))
     let foreignCell = try #require(foreignTable.rows.dropFirst().first?.cells.first)
     #expect(foreignCell.paint.text.attachmentCount == 0)
     #expect(foreignCell.paint.text.accessibleText.contains("$x^2$"))

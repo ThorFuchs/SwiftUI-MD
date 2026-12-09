@@ -42,7 +42,8 @@ private func hasContrast(_ image: CGImage, dark: Bool) throws -> Bool {
 @Test @MainActor func actualLegacyProviderRunsProductionSessionAcrossAppearanceAndRefusal() async throws {
     _ = NSApplication.shared
     let provider = LegacyRichProvider()
-    let session = NativeRichDocumentSession()
+    // NR09B.7c.4: the production semantic session, canonical default style.
+    let session = NativeSemanticDocumentSession()
     let source = #"""
     # Mathematical reading
 
@@ -59,102 +60,73 @@ private func hasContrast(_ image: CGImage, dark: Bool) throws -> Bool {
 
     Invalid $\thisCommandDoesNotExistNR07D$ but valid $x^2$.
     """#
-    let markdown = NativeMarkdownRequest(source: .init(source, mathRecognition: .enabled))
-    let light = RichDocumentIdentity(markdown: markdown, appearance: .light,
-                                    mathPointSize: 18, provider: ObjectIdentifier(provider))
-    let dark = RichDocumentIdentity(markdown: markdown, appearance: .dark,
-                                   mathPointSize: 18, provider: ObjectIdentifier(provider))
-
-    await session.load(light, provider: provider)
-    guard case .ready(let doc) = session.native.phase(for: markdown) else {
-        Issue.record("Expected native document"); return
-    }
-    let occurrences = doc.richOccurrences
-    #expect(doc.source == source)
+    let doc = try await semanticPresentation(session, source: source, width: 520, rich: provider)
+    let occurrences = doc.plan.richOccurrences
+    #expect(doc.display.document.source == source)
     #expect(occurrences.map(\.source.kind) == [.mathInline, .mathInline, .mathDisplay, .mathInline, .mermaid, .mathInline, .mathInline])
-    guard occurrences.count == 7, doc.blocks.count == 6,
-          case .paragraph(let paragraph) = doc.blocks[1].content,
-          case .mathDisplay = doc.blocks[2].content,
-          case .quote(let quote) = doc.blocks[3].content,
-          case .paragraph(let nested) = try #require(quote.placements.first).block.content,
-          case .paragraph(let final) = doc.blocks[5].content else {
+    let root = semanticRoot(doc)
+    guard occurrences.count == 7, root.count == 6, case .displayMath = root[2].content,
+          case .quote = root[3].content else {
         Issue.record("Expected complete typed fixture"); return
     }
     #expect(Set(occurrences.map(\.id)).count == 7)
 
-    func check(_ key: RichDocumentIdentity, document: NativeMarkdownDocument) throws -> (NativeInlineMathPresentation, [PreparedNodeID: NativeRichResolution], NativeRichPDF) {
-        let results = session.bindings(for: key, revision: document.revision)
-        #expect(results.count == 7)
-        var ready = 0
-        var failed = 0
-        for occurrence in occurrences {
-            switch results[occurrence.id] {
-            case .ready(let art)?:
-                ready += 1
-                #expect(art.request.content == occurrence.source)
-                #expect(art.request.appearance == key.appearance)
-                #expect(art.request.mathPointSize == key.mathPointSize)
-            case .failed(let source, _)?:
-                failed += 1
-                #expect(source.source == #"\thisCommandDoesNotExistNR07D"#)
-            case nil:
-                Issue.record("Missing occurrence")
+    func check(_ presentation: NativeSemanticPresentation, dark: Bool) throws -> NativeRichPDF {
+        let root = semanticRoot(presentation)
+        let artwork = try #require(presentation.richArtwork)
+        // Six ready occurrences: four inline attachments and two blocks.
+        // The invalid inline formula stays readable source text.
+        #expect(artwork.inlineAttachments.count == 4)
+        #expect(artwork.blockIDs.count == 2)
+        var display: NativeRichPDF?
+        for occurrence in presentation.plan.richOccurrences where occurrence.placement == .block {
+            guard case .ready(let art)? = artwork.blocks.resolution(for: occurrence.id,
+                source: occurrence.source) else {
+                Issue.record("Missing block occurrence"); continue
             }
+            #expect(art.request.content == occurrence.source)
+            #expect(art.request.appearance == (dark ? .dark : .light))
+            #expect(art.request.mathPointSize == 18)
+            if occurrence.source.kind == .mathDisplay { display = art }
         }
-        #expect(ready == 6)
-        #expect(failed == 1)
-        let inline = try #require(session.inlineBindings(for: key, revision: document.revision))
-        #expect(inline.resolvedText(for: paragraph).attachmentCount == 2)
-        #expect(inline.resolvedText(for: nested).attachmentCount == 1)
-        let finalText = inline.resolvedText(for: final)
+        #expect(semanticText(root[1])?.attachmentCount == 2)
+        #expect(semanticText(semanticQuoteChildren(presentation, root[3]).first)?.attachmentCount == 1)
+        let finalText = try #require(semanticText(root[5]))
         #expect(finalText.attachmentCount == 1)
-        #expect(finalText.accessibleText == String(final.attributedString.characters))
         #expect(finalText.accessibleText.contains(#"$\thisCommandDoesNotExistNR07D$"#))
-        guard case .ready(let display)? = results[occurrences[2].id] else {
-            throw RichArtifactError.invalidArtwork
-        }
-        return (inline, results, display)
+        return try #require(display)
     }
-    let (lightInline, lightResults, lightDisplay) = try check(light, document: doc)
+    let lightDisplay = try check(doc, dark: false)
     #expect(provider.statistics().producerCalls == 6)
     #expect(provider.statistics().hits == 1)
-    let lightImage = try sessionSnapshot(MarkdownView(document: doc)
-        .nativeRichArtifacts(lightResults).nativeRichInlineMath(lightInline), width: 520, dark: false)
+    #expect(session.statistics().renderRequests == 7)
+    let lightImage = try sessionSnapshot(semanticView(doc), width: 520, dark: false)
     let lightFormula = try sessionSnapshot(NativeRichPDFView(artwork: lightDisplay), width: 220, dark: false)
     #expect(try hasContrast(lightImage, dark: false))
     #expect(try hasContrast(lightFormula, dark: false))
 
-    #expect(session.inlineBindings(for: dark, revision: doc.revision) == nil)
-    await session.load(dark, provider: provider)
-    guard case .ready(let darkDoc) = session.native.phase(for: markdown) else {
-        Issue.record("Expected ready document after appearance change"); return
-    }
-    #expect(darkDoc.revision == doc.revision)
-    #expect(session.bindings(for: light, revision: doc.revision).isEmpty)
-    #expect(session.inlineBindings(for: light, revision: doc.revision) == nil)
-    let (darkInline, darkResults, darkDisplay) = try check(dark, document: darkDoc)
+    let darkDoc = try await semanticPresentation(session, source: source, dark: true, width: 520, rich: provider)
+    #expect(darkDoc.display.revision == doc.display.revision)
+    #expect(darkDoc.plan.selection.mode == .dark)
+    let darkDisplay = try check(darkDoc, dark: true)
     #expect(provider.statistics().producerCalls == 12)
     #expect(provider.statistics().hits == 2)
-    let darkImage = try sessionSnapshot(MarkdownView(document: darkDoc)
-        .nativeRichArtifacts(darkResults).nativeRichInlineMath(darkInline), width: 520, dark: true)
+    let darkImage = try sessionSnapshot(semanticView(darkDoc), width: 520, dark: true)
     let darkFormula = try sessionSnapshot(NativeRichPDFView(artwork: darkDisplay), width: 220, dark: true)
     #expect(try hasContrast(darkImage, dark: true))
     #expect(try hasContrast(darkFormula, dark: true))
 
-    await session.load(light, provider: provider)
-    guard case .ready(let again) = session.native.phase(for: markdown) else {
-        Issue.record("Expected ready document after returning to light"); return
-    }
-    let (againInline, againResults, _) = try check(light, document: again)
-    #expect(again.revision == doc.revision)
-    #expect(session.native.statistics().nativeBuilds == 1)
+    let again = try await semanticPresentation(session, source: source, width: 520, rich: provider)
+    _ = try check(again, dark: false)
+    #expect(again.display.revision == doc.display.revision)
+    #expect(session.statistics().planBuilds == 3)
     // Six success occurrences hit the adapter cache; one invalid formula is
     // not retained and must make a new producer attempt.
     #expect(provider.statistics().producerCalls == 13)
     #expect(provider.statistics().hits == 8)
     #expect(provider.statistics().retainedEntries == 10)
-    let narrow = try sessionSnapshot(MarkdownView(document: again)
-        .nativeRichArtifacts(againResults).nativeRichInlineMath(againInline), width: 180, dark: false)
+    let narrowDoc = try await semanticPresentation(session, source: source, width: 180, rich: provider)
+    let narrow = try sessionSnapshot(semanticView(narrowDoc), width: 180, dark: false)
     #expect(narrow.height > lightImage.height)
     #expect(provider.statistics().producerCalls == 13)
 
@@ -168,7 +140,7 @@ private func hasContrast(_ image: CGImage, dark: Bool) throws -> Bool {
             try png.write(to: dir.appendingPathComponent(name + ".png"))
         }
         let stats = provider.statistics()
-        let receipt = "occurrences=7\nready=6\nfailed=1\nnativeBuilds=\(session.native.statistics().nativeBuilds)\n" +
+        let receipt = "occurrences=7\nready=6\nfailed=1\nplanBuilds=\(session.statistics().planBuilds)\n" +
             "producerCalls=\(stats.producerCalls)\ncacheHits=\(stats.hits)\nretainedEntries=\(stats.retainedEntries)\n"
         try Data(receipt.utf8).write(to: dir.appendingPathComponent("nr07d-session-receipt.txt"))
     }

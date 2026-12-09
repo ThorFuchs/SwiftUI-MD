@@ -36,13 +36,10 @@ public struct NativeInlineStyle: Equatable {
 public struct NativeInlineText {
     public let attributedString: AttributedString
     let attachmentPresentation: PreparedAttachmentPresentation?
-    let mathPlan: NativeInlineMathPlan?
 
-    init(attributedString: AttributedString, attachmentPresentation: PreparedAttachmentPresentation? = nil,
-         mathPlan: NativeInlineMathPlan? = nil) {
+    init(attributedString: AttributedString, attachmentPresentation: PreparedAttachmentPresentation? = nil) {
         self.attributedString = attributedString
         self.attachmentPresentation = attachmentPresentation
-        self.mathPlan = mathPlan
     }
 
     public var attachmentCount: Int { attachmentPresentation?.attachments.count ?? 0 }
@@ -61,8 +58,7 @@ public enum NativeInlineTextRenderer {
         for run in projection.runs {
             result.append(styled(run, style: style))
         }
-        return NativeInlineText(attributedString: result,
-            mathPlan: NativeInlineMathPlan(projection: projection, style: style))
+        return NativeInlineText(attributedString: result)
     }
 
     /// Bind explicitly prepared art to occurrences in this exact projection.
@@ -172,16 +168,14 @@ public enum NativeInlineTextRenderer {
 /// selection, resource loading or parsing in body.
 public struct MarkdownInlineView: View {
     public let content: NativeInlineText
-    @Environment(\.nativeInlineMathPresentation) private var mathPresentation
-    @Environment(\.nativePreparedImages) private var imagePresentation
 
     public init(content: NativeInlineText) {
         self.content = content
     }
 
     public var body: some View {
-        let resolved = imagePresentation?.inlineText(for: content)
-            ?? mathPresentation?.resolvedText(for: content) ?? content
+        // Attachments are bound at preparation; no environment rebinding.
+        let resolved = content
         if let prepared = resolved.attachmentPresentation {
             prepared.text
                 .textRenderer(InlineAttachmentTextRenderer(attachments: prepared.attachments))

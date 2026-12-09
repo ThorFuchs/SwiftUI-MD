@@ -91,8 +91,9 @@ public final class NativeImageResources {
         self.images = images
     }
 
-    func matches(_ document: NativeMarkdownDocument) -> Bool {
-        sourceBytes.elementsEqual(document.source.utf8)
+
+    func matches(source: String) -> Bool {
+        sourceBytes.elementsEqual(source.utf8)
     }
 
     func image(for reference: PreparedImageReference) -> NativeRasterImage? {

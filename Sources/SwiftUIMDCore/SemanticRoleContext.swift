@@ -10,14 +10,48 @@ import Foundation
 public struct SemanticRoleContextIndex: Sendable {
     public let revision: UUID
     private let paths: [PreparedNodeID: [SemanticStyleContract.DocumentStyleRole]]
+    /// Validated pinned-producer endnote numbering; nil when the actual
+    /// definition/reference shape is refused (notes then stay deferred).
+    public let endnotes: SemanticEndnoteIndex?
+    /// Exact typed raw HTML literals; nil when the inventory is refused.
+    public let rawHTML: RawHTMLHighlightInventory?
 
     public init(_ prepared: PreparedDisplayDocument) {
         revision = prepared.revision
         var paths: [PreparedNodeID: [SemanticStyleContract.DocumentStyleRole]] = [:]
+        var definitions: [PreparedNodeID: [PreparedBlock]] = [:]
+        for block in prepared.document.blocks {
+            if case .footnoteDefinition(_, let blocks) = block.content {
+                definitions[block.id] = blocks
+            }
+        }
         for block in prepared.blocks {
             Self.collect(block, parent: [.body], into: &paths)
+            // Actual definition bodies keep their own retained blocks in
+            // the footnote context; never a synthetic or relocated node.
+            if case .deferred(let preview) = block.content, preview.kind == .footnote,
+               let children = definitions[block.id] {
+                for child in children {
+                    Self.collect(BlockDisplayProjection(child, configuration: prepared.document.configuration),
+                        parent: [.body, .footnote], into: &paths)
+                }
+            }
         }
         self.paths = paths
+        endnotes = SemanticEndnoteIndex.prepare(prepared)
+        rawHTML = RawHTMLHighlightInventory.prepare(prepared)
+    }
+
+    /// Admitted numbered reference for an actual inline occurrence.
+    public func endnoteReference(for id: PreparedNodeID) -> SemanticEndnoteReference? {
+        guard id.revision == revision else { return nil }
+        return endnotes?.reference(for: id)
+    }
+
+    /// Exact typed raw HTML literal for an actual block/inline occurrence.
+    public func rawHTMLSource(for id: PreparedNodeID) -> RawHTMLHighlightSource? {
+        guard id.revision == revision else { return nil }
+        return rawHTML?.source(for: id)
     }
 
     /// Foreign revisions and IDs without a displayed occurrence refuse.

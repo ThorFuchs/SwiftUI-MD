@@ -103,13 +103,13 @@ public struct IntegratedReader: View {
     private let rich: LegacyRichProvider
     private let analyzer: CodeHighlightPreparation
     private let resources: NativeImageResources?
-    private let style: NativeMarkdownStyle
+    private let style: SemanticStyleSnapshot?
     private let layout: MarkdownLayoutMode
     private let diagrams: NativeDiagramLayout
     private let highlighting: Bool
 
     public init(source: String, rich: LegacyRichProvider, analyzer: CodeHighlightPreparation,
-                resources: NativeImageResources?, style: NativeMarkdownStyle = .editorial,
+                resources: NativeImageResources?, style: SemanticStyleSnapshot? = nil,
                 layout: MarkdownLayoutMode = .eager, diagrams: NativeDiagramLayout = .fit,
                 highlighting: Bool = true) {
         self.source = source
