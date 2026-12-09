@@ -295,4 +295,13 @@ private struct AttachmentSpecimen {
             projection, style: .init(font: .system(size: 19)), attachments: bindings)
     }
 }
+#else
+/// The specimen window is macOS-only; on other platforms the executable
+/// still links (so the package's test schemes build) and says so.
+@main
+enum SwiftUIMDSpecimenUnavailable {
+    static func main() {
+        print("SwiftUIMDSpecimen is a macOS specimen window.")
+    }
+}
 #endif

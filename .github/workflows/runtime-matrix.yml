@@ -74,7 +74,7 @@ jobs:
           xcodebuild -version
           xcodebuild build-for-testing -scheme SwiftUI-MD-Package -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/derived" ARCHS=arm64 2>&1 | tee "$RUNNER_TEMP/ios-build.log" \
-            | grep -E "error:|\*\* .*(SUCCEEDED|FAILED)" 
+            | grep -E "error:|Undefined symbol|ld: |\*\* .*(SUCCEEDED|FAILED)"
           cd "$RUNNER_TEMP/derived/Build/Products"
           ls
           tar -czf "$RUNNER_TEMP/ios-products.tgz" .
