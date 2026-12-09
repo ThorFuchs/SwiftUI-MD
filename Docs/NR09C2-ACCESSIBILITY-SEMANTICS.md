@@ -80,5 +80,13 @@ The tests here verify the prepared semantics, not VoiceOver output.
     Core 114 tests with 15 issues; native 83 tests with 4 issues. The other
     80 native tests passed.
   - Portable run locally (Linux, Swift 6.4.3): only the Core test failed.
-- GREEN: local portable run 114/114. Native results are recorded from CI on
-  the GREEN head.
+- GREEN `e20588b`:
+  - macOS failed one existing witness,
+    `nr09b7SemanticRichArtworkBindsExactBlockAndInlineOccurrences`. It
+    asserted the old inline formula label `Alpha $a$ text.`
+  - That label change is intended. The witness and the NR08D
+    integrated-composition witness now assert the new exact strings:
+    `Alpha Formula, a text.` and
+    `A Image, badge and Formula, \frac{1}{2}, again Formula, \frac{1}{2}.`
+  - Unbound and failed formulas still read as their delimited source. Those
+    assertions are unchanged.

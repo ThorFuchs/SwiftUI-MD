@@ -124,7 +124,8 @@ private func image<V: View>(_ view: V) throws -> CGImage {
         Issue.record("Expected semantic paragraph"); return
     }
     #expect(paragraph.vertical.paint.text.attachmentCount == 1)
-    #expect(paragraph.vertical.paint.text.accessibleText == "Alpha $a$ text.")
+    // NR09C.2: a bound inline formula announces its role and exact literal.
+    #expect(paragraph.vertical.paint.text.accessibleText == "Alpha Formula, a text.")
 }
 
 @Test @MainActor func nr09b7SemanticRichArtworkPaintsBoundFormulasAndVisibleFailure() throws {
