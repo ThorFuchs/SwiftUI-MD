@@ -38,9 +38,8 @@ public struct SemanticRoleContextIndex: Sendable {
             }
         }
         self.paths = paths
-        // NR09B.6c.4 RED scaffold: neither endnotes nor raw HTML admitted.
-        endnotes = nil
-        rawHTML = nil
+        endnotes = SemanticEndnoteIndex.prepare(prepared)
+        rawHTML = RawHTMLHighlightInventory.prepare(prepared)
     }
 
     /// Admitted numbered reference for an actual inline occurrence.
