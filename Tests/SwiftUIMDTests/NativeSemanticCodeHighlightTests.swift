@@ -40,10 +40,10 @@ private func fixtureHighlights(_ display: PreparedDisplayDocument,
         analyzedBytes: results.count * 16)
 }
 
-private let theme = NativeCodeTheme(foreground: .black, background: .white, scopes: [
+private var theme: NativeCodeTheme { NativeCodeTheme(foreground: .black, background: .white, scopes: [
     "keyword": .init(color: Color(red: 1, green: 0, blue: 0), bold: true),
     "tag": .init(color: Color(red: 1, green: 0, blue: 0)),
-])
+]) }
 
 @MainActor
 private func prepared() throws -> (PreparedDisplayDocument, NativeSemanticDocumentPreparation) {
