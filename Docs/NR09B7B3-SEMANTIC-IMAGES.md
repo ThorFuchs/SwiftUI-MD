@@ -57,3 +57,12 @@ No dependency, pin or platform floor changes.
 
 GREEN collects and binds within the budget. Locally on Linux with Swift
 6.4.3, portable passes 112/112.
+
+## Observed CI evidence
+
+- RED `c1a68d9` and GREEN `780a612` both failed to compile on macOS. The
+  catalog fixture nested `#require` inside `#require`, which is a recursive
+  macro expansion error. Because of this, the RED test failure was not
+  observed in CI.
+- `f44cc4e` hoists the inner value into a local. The test and production
+  semantics are unchanged. macOS and Linux are both green.

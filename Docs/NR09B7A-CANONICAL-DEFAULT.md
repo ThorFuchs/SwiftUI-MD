@@ -67,3 +67,10 @@ dependency, pin or platform floor changes.
 
 GREEN admits the embedded bytes once per process. Locally on Linux with Swift
 6.4.3, portable passes 110/110 and the generator `--check` passes.
+
+## Observed CI evidence
+
+- RED `076d1d7` and GREEN `87c3ed7` were pushed together, so CI did not
+  run on RED alone. RED was observed only locally, as stated above.
+- GREEN `87c3ed7`: macOS and Linux both green, including the generator
+  `--check` step "Verify embedded canonical default style".

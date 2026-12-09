@@ -71,3 +71,9 @@ platform floor changes.
 
 GREEN connects the pipeline described above. The native result is confirmed
 only by macOS CI.
+
+## Observed CI evidence
+
+- RED `63a53b5` on macOS: native 104 start. Exactly the three session
+  witnesses failed (`.notReady`). Portable passed 112/112.
+- GREEN `34f3245`: macOS and Linux both green.

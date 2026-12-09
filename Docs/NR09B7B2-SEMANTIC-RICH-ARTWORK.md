@@ -88,3 +88,14 @@ No dependency, pin or platform floor changes.
 
 GREEN collects the occurrences and binds within the budgets. Locally on Linux
 with Swift 6.4.3, portable passes 111/111.
+
+## Observed CI evidence
+
+- RED `713a175`: exactly as predicted. On macOS, both native witnesses
+  failed. On Linux, the collector witness failed.
+- GREEN `e441793`: the macOS paint witness failed. Its inline red-pixel
+  threshold (`> 150` with a strict color match) was not met by the
+  antialiased raster.
+- `f910675` widened the color tolerance to R >= 200 / G,B <= 60 and reports
+  the counts in the expectation messages. The thresholds and production
+  code are unchanged. macOS and Linux are both green.
