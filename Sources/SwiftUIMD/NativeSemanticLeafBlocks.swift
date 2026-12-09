@@ -19,6 +19,24 @@ public enum NativeSemanticLeafIssue: Equatable, Sendable {
     case endnoteSectionChromeDeferred
     /// Reference/backlink activation belongs to NR09C.
     case endnoteNavigationDeferred
+    /// NR09B.7c.2: a deferred leaf without a semantic presentation shows
+    /// its inert text preview in the enclosing paragraph typography.
+    case deferredShownAsTextPreview
+}
+
+/// NR09B.7c.2: one deferred leaf (custom block, refused note or refused
+/// raw HTML inventory) as an explicit, visible inert text preview. The
+/// original Markdown is retained; nothing is rendered or activated.
+public struct NativeSemanticDeferredPreparation {
+    public let blockID: PreparedNodeID
+    public let rolePath: [SemanticStyleContract.DocumentStyleRole]
+    public let kind: DeferredBlockPreview.Kind
+    public let label: String
+    public let text: String
+    public let font: NativeSemanticFontResolution
+    public let foreground: SemanticForegroundValue
+    public let spacing: SemanticLocalBlockSpacing
+    public let diagnostics: [NativeSemanticLeafIssue]
 }
 
 /// One actual fenced or indented code block in the code role context.
@@ -126,6 +144,14 @@ public enum NativeSemanticLeafRenderer {
             diagnostics: [.codeInsetNotProjected, .rawHTMLShownAsSource])
     }
 
+    /// Inert text preview of any deferred leaf in the enclosing paragraph
+    /// typography and ink; no rich rendering, links or resource access.
+    public static func prepareDeferred(_ block: BlockDisplayProjection,
+        context: SemanticRoleContextIndex, selection: SemanticStyleSelection
+    ) -> NativeSemanticDeferredPreparation? {
+        nil
+    }
+
     public static func prepareRule(_ block: BlockDisplayProjection,
         context: SemanticRoleContextIndex, selection: SemanticStyleSelection
     ) -> NativeSemanticRulePreparation? {
@@ -211,6 +237,15 @@ struct NativeSemanticCodeBlockView: View {
         .background { NativeSemanticSurfaceRenderer.prepare(preparation.surface) }
         .padding(.top, CGFloat(preparation.spacing.before))
         .padding(.bottom, CGFloat(preparation.spacing.after))
+    }
+}
+
+@MainActor
+struct NativeSemanticDeferredView: View {
+    let preparation: NativeSemanticDeferredPreparation
+
+    var body: some View {
+        EmptyView()
     }
 }
 

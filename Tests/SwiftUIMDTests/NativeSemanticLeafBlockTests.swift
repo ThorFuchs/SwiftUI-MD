@@ -201,12 +201,10 @@ private func retainLeafPNG(_ image: CGImage, name: String) throws {
         case .displayMath(let math): maths += 1; #expect(math.blockID == entry.id)
         // NR09B.6c.4: the raw HTML block is shown as exact source, no longer legacy.
         case .rawHTML(let html): raw += 1; #expect(html.blockID == entry.id)
-        case .legacy(_, let reason):
+        // NR09B.7c.2: deferred leaves are semantic text previews, not legacy.
+        case .deferred(let preview):
             legacy += 1
-            #expect(reason == .deferredSemanticLeaf)
-            guard case .deferred = entry.block.content else {
-                Issue.record("Only deferred leaves may remain legacy"); continue
-            }
+            #expect(preview.blockID == entry.id)
         default: break
         }
     }
@@ -226,5 +224,32 @@ private func retainLeafPNG(_ image: CGImage, name: String) throws {
         try NativeSemanticSequenceRenderer.prepare(v1Plan, availableWidth: 480)
     }
     #expect(Array(display.document.source.utf8) == Array(leafSource.utf8))
+}
+// NR09B.7c.2: a deferred leaf preview is prepared from the semantic
+// paragraph context without any legacy style; source text is conserved.
+@Test @MainActor func nr09b7DeferredLeafPreviewUsesSemanticParagraphContext() throws {
+    _ = NSApplication.shared
+    let selection = try leafSelection()
+    let (display, plan) = try leafPlan(selection)
+    let block = try #require(display.blocks.first {
+        if case .deferred(let preview) = $0.content { preview.kind == .rawHTML } else { false }
+    })
+    guard case .deferred(let original) = block.content else { Issue.record("Expected deferred"); return }
+    let candidate = NativeSemanticLeafRenderer.prepareDeferred(block, context: plan.context, selection: selection)
+    let preview = try #require(candidate)
+    #expect(preview.blockID == block.id && preview.kind == .rawHTML)
+    #expect(preview.label == "Raw HTML · Text preview only")
+    #expect(preview.text == original.text)
+    let path = try #require(plan.context.rolePath(for: block.id))
+    #expect(preview.rolePath == path)
+    let paragraphPath = Array(path.dropLast()) + [.paragraph]
+    let expectedInk = try #require(SemanticPaintProjection.foreground(selection: selection, rolePath: paragraphPath))
+    #expect(preview.foreground == expectedInk)
+    #expect(preview.diagnostics == [.deferredShownAsTextPreview])
+    let rule = try #require(display.blocks.first { if case .thematicBreak = $0.content { true } else { false } })
+    #expect(NativeSemanticLeafRenderer.prepareDeferred(rule, context: plan.context, selection: selection) == nil)
+    let image = try leafImage(NativeSemanticDeferredView(preparation: preview).frame(width: 320))
+    #expect(image.width == 320 && image.height > 0)
+    try retainLeafPNG(image, name: "deferred-preview")
 }
 #endif

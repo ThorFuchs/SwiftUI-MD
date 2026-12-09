@@ -34,6 +34,8 @@ public struct NativeSemanticSequenceBlock: Identifiable {
         case rawHTML(NativeSemanticCodeBlockPreparation)
         case endnote(NativeSemanticEndnotePlacement)
         case legacy(NativeMarkdownBlock, reason: NativeSemanticLeafFallbackReason)
+        /// NR09B.7c.2: inert semantic text preview of a deferred leaf.
+        case deferred(NativeSemanticDeferredPreparation)
     }
 
     public let block: BlockDisplayProjection
@@ -572,6 +574,8 @@ private struct NativeSemanticSequenceBlockContent: View {
             NativeSemanticEndnoteView(preparation: note) { id in
                 NativeSemanticSequenceContent(sequences: sequences, id: id)
             }
+        case .deferred(let preview):
+            NativeSemanticDeferredView(preparation: preview)
         case .legacy(let fallback, _):
             MarkdownBlockView(block: fallback)
                 .padding(.top, CGFloat(fallback.spacing.before))

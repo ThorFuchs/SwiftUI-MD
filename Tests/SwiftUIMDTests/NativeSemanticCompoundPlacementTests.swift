@@ -414,14 +414,10 @@ private func retainPlacementPNG(_ image: CGImage, name: String) throws {
     var fallbackCount = 0, semanticLeaves = 0
     for entry in nativeRoot.blocks {
         switch entry.content {
-        case .legacy(let block, let reason):
+        case .deferred(let preview):
+            // NR09B.7c.2: an inert semantic text preview, never legacy.
             fallbackCount += 1
-            #expect(block.id == entry.id && reason == .deferredSemanticLeaf)
-            switch (entry.block.content, block.content) {
-            case (.deferred(let original), .deferred(let retained)):
-                #expect(original == retained.preview)
-            default: Issue.record("Unexpected fallback disposition")
-            }
+            #expect(preview.blockID == entry.id)
         case .code(let code):
             semanticLeaves += 1
             guard case .code(let original) = entry.block.content else {
