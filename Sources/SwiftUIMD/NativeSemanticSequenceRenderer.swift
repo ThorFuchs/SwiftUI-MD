@@ -555,6 +555,7 @@ private struct NativeSemanticSequenceContent: View {
     let id: SemanticBlockSequenceID
     /// Only the presentation root may be lazy; nested content stays eager.
     var lazy = false
+    @Environment(\.nativeSemanticStrings) private var strings
 
     var body: some View {
         if let sequence = sequences[id] {
@@ -569,7 +570,7 @@ private struct NativeSemanticSequenceContent: View {
         } else {
             // Defensive visible invariant failure, unreachable for an
             // admitted preparation. Never silently omit a missing child.
-            Text(verbatim: "Prepared block sequence unavailable")
+            Text(verbatim: strings.sequenceUnavailable)
                 .foregroundStyle(.secondary)
         }
     }

@@ -57,7 +57,8 @@ public enum NativeSemanticCompoundPlacementRenderer {
             guard item.id.revision == geometry.blockID.revision,
                   item.childIDs.allSatisfy({ $0.revision == geometry.blockID.revision }),
                   validExtent(item.gapBefore), index != 0 || item.gapBefore == 0,
-                  let marker = NativeSemanticMarkerRenderer.prepare(item),
+                  let marker = NativeSemanticMarkerRenderer.prepare(item,
+                    position: index + 1, of: geometry.items.count),
                   let width = markerWidth(marker) else { return nil }
             widest = max(widest, width)
             items.append(.init(geometry: item, sequence: itemSequences[index], marker: marker))

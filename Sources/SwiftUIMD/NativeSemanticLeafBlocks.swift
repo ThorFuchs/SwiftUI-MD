@@ -254,6 +254,7 @@ struct NativeSemanticCodeBlockView: View {
 @MainActor
 struct NativeSemanticDeferredView: View {
     let preparation: NativeSemanticDeferredPreparation
+    @Environment(\.nativeSemanticStrings) private var strings
 
     var body: some View {
         let ink = nativePaintColor(preparation.foreground.color)
@@ -265,7 +266,7 @@ struct NativeSemanticDeferredView: View {
                     .font(preparation.font.font)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text("Original Markdown retained")
+            Text(verbatim: strings.originalSourceRetained)
                 .font(preparation.font.font.italic())
         }
         .foregroundStyle(ink)

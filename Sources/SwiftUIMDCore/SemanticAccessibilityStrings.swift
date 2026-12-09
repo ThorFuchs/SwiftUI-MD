@@ -62,6 +62,32 @@ public struct SemanticAccessibilityStrings: Sendable, Hashable {
         }
     }
 
+    /// NR09C.4: position of a table cell, read after the cell's own text.
+    public func describe(_ cell: SemanticTableCellAccessibility) -> String {
+        if cell.isHeader {
+            return de ? "Spaltenüberschrift, Spalte \(cell.column)" : "Column header, column \(cell.column)"
+        }
+        let position = de ? "Zeile \(cell.row), Spalte \(cell.column)" : "row \(cell.row), column \(cell.column)"
+        guard let header = cell.columnHeader else {
+            return de ? position : "Row \(cell.row), column \(cell.column)"
+        }
+        return "\(header), \(position)"
+    }
+
+    /// NR09C.4: spoken label of a list item marker: position, the author's
+    /// counter when it differs from the position, and the task state.
+    public func listItem(position: Int, of count: Int, counter: String?, checked: Bool?) -> String {
+        let item = de ? "Eintrag" : "Item"
+        let range = de ? "\(position) von \(count)" : "\(position) of \(count)"
+        var text = "\(item) \(range)"
+        let shown = counter?.trimmingCharacters(in: CharacterSet(charactersIn: ".)").union(.whitespaces))
+        if let shown, !shown.isEmpty, shown != String(position) {
+            text = "\(item) \(shown), \(range)"
+        }
+        if let checked { text += ", \(task(checked: checked))" }
+        return text
+    }
+
     public func linkAction(_ text: String) -> String { "\(de ? "Link öffnen" : "Open link"), \(text)" }
 
     // MARK: Markers, rules and endnotes
@@ -104,6 +130,21 @@ public struct SemanticAccessibilityStrings: Sendable, Hashable {
     }
     public var readerUnavailable: String {
         de ? "Vorbereitete Leseebene nicht verfügbar" : "Prepared reading level unavailable"
+    }
+
+    // MARK: Preparation status (NR09C.4)
+
+    public var preparingDocument: String { de ? "Markdown wird vorbereitet…" : "Preparing Markdown…" }
+    public var preparationFailed: String {
+        de ? "Markdown konnte nicht vorbereitet werden" : "Markdown preparation failed"
+    }
+    public var sourcePreviewTruncated: String {
+        de ? "Quellvorschau gekürzt; die ursprüngliche Anfrage bleibt erhalten."
+           : "Source preview truncated; original request retained."
+    }
+    public var originalSourceRetained: String { de ? "Original-Markdown erhalten" : "Original Markdown retained" }
+    public var sequenceUnavailable: String {
+        de ? "Vorbereitete Blockfolge nicht verfügbar" : "Prepared block sequence unavailable"
     }
 
     private func spoken(_ source: String) -> String {

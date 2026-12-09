@@ -13,13 +13,20 @@ public struct NativeSemanticMarkerPreparation {
     public let ordinaryForeground: SemanticForegroundValue?
     public let ordinaryGlyphSizePoints: Double?
     public let taskMarker: SemanticTaskMarkerRequest?
+    /// NR09C.4: 1-based item position and the list's item count.
+    public let position: Int?
+    public let count: Int?
     // Prepared once; no surface preparation in view body.
     fileprivate let taskSurface: NativeSemanticSurfaceView?
 }
 
 @MainActor
 public enum NativeSemanticMarkerRenderer {
-    public static func prepare(_ item: SemanticListItemGeometry) -> NativeSemanticMarkerPreparation? {
+    public static func prepare(_ item: SemanticListItemGeometry,
+        position: Int? = nil, of count: Int? = nil) -> NativeSemanticMarkerPreparation? {
+        if position != nil || count != nil {
+            guard let position, let count, count > 0, (1...count).contains(position) else { return nil }
+        }
         var label: SemanticMarkerLabel?
         var font: NativeSemanticFontResolution?
         var foreground: SemanticForegroundValue?
@@ -52,7 +59,23 @@ public enum NativeSemanticMarkerRenderer {
         }
         return .init(itemID: item.id, ordinaryLabel: label, ordinaryFont: font,
             ordinaryForeground: foreground, ordinaryGlyphSizePoints: glyphSize,
-            taskMarker: item.taskMarker, taskSurface: surface)
+            taskMarker: item.taskMarker, position: position, count: count,
+            taskSurface: surface)
+    }
+}
+
+extension NativeSemanticMarkerPreparation {
+    /// NR09C.4: the marker's one spoken label, or nil without a position.
+    public func spokenLabel(_ strings: SemanticAccessibilityStrings) -> String? {
+        guard let position, let count else { return nil }
+        var counter: String?
+        if case .counter(let text, _)? = ordinaryLabel { counter = text }
+        let checked: Bool?
+        switch taskMarker {
+        case .styled(let value, _, _, _)?, .legacy(let value)?: checked = value
+        case nil: checked = nil
+        }
+        return strings.listItem(position: position, of: count, counter: counter, checked: checked)
     }
 }
 
@@ -81,6 +104,7 @@ public struct NativeSemanticMarkerView: View {
             }
         }
         .fixedSize(horizontal: true, vertical: true)
+        .modifier(NativeSemanticMarkerAccessibilityModifier(label: preparation.spokenLabel(strings)))
     }
 
     @ViewBuilder private var ordinary: some View {
@@ -142,6 +166,22 @@ public struct NativeSemanticMarkerView: View {
                 .accessibilityLabel(Text(verbatim: strings.task(checked: checked)))
         case nil:
             EmptyView()
+        }
+    }
+}
+
+/// NR09C.4: with a known position the marker is one spoken element
+/// ("Item 2 of 5, Checked task"); otherwise its parts speak as before.
+private struct NativeSemanticMarkerAccessibilityModifier: ViewModifier {
+    let label: String?
+
+    func body(content: Content) -> some View {
+        if let label {
+            content
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: label))
+        } else {
+            content
         }
     }
 }
