@@ -59,3 +59,13 @@ NR09C.1–3a, plus the existing marker, rule and reader-navigation chrome.
 - **Plural rules** cover English and German singular/plural only.
 - **Not tested here:** what VoiceOver actually speaks in German is part of the
   owner-run review checklist.
+
+## Evidence
+
+- RED `a14aed6`: macOS CI failed exactly the three `nr09c3b*` tests: Core 116
+  with 28 issues; native 89 with 5 issues. All other tests passed; English
+  behaviour was unchanged.
+- GREEN `6e9def0`:
+  - `core (ubuntu-24.04)`: success.
+  - `core (xcode-27)`: success. Core 116/116, native 89/89, with all adapters
+    and NR08D qualification green.
