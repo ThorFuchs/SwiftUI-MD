@@ -52,6 +52,11 @@ public enum SemanticAccessibilityText {
         "Open link, \(text)"
     }
 
+    /// NR09C.3: backlink from endnote `number` to its `ordinal`-th reference.
+    public static func backlink(number: Int, ordinal: Int, of count: Int) -> String {
+        ""
+    }
+
     private static func spoken(_ source: String) -> String {
         source.trimmingCharacters(in: .whitespacesAndNewlines)
     }

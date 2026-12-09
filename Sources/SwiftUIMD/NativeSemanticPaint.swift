@@ -107,6 +107,7 @@ public enum NativeSemanticPaintRenderer {
                 segment = AttributedString(String(reference.number))
                 segment.swiftUI.font = font.font
                 segment.swiftUI.baselineOffset = CGFloat(font.plan.pointSize * 0.5)
+                if let token = style.noteTokens[run.id] { segment.link = token }
             } else {
                 segment = NativeInlineTextRenderer.styled(run, style: style, fontOverride: fonts[run.id]?.font)
             }

@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import SwiftUI
+import SwiftUIMDCore
+
+/// NR09C.3: scroll anchor of one prepared block. Every semantic block view
+/// carries `.id(NativeSemanticAnchor(blockID:))`, so a host that owns the
+/// ScrollView can `scrollTo` it. Revision-scoped; never persisted.
+public struct NativeSemanticAnchor: Hashable, Sendable {
+    public let blockID: PreparedNodeID
+    public init(blockID: PreparedNodeID) { self.blockID = blockID }
+}
+
+/// One in-document navigation the host is asked to perform.
+public enum NativeSemanticNavigationRequest: Hashable, Sendable {
+    /// From a reference to its endnote definition.
+    case endnote(number: Int, anchor: NativeSemanticAnchor)
+    /// Backlink from an endnote to its n-th reference (1-based ordinal).
+    case reference(number: Int, ordinal: Int, anchor: NativeSemanticAnchor)
+
+    public var anchor: NativeSemanticAnchor {
+        switch self {
+        case .endnote(_, let anchor), .reference(_, _, let anchor): anchor
+        }
+    }
+}
+
+/// NR09C.3 host navigation authority. The renderer owns no scroll view and
+/// never moves focus by itself; without a navigator references stay inert.
+@MainActor
+public protocol NativeDocumentNavigator: AnyObject {
+    func reveal(_ request: NativeSemanticNavigationRequest)
+}
+
+/// Revision-scoped endnote navigation of one plan: reference runs carry
+/// opaque `swiftuimd-note` tokens; endnotes expose their backlinks.
+@MainActor
+public struct NativeSemanticNotes {
+    public static let tokenScheme = "swiftuimd-note"
+
+    public let revision: UUID
+    public let targets: [SemanticEndnoteTarget]
+    let navigator: (any NativeDocumentNavigator)?
+    let tokensByRun: [PreparedNodeID: URL]
+    let requestByToken: [URL: NativeSemanticNavigationRequest]
+    let backlinksByNote: [PreparedNodeID: [NativeSemanticNavigationRequest]]
+
+    public static func prepare(navigator: (any NativeDocumentNavigator)?,
+                               plan: SemanticCompoundCompositionPlan) -> NativeSemanticNotes {
+        .init(revision: plan.revision, targets: [], navigator: nil, tokensByRun: [:],
+              requestByToken: [:], backlinksByNote: [:])
+    }
+
+    /// Token of a reference run, if navigation is bound.
+    public func token(forRun id: PreparedNodeID) -> URL? { nil }
+
+    /// Backlink requests of an endnote definition block, in reference order.
+    public func backlinks(forNote definitionBlockID: PreparedNodeID) -> [NativeSemanticNavigationRequest] { [] }
+
+    /// Own reference tokens reach the navigator; anything else is not handled here.
+    public func route(_ url: URL) -> OpenURLAction.Result? { nil }
+
+    /// Perform one of this revision's own requests; anything else is refused.
+    @discardableResult
+    public func reveal(_ request: NativeSemanticNavigationRequest) -> Bool { false }
+}
+
+private struct NativeSemanticNotesKey: EnvironmentKey {
+    static let defaultValue: NativeSemanticNotes? = nil
+}
+
+extension EnvironmentValues {
+    var nativeSemanticNotes: NativeSemanticNotes? {
+        get { self[NativeSemanticNotesKey.self] }
+        set { self[NativeSemanticNotesKey.self] = newValue }
+    }
+}

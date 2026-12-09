@@ -73,9 +73,15 @@ extension View {
     /// NR09C.1: every activation inside a semantic presentation is routed
     /// here. Own tokens reach the host authority; any other URL is
     /// discarded. The system never opens a URL on the renderer's behalf.
-    func nativeSemanticLinkRouting(_ links: NativeSemanticLinks?) -> some View {
+    func nativeSemanticLinkRouting(_ links: NativeSemanticLinks?,
+                                   notes: NativeSemanticNotes? = nil) -> some View {
         environment(\.openURL, OpenURLAction { url in
-            MainActor.assumeIsolated { links?.route(url) ?? .discarded }
+            MainActor.assumeIsolated {
+                // NR09C.3: own note tokens navigate in-document first.
+                if let handled = notes?.route(url) { return handled }
+                return links?.route(url) ?? .discarded
+            }
         })
+        .environment(\.nativeSemanticNotes, notes)
     }
 }

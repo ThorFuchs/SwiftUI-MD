@@ -149,10 +149,12 @@ public enum NativeSemanticSequenceRenderer {
     public static func prepare(_ plan: SemanticCompoundCompositionPlan,
         availableWidth: Double,
         attachments: [PreparedNodeID: NativeInlineAttachment] = [:],
-        links: NativeSemanticLinks? = nil) throws
+        links: NativeSemanticLinks? = nil,
+        notes: NativeSemanticNotes? = nil) throws
         -> NativeSemanticDocumentPreparation? {
         guard let sequences = try prepareSubtree(plan, startingAt: plan.root,
-            availableWidth: availableWidth, attachments: attachments, links: links) else { return nil }
+            availableWidth: availableWidth, attachments: attachments, links: links,
+            notes: notes) else { return nil }
         return .init(revision: plan.revision, selection: plan.selection,
             root: plan.root, sequences: sequences)
     }
@@ -164,7 +166,7 @@ public enum NativeSemanticSequenceRenderer {
     private static func prepareSubtree(_ plan: SemanticCompoundCompositionPlan,
         startingAt sequenceID: SemanticBlockSequenceID, availableWidth: Double,
         attachments: [PreparedNodeID: NativeInlineAttachment],
-        links: NativeSemanticLinks?) throws
+        links: NativeSemanticLinks?, notes: NativeSemanticNotes?) throws
         -> [SemanticBlockSequenceID: NativeSemanticSequencePlacement]? {
         // NR09B.7c.1: explicit admission boundary before any measurement.
         guard plan.selection.snapshot.theme.profile == .markdownV2 else {
@@ -229,9 +231,13 @@ public enum NativeSemanticSequenceRenderer {
         if let links, links.revision != plan.revision {
             throw NativeSemanticLinkError.foreignRevision
         }
+        if let notes, notes.revision != plan.revision {
+            throw NativeSemanticLinkError.foreignRevision
+        }
         let blockAccessibility = plan.blockAccessibility
         var inlineStyle = NativeInlineStyle()
         inlineStyle.linkTokens = links?.tokensByRun ?? [:]
+        inlineStyle.noteTokens = notes?.tokensByRun ?? [:]
 
         var consumed = Set<PreparedNodeID>()
         func localBindings(_ text: InlineTextProjection) throws
@@ -355,7 +361,8 @@ public enum NativeSemanticSequenceRenderer {
                           let placed = NativeSemanticEndnoteRenderer.prepare(entry.block, number: number,
                             sequence: childID, rolePath: entry.rolePath, selection: plan.selection,
                             availableWidth: request.width) else { return nil }
-                    content = .endnote(placed)
+                    content = .endnote(notes?.backlinks(forNote: entry.id).isEmpty == false
+                        ? placed.navigationBound() : placed)
                     children.append(.init(id: childID, parent: sequence.id, container: entry.id,
                         breadcrumbs: sequence.breadcrumbs + [childID],
                         expectedBlockIDs: note.blocks.map(\.id), width: placed.childWidth))
@@ -405,10 +412,12 @@ public enum NativeSemanticSequenceRenderer {
     public static func prepareFocused(_ plan: SemanticCompoundCompositionPlan,
         focusing sequenceID: SemanticBlockSequenceID, availableWidth: Double,
         attachments: [PreparedNodeID: NativeInlineAttachment] = [:],
-        links: NativeSemanticLinks? = nil) throws
+        links: NativeSemanticLinks? = nil,
+        notes: NativeSemanticNotes? = nil) throws
         -> NativeSemanticFocusedPreparation? {
         guard let sequences = try prepareSubtree(plan, startingAt: sequenceID,
-            availableWidth: availableWidth, attachments: attachments, links: links) else { return nil }
+            availableWidth: availableWidth, attachments: attachments, links: links,
+            notes: notes) else { return nil }
         return .init(revision: plan.revision, selection: plan.selection,
             documentRoot: plan.root, focus: sequenceID, sequences: sequences)
     }
@@ -421,15 +430,18 @@ public struct NativeSemanticFocusedSequenceView: View {
     private let blockArtwork: NativeSemanticBlockArtwork?
     private let images: NativeSemanticImages?
     private let links: NativeSemanticLinks?
+    private let notes: NativeSemanticNotes?
 
     /// Bindings of another revision are not bound.
     public init(preparation: NativeSemanticFocusedPreparation,
         codeHighlights: NativeSemanticCodeHighlights? = nil,
         richArtwork: NativeSemanticRichArtwork? = nil,
         images: NativeSemanticImages? = nil,
-        links: NativeSemanticLinks? = nil) {
+        links: NativeSemanticLinks? = nil,
+        notes: NativeSemanticNotes? = nil) {
         self.preparation = preparation
         self.links = links?.revision == preparation.revision ? links : nil
+        self.notes = notes?.revision == preparation.revision ? notes : nil
         self.codeHighlights = codeHighlights?.revision == preparation.revision ? codeHighlights : nil
         self.blockArtwork = richArtwork?.revision == preparation.revision ? richArtwork?.blocks : nil
         self.images = images?.revision == preparation.revision ? images : nil
@@ -438,7 +450,7 @@ public struct NativeSemanticFocusedSequenceView: View {
     public var body: some View {
         NativeSemanticSequencePresentation(sequences: preparation.sequences,
             id: preparation.focus, codeHighlights: codeHighlights, blockArtwork: blockArtwork,
-            images: images, links: links)
+            images: images, links: links, notes: notes)
     }
 }
 
@@ -451,6 +463,7 @@ public struct NativeSemanticSequenceView: View {
     private let blockArtwork: NativeSemanticBlockArtwork?
     private let images: NativeSemanticImages?
     private let links: NativeSemanticLinks?
+    private let notes: NativeSemanticNotes?
 
     /// Lazy creates only the root block views SwiftUI currently needs;
     /// nested containers keep their eager composition (NR09B.7c.3).
@@ -462,9 +475,11 @@ public struct NativeSemanticSequenceView: View {
         richArtwork: NativeSemanticRichArtwork? = nil,
         images: NativeSemanticImages? = nil,
         layout: MarkdownLayoutMode = .eager,
-        links: NativeSemanticLinks? = nil) {
+        links: NativeSemanticLinks? = nil,
+        notes: NativeSemanticNotes? = nil) {
         self.preparation = preparation
         self.links = links?.revision == preparation.revision ? links : nil
+        self.notes = notes?.revision == preparation.revision ? notes : nil
         self.sequenceID = preparation.root
         self.layout = layout
         self.codeHighlights = codeHighlights?.revision == preparation.revision ? codeHighlights : nil
@@ -479,7 +494,8 @@ public struct NativeSemanticSequenceView: View {
         codeHighlights: NativeSemanticCodeHighlights? = nil,
         richArtwork: NativeSemanticRichArtwork? = nil,
         images: NativeSemanticImages? = nil,
-        links: NativeSemanticLinks? = nil) {
+        links: NativeSemanticLinks? = nil,
+        notes: NativeSemanticNotes? = nil) {
         // Membership in the immutable preparation is the authority.
         // Foreign revisions and unadmitted/deferred sequences have no entry.
         if case .footnote = sequenceID { return nil }
@@ -488,6 +504,7 @@ public struct NativeSemanticSequenceView: View {
         self.sequenceID = sequenceID
         self.layout = .eager
         self.links = links?.revision == preparation.revision ? links : nil
+        self.notes = notes?.revision == preparation.revision ? notes : nil
         self.codeHighlights = codeHighlights?.revision == preparation.revision ? codeHighlights : nil
         self.blockArtwork = richArtwork?.revision == preparation.revision ? richArtwork?.blocks : nil
         self.images = images?.revision == preparation.revision ? images : nil
@@ -496,7 +513,7 @@ public struct NativeSemanticSequenceView: View {
     public var body: some View {
         NativeSemanticSequencePresentation(sequences: preparation.sequences, id: sequenceID,
             codeHighlights: codeHighlights, blockArtwork: blockArtwork, images: images,
-            links: links, lazy: layout == .lazy)
+            links: links, notes: notes, lazy: layout == .lazy)
     }
 }
 
@@ -510,11 +527,12 @@ private struct NativeSemanticSequencePresentation: View {
     let blockArtwork: NativeSemanticBlockArtwork?
     let images: NativeSemanticImages?
     let links: NativeSemanticLinks?
+    let notes: NativeSemanticNotes?
     var lazy = false
 
     var body: some View {
         NativeSemanticSequenceContent(sequences: sequences, id: id, lazy: lazy)
-            .nativeSemanticLinkRouting(links)
+            .nativeSemanticLinkRouting(links, notes: notes)
             .environment(\.nativeSemanticCodeHighlights, codeHighlights)
             .environment(\.nativeSemanticBlockArtwork, blockArtwork)
             .environment(\.nativeSemanticImages, images)
@@ -557,6 +575,7 @@ private struct NativeSemanticSequenceContent: View {
         ForEach(sequence.blocks) { block in
             NativeSemanticSequenceBlockContent(sequences: sequences, block: block)
                 .modifier(NativeSemanticBlockAccessibilityModifier(value: block.accessibility))
+                .id(NativeSemanticAnchor(blockID: block.id))
                 .frame(width: CGFloat(sequence.availableWidth), alignment: .leading)
         }
     }

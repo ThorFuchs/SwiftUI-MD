@@ -15,6 +15,8 @@ public struct NativeInlineStyle: Equatable {
     /// NR09C.1: opaque tokens of host-admitted link runs of one revision.
     /// Set only by the semantic sequence renderer; empty means inert links.
     var linkTokens: [PreparedNodeID: URL] = [:]
+    /// NR09C.3: in-document endnote reference tokens; never external.
+    var noteTokens: [PreparedNodeID: URL] = [:]
 
     public init(
         font: Font = .body,

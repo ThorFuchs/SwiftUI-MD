@@ -19,6 +19,7 @@ public struct MarkdownView: View {
     private let layout: MarkdownLayoutMode
     private let codeHighlighting: NativeCodeHighlightOptions?
     private let links: (any NativeLinkAuthority)?
+    private let navigator: (any NativeDocumentNavigator)?
 
     /// Source-driven semantic presentation. Without `style`, the embedded
     /// canonical default resolved theme is used; the color mode follows
@@ -32,7 +33,8 @@ public struct MarkdownView: View {
                 layout: MarkdownLayoutMode = .eager,
                 mathRecognition: MarkdownMathRecognition = .disabled,
                 codeHighlighting: NativeCodeHighlightOptions? = nil,
-                links: (any NativeLinkAuthority)? = nil) {
+                links: (any NativeLinkAuthority)? = nil,
+                navigator: (any NativeDocumentNavigator)? = nil) {
         self.semanticRequest = NativeSemanticSourceRequest.make(markdown: markdown,
             configuration: configuration, mathRecognition: mathRecognition, style: style,
             adjustments: adjustments)
@@ -40,10 +42,12 @@ public struct MarkdownView: View {
         self.layout = layout
         self.codeHighlighting = codeHighlighting
         self.links = links
+        self.navigator = navigator
     }
 
     public var body: some View {
         NativeSemanticSourceContent(request: semanticRequest, layout: layout,
-            highlighting: codeHighlighting, richProvider: nil, mathPointSize: 0, source: source, links: links)
+            highlighting: codeHighlighting, richProvider: nil, mathPointSize: 0, source: source, links: links,
+            navigator: navigator)
     }
 }
