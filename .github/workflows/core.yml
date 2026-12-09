@@ -81,6 +81,7 @@ jobs:
           for name in navigation-root navigation-item navigation-return; do
             test -s "$RUNNER_TEMP/swiftuimd-evidence/nr09b6c2b-$name.png"
           done
+          test -s "$RUNNER_TEMP/swiftuimd-evidence/nr09b7b1-highlights.png"
           test -s "$RUNNER_TEMP/swiftuimd-evidence/nr09b6c3-leaves.png"
           for name in endnotes raw-html; do
             test -s "$RUNNER_TEMP/swiftuimd-evidence/nr09b6c4-$name.png"

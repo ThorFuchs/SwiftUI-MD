@@ -138,13 +138,14 @@ private func retainLeafPNG(_ image: CGImage, name: String) throws {
     #expect(swift.surface == .explicit(.solid(.init(hex: "#00FF00")!)))
     // Code has no admitted local spacing property: canonical pre baseline.
     #expect(swift.spacing.before == 0 && swift.spacing.after == 20)
-    #expect(swift.diagnostics == [.codeInsetNotProjected, .codeHighlightBindingDeferred])
+    // NR09B.7b.1: highlights bind at presentation; no deferred receipt.
+    #expect(swift.diagnostics == [.codeInsetNotProjected])
 
     let mermaid = try #require(NativeSemanticLeafRenderer.prepareCode(codes[1],
         context: plan.context, selection: selection))
     #expect(mermaid.rolePath == [.body, .code, .diagram])
     #expect(mermaid.diagnostics.contains(.richArtworkBindingDeferred))
-    #expect(!mermaid.diagnostics.contains(.codeHighlightBindingDeferred))
+    #expect(mermaid.diagnostics == [.codeInsetNotProjected, .richArtworkBindingDeferred])
 
     // Wrong block kind and foreign revision are refused, never guessed.
     let paragraph = try #require(display.blocks.first)

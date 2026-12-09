@@ -94,6 +94,34 @@ public struct NativeSemanticFocusedPreparation {
 /// admitted host attachments. Preparation failure is atomic; the caller
 /// retains its previous reader. No parsing or provider access in this API.
 @MainActor
+extension NativeSemanticDocumentPreparation {
+    /// Actual prepared code and raw HTML source blocks, keyed by block ID.
+    var codeCandidates: [PreparedNodeID: NativeSemanticCodeBlockPreparation] {
+        nativeSemanticCodeCandidates(sequences)
+    }
+}
+
+extension NativeSemanticFocusedPreparation {
+    var codeCandidates: [PreparedNodeID: NativeSemanticCodeBlockPreparation] {
+        nativeSemanticCodeCandidates(sequences)
+    }
+}
+
+private func nativeSemanticCodeCandidates(
+    _ sequences: [SemanticBlockSequenceID: NativeSemanticSequencePlacement])
+    -> [PreparedNodeID: NativeSemanticCodeBlockPreparation] {
+    var result: [PreparedNodeID: NativeSemanticCodeBlockPreparation] = [:]
+    for sequence in sequences.values {
+        for block in sequence.blocks {
+            switch block.content {
+            case .code(let code), .rawHTML(let code): result[code.blockID] = code
+            default: break
+            }
+        }
+    }
+    return result
+}
+
 public enum NativeSemanticSequenceRenderer {
     /// Aggregate budget for this initial explicit host-binding profile,
     /// separate from the existing per-inline assembly and table budgets.
@@ -383,14 +411,18 @@ public enum NativeSemanticSequenceRenderer {
 @MainActor
 public struct NativeSemanticFocusedSequenceView: View {
     public let preparation: NativeSemanticFocusedPreparation
+    private let codeHighlights: NativeSemanticCodeHighlights?
 
-    public init(preparation: NativeSemanticFocusedPreparation) {
+    /// Highlights of another revision are not bound.
+    public init(preparation: NativeSemanticFocusedPreparation,
+        codeHighlights: NativeSemanticCodeHighlights? = nil) {
         self.preparation = preparation
+        self.codeHighlights = codeHighlights?.revision == preparation.revision ? codeHighlights : nil
     }
 
     public var body: some View {
         NativeSemanticSequencePresentation(sequences: preparation.sequences,
-            id: preparation.focus)
+            id: preparation.focus, codeHighlights: codeHighlights)
     }
 }
 
@@ -399,26 +431,33 @@ public struct NativeSemanticSequenceView: View {
     public let preparation: NativeSemanticDocumentPreparation
     /// The selected original sequence, at its already prepared width.
     public let sequenceID: SemanticBlockSequenceID
+    private let codeHighlights: NativeSemanticCodeHighlights?
 
-    public init(preparation: NativeSemanticDocumentPreparation) {
+    /// Highlights of another revision are not bound.
+    public init(preparation: NativeSemanticDocumentPreparation,
+        codeHighlights: NativeSemanticCodeHighlights? = nil) {
         self.preparation = preparation
         self.sequenceID = preparation.root
+        self.codeHighlights = codeHighlights?.revision == preparation.revision ? codeHighlights : nil
     }
 
     /// Read-only structural focus on a sequence admitted by this exact
     /// preparation. No new layout, parse, provider requests or edit grant.
     public init?(preparation: NativeSemanticDocumentPreparation,
-        focusing sequenceID: SemanticBlockSequenceID) {
+        focusing sequenceID: SemanticBlockSequenceID,
+        codeHighlights: NativeSemanticCodeHighlights? = nil) {
         // Membership in the immutable preparation is the authority.
         // Foreign revisions and unadmitted/deferred sequences have no entry.
         if case .footnote = sequenceID { return nil }
         guard preparation.sequence(sequenceID) != nil else { return nil }
         self.preparation = preparation
         self.sequenceID = sequenceID
+        self.codeHighlights = codeHighlights?.revision == preparation.revision ? codeHighlights : nil
     }
 
     public var body: some View {
-        NativeSemanticSequencePresentation(sequences: preparation.sequences, id: sequenceID)
+        NativeSemanticSequencePresentation(sequences: preparation.sequences, id: sequenceID,
+            codeHighlights: codeHighlights)
     }
 }
 
@@ -428,9 +467,11 @@ public struct NativeSemanticSequenceView: View {
 private struct NativeSemanticSequencePresentation: View {
     let sequences: [SemanticBlockSequenceID: NativeSemanticSequencePlacement]
     let id: SemanticBlockSequenceID
+    let codeHighlights: NativeSemanticCodeHighlights?
 
     var body: some View {
         NativeSemanticSequenceContent(sequences: sequences, id: id)
+            .environment(\.nativeSemanticCodeHighlights, codeHighlights)
             // The immutable preparation is the sole binding authority in
             // this slice. No inherited legacy provider state can rebind it.
             .nativeRichArtifacts([:])

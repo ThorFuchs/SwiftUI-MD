@@ -6,9 +6,6 @@ import SwiftUIMDCore
 /// Disclosed limits of the NR09B.6c.3 semantic leaves. Each is a
 /// visible preparation receipt, never a silent capability claim.
 public enum NativeSemanticLeafIssue: Equatable, Sendable {
-    /// Highlight presentation joins the semantic lifecycle in NR09B.7;
-    /// the exact literal is shown in the admitted code typography.
-    case codeHighlightBindingDeferred
     /// Math/diagram artwork binding joins with the native math provider;
     /// the exact source is shown instead of artwork.
     case richArtworkBindingDeferred
@@ -95,10 +92,10 @@ public enum NativeSemanticLeafRenderer {
         default: break
         }
         var diagnostics: [NativeSemanticLeafIssue] = [.codeInsetNotProjected]
+        // NR09B.7b.1: explicit fences bind host highlights at presentation
+        // (NativeSemanticCodeHighlights); no analysis happens here.
         if path.last == .displayMath || path.last == .diagram {
             diagnostics.append(.richArtworkBindingDeferred)
-        } else if CodeHighlightLanguage.explicit(for: code) != nil {
-            diagnostics.append(.codeHighlightBindingDeferred)
         }
         return .init(blockID: block.id, rolePath: path, literal: code.literal, info: code.info,
             font: font, foreground: foreground, surface: surface, spacing: spacing,
@@ -127,7 +124,7 @@ public enum NativeSemanticLeafRenderer {
         }
         return .init(blockID: block.id, rolePath: path, literal: source.source, info: "",
             font: font, foreground: foreground, surface: surface, spacing: spacing,
-            diagnostics: [.codeInsetNotProjected, .codeHighlightBindingDeferred, .rawHTMLShownAsSource])
+            diagnostics: [.codeInsetNotProjected, .rawHTMLShownAsSource])
     }
 
     public static func prepareRule(_ block: BlockDisplayProjection,
@@ -162,6 +159,7 @@ public enum NativeSemanticLeafRenderer {
 @MainActor
 struct NativeSemanticCodeBlockView: View {
     let preparation: NativeSemanticCodeBlockPreparation
+    @Environment(\.nativeSemanticCodeHighlights) private var highlights
 
     var body: some View {
         let ink = nativePaintColor(preparation.foreground.color)
@@ -172,10 +170,15 @@ struct NativeSemanticCodeBlockView: View {
                     .foregroundStyle(ink.opacity(0.7))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text(verbatim: preparation.literal)
-                .font(preparation.font.font)
-                .foregroundStyle(ink)
-                .fixedSize(horizontal: false, vertical: true)
+            if let highlighted = highlights?.highlighted(preparation) {
+                Text(highlighted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(verbatim: preparation.literal)
+                    .font(preparation.font.font)
+                    .foregroundStyle(ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
