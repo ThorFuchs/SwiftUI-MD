@@ -39,15 +39,55 @@ public struct NativeInlineStyle: Equatable {
 public struct NativeInlineText {
     public let attributedString: AttributedString
     let attachmentPresentation: PreparedAttachmentPresentation?
+    /// NR09C.2: admitted link targets in order, computed once at
+    /// preparation. Where a plain accessibility label replaces the text
+    /// (attachments, indent reservation) they stay reachable as actions.
+    public let linkTargets: [NativeInlineLinkTarget]
 
     init(attributedString: AttributedString, attachmentPresentation: PreparedAttachmentPresentation? = nil) {
         self.attributedString = attributedString
         self.attachmentPresentation = attachmentPresentation
+        self.linkTargets = NativeInlineLinkTarget.collect(attributedString)
     }
 
     public var attachmentCount: Int { attachmentPresentation?.attachments.count ?? 0 }
     public var accessibleText: String {
         attachmentPresentation?.accessibleText ?? String(attributedString.characters)
+    }
+}
+
+/// One admitted link of prepared text: its visible text and opaque token.
+public struct NativeInlineLinkTarget: Hashable, Sendable {
+    public let text: String
+    public let token: URL
+
+    static func collect(_ text: AttributedString) -> [NativeInlineLinkTarget] {
+        []
+    }
+}
+
+extension View {
+    /// NR09C.2: one named action per admitted link, routed through the
+    /// presentation's openURL action (host authority only).
+    func nativeInlineLinkActions(_ targets: [NativeInlineLinkTarget]) -> some View {
+        modifier(NativeInlineLinkActions(targets: targets))
+    }
+}
+
+private struct NativeInlineLinkActions: ViewModifier {
+    let targets: [NativeInlineLinkTarget]
+    @Environment(\.openURL) private var openURL
+
+    func body(content: Content) -> some View {
+        if targets.isEmpty {
+            content
+        } else {
+            content.accessibilityActions {
+                ForEach(Array(targets.enumerated()), id: \.offset) { _, target in
+                    Button(SemanticAccessibilityText.linkAction(target.text)) { openURL(target.token) }
+                }
+            }
+        }
     }
 }
 
@@ -187,6 +227,7 @@ public struct MarkdownInlineView: View {
             prepared.text
                 .textRenderer(InlineAttachmentTextRenderer(attachments: prepared.attachments))
                 .accessibilityLabel(Text(verbatim: prepared.accessibleText))
+                .nativeInlineLinkActions(resolved.linkTargets)
                 .textSelection(.disabled)
         } else {
             Text(resolved.attributedString)

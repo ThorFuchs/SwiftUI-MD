@@ -119,6 +119,10 @@ public struct NativeRasterImageView: View {
             .aspectRatio(CGSize(width: image.pixelSize.width, height: image.pixelSize.height),
                          contentMode: .fit)
             .frame(maxWidth: min(720, CGFloat(image.pixelSize.width)))
+            // NR09C.2: a decorative Image is ignored by accessibility, so
+            // the labelled element is explicit and carries the image trait.
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: label))
+            .accessibilityAddTraits(.isImage)
     }
 }

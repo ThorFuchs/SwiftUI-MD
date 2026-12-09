@@ -36,6 +36,8 @@ public struct NativeSemanticSequenceBlock: Identifiable {
     public var id: PreparedNodeID { block.id }
     public let rolePath: [SemanticStyleContract.DocumentStyleRole]
     public let content: Content
+    /// NR09C.2: typed block semantics from the plan; nil for plain blocks.
+    public let accessibility: SemanticBlockAccessibility?
 }
 
 public struct NativeSemanticSequencePlacement {
@@ -227,6 +229,7 @@ public enum NativeSemanticSequenceRenderer {
         if let links, links.revision != plan.revision {
             throw NativeSemanticLinkError.foreignRevision
         }
+        let blockAccessibility = plan.blockAccessibility
         var inlineStyle = NativeInlineStyle()
         inlineStyle.linkTokens = links?.tokensByRun ?? [:]
 
@@ -377,7 +380,8 @@ public enum NativeSemanticSequenceRenderer {
                     // or represent a compound as an opaque leaf.
                     return nil
                 }
-                blocks.append(.init(block: entry.block, rolePath: entry.rolePath, content: content))
+                blocks.append(.init(block: entry.block, rolePath: entry.rolePath, content: content,
+                    accessibility: blockAccessibility[entry.id]))
             }
             sequences[sequence.id] = .init(id: sequence.id, parent: sequence.parent,
                 containerBlockID: sequence.containerBlockID, breadcrumbs: sequence.breadcrumbs,
@@ -552,6 +556,7 @@ private struct NativeSemanticSequenceContent: View {
     private func rows(_ sequence: NativeSemanticSequencePlacement) -> some View {
         ForEach(sequence.blocks) { block in
             NativeSemanticSequenceBlockContent(sequences: sequences, block: block)
+                .modifier(NativeSemanticBlockAccessibilityModifier(value: block.accessibility))
                 .frame(width: CGFloat(sequence.availableWidth), alignment: .leading)
         }
     }
@@ -603,5 +608,41 @@ private struct NativeSemanticSequenceBlockContent: View {
         case .deferred(let preview):
             NativeSemanticDeferredView(preparation: preview)
         }
+    }
+}
+
+/// NR09C.2: applies the prepared block semantics; no derivation in body.
+private struct NativeSemanticBlockAccessibilityModifier: ViewModifier {
+    let value: SemanticBlockAccessibility?
+
+    func body(content: Content) -> some View {
+        switch value {
+        case .heading(let level)?:
+            content
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityHeading(nativeHeadingLevel(level))
+        case .list?, .table?:
+            content
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text(verbatim: value.flatMap(SemanticAccessibilityText.describe) ?? ""))
+        case .displayFormula?:
+            content
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: value.flatMap(SemanticAccessibilityText.describe) ?? ""))
+        case nil:
+            content
+        }
+    }
+}
+
+private func nativeHeadingLevel(_ level: Int) -> AccessibilityHeadingLevel {
+    switch level {
+    case 1: .h1
+    case 2: .h2
+    case 3: .h3
+    case 4: .h4
+    case 5: .h5
+    case 6: .h6
+    default: .unspecified
     }
 }

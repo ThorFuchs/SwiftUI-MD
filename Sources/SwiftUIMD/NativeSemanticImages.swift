@@ -37,13 +37,15 @@ public final class NativeSemanticImages {
         }
         var inline: [PreparedNodeID: NativeInlineAttachment] = [:]
         var standalone: [PreparedNodeID: NativeStandaloneImage] = [:]
+        let spoken = plan.inlineAccessibility
         for occurrence in plan.imageOccurrences.prefix(maximumOccurrences) {
             guard occurrence.id.revision == plan.revision,
                   let image = resources.image(for: occurrence.reference) else { continue }
             let label = occurrence.reference.accessibilityLabel
             if occurrence.standalone {
                 standalone[occurrence.blockID] = .init(image: image, label: label)
-            } else if let attachment = image.attachment(label: label) {
+            } else if let attachment = image.attachment(
+                label: spoken[occurrence.id].map(SemanticAccessibilityText.describe) ?? label) {
                 inline[occurrence.id] = attachment
             }
         }
