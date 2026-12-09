@@ -76,6 +76,16 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/derived" ARCHS=arm64 2>&1 | tee "$RUNNER_TEMP/ios-build.log" \
             | grep -E "error:|Undefined symbol|ld: |\*\* .*(SUCCEEDED|FAILED)"
           cd "$RUNNER_TEMP/derived/Build/Products"
+          # The test bundles link Xcode 27's Swift Testing; the iOS 18 runner's
+          # Xcode 26.3 ships an older one. Carry the matching test frameworks
+          # (test infrastructure only, not product code) with the products.
+          sim="$DEVELOPER_DIR/Platforms/iPhoneSimulator.platform/Developer"
+          ls "$sim/Library/Frameworks" "$sim/usr/lib"
+          mkdir xcode27-testing
+          for item in "$sim"/Library/Frameworks/*Testing* "$sim"/usr/lib/*Testing*; do
+            [ -e "$item" ] && cp -R "$item" xcode27-testing/
+          done
+          ls xcode27-testing
           ls
           tar -czf "$RUNNER_TEMP/ios-products.tgz" .
       - uses: actions/upload-artifact@v4
@@ -103,6 +113,28 @@ jobs:
           ls "$RUNNER_TEMP/products"
           run="$(ls "$RUNNER_TEMP"/products/*.xctestrun | head -1)"
           echo "xctestrun: $run"
+          python3 -I - "$run" <<'PY'
+          import plistlib, sys
+          path = sys.argv[1]
+          plist = plistlib.load(open(path, "rb"))
+          first = "__TESTROOT__/xcode27-testing"
+          def visit(node):
+              if isinstance(node, dict):
+                  for key in ("EnvironmentVariables", "TestingEnvironmentVariables"):
+                      env = node.get(key)
+                      if isinstance(env, dict):
+                          for var in ("DYLD_FRAMEWORK_PATH", "DYLD_LIBRARY_PATH"):
+                              env[var] = first + (":" + env[var] if env.get(var) else "")
+                  for value in node.values():
+                      visit(value)
+              elif isinstance(node, list):
+                  for value in node:
+                      visit(value)
+          visit(plist)
+          plistlib.dump(plist, open(path, "wb"))
+          PY
+          plutil -p "$run" | grep -E "DYLD_(FRAMEWORK|LIBRARY)_PATH" | tee "$RUNNER_TEMP/evidence/ios-dyld-paths.txt"
+          ls "$RUNNER_TEMP/products/xcode27-testing" | tee "$RUNNER_TEMP/evidence/ios-testing-frameworks.txt"
           udid="$(xcrun simctl create nr103-iphone com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro com.apple.CoreSimulator.SimRuntime.iOS-18-6)"
           xcrun simctl list devices | grep "$udid" | tee "$RUNNER_TEMP/evidence/ios-device.txt"
           xcodebuild test-without-building -xctestrun "$run" -destination "id=$udid" \
