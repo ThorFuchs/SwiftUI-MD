@@ -94,6 +94,9 @@ private struct Specimen {
     1. First numbered item
     2. Second numbered item
 
+    3. A list that starts at three
+    4. Its second item
+
     | Feature | Spoken as |
     | :--- | :--- |
     | Heading | header with level |
