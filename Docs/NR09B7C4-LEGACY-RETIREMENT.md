@@ -118,3 +118,29 @@ now produces the same three images:
 - **Math:** the table-cell math attachment is painted in all three states.
 
 The native root inventory is now 75.
+
+### 7c.4a NR08D receipt verifier
+
+With the isolation fix (`99bd8ee`), both NR08D tests pass on macOS. Then
+`Scripts/verify-nr08d-evidence.py` failed with
+`Incorrect integrated receipt nativeBuilds`. The 7c.4a port moved the receipt
+to the single semantic session, but the verifier still expected the legacy keys.
+
+The verifier now expects the semantic keys, still with exact values:
+
+| Legacy key | Semantic key | Expected | Basis |
+|---|---|---|---|
+| `nativeBuilds=2` | `planBuilds` | 3 | Asserted by the test: light, dark, adjusted |
+| `analysisAttempts=1` | `analysisAttempts` | 1 | Asserted |
+| `producerCalls=13` | `producerCalls` | 12 | Asserted: one rich key per appearance, 6 requests each; no separate legacy math session |
+| `cacheHits=8` | `cacheHits` | 2 | Asserted after the dark pass; the session's rich cache serves the adjusted and revoked passes without consulting the provider |
+| `projectionBuilds=3` | `nativePreparations` | 13 | Derived, see below |
+
+- **Derivation of 13:**
+  - Light pass: 1 initial preparation plus 4 ready inline formulas.
+  - Narrow width: 1.
+  - Dark pass: 1 plus 4.
+  - Adjusted plan: 1.
+  - Revoked catalog: 1.
+- **Pinning:** the verifier now prints the actual value on a mismatch. The value is pinned by the next macOS run.
+- **Retired metric:** the legacy `projectionBuilds` count (legacy highlight projection) has no semantic counterpart. Code highlight correctness stays asserted by the test.
