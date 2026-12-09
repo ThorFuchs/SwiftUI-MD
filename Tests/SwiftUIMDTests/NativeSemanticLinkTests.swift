@@ -97,7 +97,8 @@ private func linkedText(_ text: AttributedString) -> [String: URL] {
     // External URLs and tokens of another revision are discarded.
     links.route(URL(string: "https://example.com/cell")!)
     let other = NativeSemanticLinks.prepare(authority: authority, plan: try linkPlan(nativeLinkSource + "\nMore.\n"))
-    let foreign = try #require(other.token(forRun: try #require(other.admitted.first).id))
+    let otherFirst = try #require(other.admitted.first)
+    let foreign = try #require(other.token(forRun: otherFirst.id))
     links.route(foreign)
     #expect(authority.activated == [cell])
     // A foreign grant is never rebound into a preparation.
