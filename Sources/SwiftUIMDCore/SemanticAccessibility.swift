@@ -21,49 +21,25 @@ public enum SemanticInlineAccessibility: Sendable, Hashable {
     case image(alt: String)
 }
 
-/// English spoken strings, kept in one place. NR09C.3 localizes them.
+/// English spoken strings: the established API, delegating to
+/// `SemanticAccessibilityStrings.english` (NR09C.3b localizes).
 public enum SemanticAccessibilityText {
     public static func describe(_ value: SemanticBlockAccessibility) -> String? {
-        switch value {
-        case .heading:
-            // The header trait and level carry it; the text is the label.
-            return nil
-        case .list(let ordered, let items, let checked, let unchecked):
-            var text = "\(ordered ? "Numbered list" : "List"), \(count(items, "item", "items"))"
-            let tasks = checked + unchecked
-            if tasks > 0 { text += ", \(checked) of \(tasks) tasks done" }
-            return text
-        case .table(let rows, let columns, _):
-            return "Table, \(count(rows, "row", "rows")), \(count(columns, "column", "columns"))"
-        case .displayFormula(let source):
-            return "Formula, \(spoken(source))"
-        }
+        SemanticAccessibilityStrings.english.describe(value)
     }
 
     public static func describe(_ value: SemanticInlineAccessibility) -> String {
-        switch value {
-        case .formula(let source): return "Formula, \(spoken(source))"
-        case .image(let alt): return alt.isEmpty ? "Image" : "Image, \(alt)"
-        }
+        SemanticAccessibilityStrings.english.describe(value)
     }
 
     /// Name of the accessibility action that activates an admitted link.
     public static func linkAction(_ text: String) -> String {
-        "Open link, \(text)"
+        SemanticAccessibilityStrings.english.linkAction(text)
     }
 
     /// NR09C.3: backlink from endnote `number` to its `ordinal`-th reference.
     public static func backlink(number: Int, ordinal: Int, of count: Int) -> String {
-        count > 1 ? "Back to reference \(ordinal) of footnote \(number)"
-                  : "Back to reference of footnote \(number)"
-    }
-
-    private static func spoken(_ source: String) -> String {
-        source.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private static func count(_ n: Int, _ one: String, _ many: String) -> String {
-        "\(n) \(n == 1 ? one : many)"
+        SemanticAccessibilityStrings.english.backlink(number: number, ordinal: ordinal, of: count)
     }
 }
 

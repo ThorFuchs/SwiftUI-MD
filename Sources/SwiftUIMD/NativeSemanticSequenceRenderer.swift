@@ -529,10 +529,13 @@ private struct NativeSemanticSequencePresentation: View {
     let links: NativeSemanticLinks?
     let notes: NativeSemanticNotes?
     var lazy = false
+    @Environment(\.locale) private var locale
 
     var body: some View {
         NativeSemanticSequenceContent(sequences: sequences, id: id, lazy: lazy)
             .nativeSemanticLinkRouting(links, notes: notes)
+            .environment(\.nativeSemanticStrings,
+                SemanticAccessibilityStrings(localeIdentifier: locale.identifier))
             .environment(\.nativeSemanticCodeHighlights, codeHighlights)
             .environment(\.nativeSemanticBlockArtwork, blockArtwork)
             .environment(\.nativeSemanticImages, images)
@@ -633,6 +636,7 @@ private struct NativeSemanticSequenceBlockContent: View {
 /// NR09C.2: applies the prepared block semantics; no derivation in body.
 private struct NativeSemanticBlockAccessibilityModifier: ViewModifier {
     let value: SemanticBlockAccessibility?
+    @Environment(\.nativeSemanticStrings) private var strings
 
     func body(content: Content) -> some View {
         switch value {
@@ -643,11 +647,11 @@ private struct NativeSemanticBlockAccessibilityModifier: ViewModifier {
         case .list?, .table?:
             content
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel(Text(verbatim: value.flatMap(SemanticAccessibilityText.describe) ?? ""))
+                .accessibilityLabel(Text(verbatim: value.flatMap(strings.describe) ?? ""))
         case .displayFormula?:
             content
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: value.flatMap(SemanticAccessibilityText.describe) ?? ""))
+                .accessibilityLabel(Text(verbatim: value.flatMap(strings.describe) ?? ""))
         case nil:
             content
         }

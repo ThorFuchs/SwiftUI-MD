@@ -91,6 +91,7 @@ extension View {
 private struct NativeInlineLinkActions: ViewModifier {
     let targets: [NativeInlineLinkTarget]
     @Environment(\.openURL) private var openURL
+    @Environment(\.nativeSemanticStrings) private var strings
 
     func body(content: Content) -> some View {
         if targets.isEmpty {
@@ -98,7 +99,7 @@ private struct NativeInlineLinkActions: ViewModifier {
         } else {
             content.accessibilityActions {
                 ForEach(Array(targets.enumerated()), id: \.offset) { _, target in
-                    Button(SemanticAccessibilityText.linkAction(target.text)) { openURL(target.token) }
+                    Button(strings.linkAction(target.text)) { openURL(target.token) }
                 }
             }
         }

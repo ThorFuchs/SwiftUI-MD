@@ -101,6 +101,18 @@ public struct NativeSemanticNotes {
     }
 }
 
+private struct NativeSemanticStringsKey: EnvironmentKey {
+    static let defaultValue = SemanticAccessibilityStrings.english
+}
+
+extension EnvironmentValues {
+    /// NR09C.3b: spoken strings of the current presentation, from its locale.
+    var nativeSemanticStrings: SemanticAccessibilityStrings {
+        get { self[NativeSemanticStringsKey.self] }
+        set { self[NativeSemanticStringsKey.self] = newValue }
+    }
+}
+
 private struct NativeSemanticNotesKey: EnvironmentKey {
     static let defaultValue: NativeSemanticNotes? = nil
 }

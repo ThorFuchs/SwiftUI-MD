@@ -279,13 +279,14 @@ struct NativeSemanticDeferredView: View {
 @MainActor
 struct NativeSemanticRuleView: View {
     let preparation: NativeSemanticRulePreparation
+    @Environment(\.nativeSemanticStrings) private var strings
 
     var body: some View {
         Rectangle()
             .fill(nativePaintColor(preparation.foreground.color))
             .frame(maxWidth: .infinity)
             .frame(height: 1)
-            .accessibilityLabel("Thematic break")
+            .accessibilityLabel(Text(verbatim: strings.thematicBreak))
             .padding(.top, CGFloat(preparation.spacing.before))
             .padding(.bottom, CGFloat(preparation.spacing.after))
     }
@@ -376,6 +377,7 @@ struct NativeSemanticEndnoteView<Content: View>: View {
     let preparation: NativeSemanticEndnotePlacement
     let content: (SemanticBlockSequenceID) -> Content
     @Environment(\.nativeSemanticNotes) private var notes
+    @Environment(\.nativeSemanticStrings) private var strings
 
     init(preparation: NativeSemanticEndnotePlacement,
          @ViewBuilder content: @escaping (SemanticBlockSequenceID) -> Content) {
@@ -389,7 +391,7 @@ struct NativeSemanticEndnoteView<Content: View>: View {
                 .font(preparation.font.font)
                 .foregroundStyle(nativePaintColor(preparation.foreground.color))
                 .frame(width: CGFloat(preparation.gutterWidth), alignment: .leading)
-                .accessibilityLabel("Footnote \(preparation.number)")
+                .accessibilityLabel(Text(verbatim: strings.footnote(number: preparation.number)))
             VStack(alignment: .leading, spacing: 0) {
                 content(preparation.sequence)
                 backlinks
@@ -414,8 +416,7 @@ struct NativeSemanticEndnoteView<Content: View>: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(verbatim:
-                            SemanticAccessibilityText.backlink(number: number, ordinal: ordinal,
-                                of: requests.count)))
+                            strings.backlink(number: number, ordinal: ordinal, of: requests.count)))
                     }
                 }
             }

@@ -25,7 +25,8 @@ enum NativeSemanticSourceRequest {
         resources: NativeImageResources?, highlighting: NativeCodeHighlightOptions?,
         richProvider: (any NativeRichArtifactProvider)?, mathPointSize: Double,
         links: (any NativeLinkAuthority)? = nil,
-        navigator: (any NativeDocumentNavigator)? = nil)
+        navigator: (any NativeDocumentNavigator)? = nil,
+        language: SemanticAccessibilityStrings.Language = .english)
         -> NativeSemanticPresentationInputs {
         let dark = colorScheme == .dark
         return .init(request: request, mode: dark ? .dark : .light, width: width,
@@ -34,7 +35,7 @@ enum NativeSemanticSourceRequest {
             codeTheme: highlighting.map { dark ? $0.dark : $0.light },
             richProvider: richProvider.map { ObjectIdentifier($0) },
             mathPointSize: mathPointSize, linkAuthority: links.map { ObjectIdentifier($0) },
-            navigator: navigator.map { ObjectIdentifier($0) })
+            navigator: navigator.map { ObjectIdentifier($0) }, language: language)
     }
 }
 
@@ -63,6 +64,7 @@ struct NativeSemanticSourceContent: View {
     var links: (any NativeLinkAuthority)? = nil
     var navigator: (any NativeDocumentNavigator)? = nil
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
     @Environment(\.nativeImageResources) private var resources
     @State private var session = NativeSemanticDocumentSession()
     @State private var width: Double = 0
@@ -83,7 +85,8 @@ struct NativeSemanticSourceContent: View {
             let inputs = NativeSemanticSourceRequest.inputs(request, colorScheme: colorScheme,
                 width: width, resources: resources, highlighting: highlighting,
                 richProvider: richProvider, mathPointSize: mathPointSize, links: links,
-                navigator: navigator)
+                navigator: navigator,
+                language: SemanticAccessibilityStrings(localeIdentifier: locale.identifier).language)
             Group {
                 switch session.phase(for: inputs) {
                 case .idle, .loading:

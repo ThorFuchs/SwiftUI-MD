@@ -65,6 +65,7 @@ private func markerColor(_ value: SemanticStyleContract.ResolvedThemeColor) -> C
 @MainActor
 public struct NativeSemanticMarkerView: View {
     public let preparation: NativeSemanticMarkerPreparation
+    @Environment(\.nativeSemanticStrings) private var strings
     public init(preparation: NativeSemanticMarkerPreparation) {
         self.preparation = preparation
     }
@@ -132,13 +133,13 @@ public struct NativeSemanticMarkerView: View {
             }
             .frame(width: side, height: side)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(checked ? Text("Checked task") : Text("Unchecked task"))
+            .accessibilityLabel(Text(verbatim: strings.task(checked: checked)))
         case .legacy(let checked)?:
             // Explicit v1 compatibility request: no v2 marker paint grant.
             Image(systemName: checked ? "checkmark.square.fill" : "square")
                 .font(preparation.ordinaryFont?.font ?? .body)
                 .foregroundStyle(.secondary)
-                .accessibilityLabel(checked ? Text("Checked task") : Text("Unchecked task"))
+                .accessibilityLabel(Text(verbatim: strings.task(checked: checked)))
         case nil:
             EmptyView()
         }

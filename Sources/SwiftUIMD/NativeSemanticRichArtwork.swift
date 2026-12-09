@@ -50,7 +50,8 @@ public struct NativeSemanticRichArtwork {
 
     @MainActor
     public static func prepare(_ resolutions: [PreparedNodeID: NativeRichResolution],
-        plan: SemanticCompoundCompositionPlan) -> Self {
+        plan: SemanticCompoundCompositionPlan,
+        strings: SemanticAccessibilityStrings = .english) -> Self {
         var blocks: [PreparedNodeID: NativeRichResolution] = [:]
         var inline: [PreparedNodeID: NativeInlineAttachment] = [:]
         var bytes = 0
@@ -69,7 +70,7 @@ public struct NativeSemanticRichArtwork {
             case (.inline, .ready(let art)):
                 guard art.pdf.count <= maximumArtworkBytes - bytes,
                       let attachment = try? art.inlineAttachment(
-                          label: spoken[occurrence.id].map(SemanticAccessibilityText.describe) ?? occurrence.fallback) else { continue }
+                          label: spoken[occurrence.id].map(strings.describe) ?? occurrence.fallback) else { continue }
                 bytes += art.pdf.count
                 inline[occurrence.id] = attachment
             case (.inline, .failed):

@@ -41,14 +41,18 @@ public final class NativeSemanticReaderNavigation {
     // The full map was admitted by root preparation before the session
     // became visible. It is never supplemented from a prior snapshot.
     private let attachments: [PreparedNodeID: NativeInlineAttachment]
+    /// NR09C.3b: language of the generated destination titles.
+    public let strings: SemanticAccessibilityStrings
 
     public init?(_ plan: SemanticCompoundCompositionPlan, availableWidth: Double,
-        attachments: [PreparedNodeID: NativeInlineAttachment] = [:]) throws {
+        attachments: [PreparedNodeID: NativeInlineAttachment] = [:],
+        strings: SemanticAccessibilityStrings = .english) throws {
         guard let prepared = try NativeSemanticSequenceRenderer.prepareFocused(
             plan, focusing: plan.root, availableWidth: availableWidth,
             attachments: attachments),
-            let initial = Self.makeSnapshot(plan: plan, preparation: prepared)
+            let initial = Self.makeSnapshot(plan: plan, preparation: prepared, strings: strings)
         else { return nil }
+        self.strings = strings
         self.plan = plan
         self.availableWidth = availableWidth
         self.attachments = attachments
@@ -87,7 +91,7 @@ public final class NativeSemanticReaderNavigation {
               let prepared = try NativeSemanticSequenceRenderer.prepareFocused(
                 plan, focusing: target, availableWidth: availableWidth,
                 attachments: scoped),
-              let next = Self.makeSnapshot(plan: plan, preparation: prepared)
+              let next = Self.makeSnapshot(plan: plan, preparation: prepared, strings: strings)
         else { return false }
         snapshot = next
         return true
@@ -96,7 +100,8 @@ public final class NativeSemanticReaderNavigation {
     /// Navigation descriptors come from the original semantic edges, not
     /// view order, displayed text or reconstructed numeric occurrence IDs.
     private static func directDestinations(in plan: SemanticCompoundCompositionPlan,
-        sequenceID: SemanticBlockSequenceID) -> [NativeSemanticNavigationDestination]? {
+        sequenceID: SemanticBlockSequenceID,
+        strings: SemanticAccessibilityStrings) -> [NativeSemanticNavigationDestination]? {
         guard let sequence = plan.sequence(sequenceID) else { return nil }
         let quoteCount = sequence.blocks.reduce(0) { count, block in
             if case .quote = block.content { return count + 1 }
@@ -120,7 +125,7 @@ public final class NativeSemanticReaderNavigation {
             case .quote(let geometry, let id):
                 guard geometry.blockID == block.id, id == .quote(block.id) else { return nil }
                 quoteOrdinal += 1
-                let title = quoteCount > 1 ? "Quote \(quoteOrdinal)" : "Quote"
+                let title = strings.readerQuote(ordinal: quoteCount > 1 ? quoteOrdinal : nil)
                 guard append(id, owner: block.id, title: title) else { return nil }
             case .list(let geometry, let ids):
                 guard geometry.blockID == block.id,
@@ -131,9 +136,9 @@ public final class NativeSemanticReaderNavigation {
                     let title: String
                     switch item.originalMarker {
                     case .ordered:
-                        title = "Item " + item.originalMarker.text
+                        title = strings.readerItem(marker: item.originalMarker.text)
                     case .bullet:
-                        title = "Item \(offset + 1)"
+                        title = strings.readerItem(number: offset + 1)
                     }
                     guard append(id, owner: block.id, title: title) else { return nil }
                 }
@@ -146,7 +151,8 @@ public final class NativeSemanticReaderNavigation {
     }
 
     private static func makeSnapshot(plan: SemanticCompoundCompositionPlan,
-        preparation: NativeSemanticFocusedPreparation) -> NativeSemanticNavigationSnapshot? {
+        preparation: NativeSemanticFocusedPreparation,
+        strings: SemanticAccessibilityStrings) -> NativeSemanticNavigationSnapshot? {
         guard preparation.revision == plan.revision,
               preparation.selection == plan.selection, preparation.documentRoot == plan.root,
               let original = plan.sequence(preparation.focus),
@@ -156,16 +162,17 @@ public final class NativeSemanticReaderNavigation {
               original.breadcrumbs.last == preparation.focus else { return nil }
 
         var breadcrumbs: [NativeSemanticNavigationDestination] = [
-            .init(id: plan.root, containerBlockID: nil, title: "Document")
+            .init(id: plan.root, containerBlockID: nil, title: strings.readerDocument)
         ]
         for id in original.breadcrumbs.dropFirst() {
             guard let parent = breadcrumbs.last?.id,
-                  let offered = directDestinations(in: plan, sequenceID: parent),
+                  let offered = directDestinations(in: plan, sequenceID: parent, strings: strings),
                   let destination = offered.first(where: { $0.id == id }) else { return nil }
             breadcrumbs.append(destination)
         }
 
-        guard let destinations = directDestinations(in: plan, sequenceID: preparation.focus),
+        guard let destinations = directDestinations(in: plan, sequenceID: preparation.focus,
+                strings: strings),
               destinations.allSatisfy({ preparation.sequence($0.id) != nil }) else { return nil }
         return .init(token: UUID(), preparation: preparation,
             breadcrumbs: breadcrumbs, destinations: destinations)
@@ -233,6 +240,7 @@ public final class NativeSemanticReaderNavigation {
 public struct NativeSemanticReaderNavigationView: View {
     public let session: NativeSemanticReaderNavigation
     @State private var refusedToken: UUID?
+    private var strings: SemanticAccessibilityStrings { session.strings }
 
     public init(session: NativeSemanticReaderNavigation) {
         self.session = session
@@ -247,12 +255,12 @@ public struct NativeSemanticReaderNavigationView: View {
                         Button {
                             perform(.back, from: current.token)
                         } label: {
-                            Label("Back", systemImage: "chevron.left")
+                            Label(strings.readerBack, systemImage: "chevron.left")
                                 .frame(minHeight: 44)
                         }
                         .buttonStyle(.borderless)
                         .disabled(!current.canGoBack)
-                        .accessibilityLabel(Text("Back to parent"))
+                        .accessibilityLabel(Text(verbatim: strings.readerBackToParent))
 
                         ForEach(current.breadcrumbs) { crumb in
                             if crumb.id != current.breadcrumbs.first?.id {
@@ -272,7 +280,7 @@ public struct NativeSemanticReaderNavigationView: View {
                                     Text(verbatim: crumb.title).frame(minHeight: 44)
                                 }
                                 .buttonStyle(.borderless)
-                                .accessibilityHint(Text("Return to this reading level"))
+                                .accessibilityHint(Text(verbatim: strings.readerReturnHint))
                             }
                         }
                     }
@@ -280,7 +288,7 @@ public struct NativeSemanticReaderNavigationView: View {
 
                 if !current.destinations.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Focus on")
+                        Text(verbatim: strings.readerFocusOn)
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
                         boundedRow {
@@ -297,7 +305,7 @@ public struct NativeSemanticReaderNavigationView: View {
                                         .frame(minHeight: 44)
                                     }
                                     .buttonStyle(.bordered)
-                                    .accessibilityHint(Text("Read at the full reader width"))
+                                    .accessibilityHint(Text(verbatim: strings.readerFocusHint))
                                 }
                             }
                         }
@@ -305,7 +313,7 @@ public struct NativeSemanticReaderNavigationView: View {
                 }
 
                 if refusedToken == current.token {
-                    Text("This focus could not be opened. Current reading level retained.")
+                    Text(verbatim: strings.readerFocusRefused)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -316,7 +324,7 @@ public struct NativeSemanticReaderNavigationView: View {
         } else {
             // The initializer and transitions admit a complete snapshot.
             // If that invariant is ever violated, fail visibly.
-            Text("Prepared reading level unavailable")
+            Text(verbatim: strings.readerUnavailable)
                 .foregroundStyle(.secondary)
         }
     }
