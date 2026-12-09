@@ -91,9 +91,6 @@ public final class NativeImageResources {
         self.images = images
     }
 
-    func matches(_ document: NativeMarkdownDocument) -> Bool {
-        matches(source: document.source)
-    }
 
     func matches(source: String) -> Bool {
         sourceBytes.elementsEqual(source.utf8)

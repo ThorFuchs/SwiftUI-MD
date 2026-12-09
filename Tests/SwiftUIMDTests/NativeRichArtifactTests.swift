@@ -44,29 +44,3 @@ private func testPDF(width: CGFloat = 40, height: CGFloat = 30) throws -> Data {
     #expect(art.inlineMetrics == nil)
     #expect(throws: RichArtifactError.invalidInlineMetrics) { try art.inlineAttachment(label: "x") }
 }
-
-@Test @MainActor func nativeRichOccurrencesRetainRevisionAndRecursiveOrder() throws {
-    let source = """
-    ```math
-    a
-    ```
-
-    > ```mermaid
-    > graph LR
-    >   A --> B
-    > ```
-
-    - item
-
-      ```math
-      b
-      ```
-    """
-    let prepared = try MarkdownPreparer().prepare(source)
-    let document = NativeMarkdownRenderer.prepare(prepared)
-    let found = document.richOccurrences
-    #expect(found.map(\.source.kind) == [.mathDisplay, .mermaid, .mathDisplay])
-    #expect(found.map(\.source.source) == ["a\n", "graph LR\n  A --> B\n", "b\n"])
-    #expect(Set(found.map(\.id)).count == 3)
-    #expect(found.allSatisfy { $0.id.revision == document.revision })
-}

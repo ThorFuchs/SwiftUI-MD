@@ -3,6 +3,20 @@ import Foundation
 import SwiftUI
 import SwiftUIMDCore
 
+/// Bind only completed artifacts to exact source occurrences. Producer failure
+/// stays visible as the original code plus a short diagnostic.
+public enum NativeRichResolution: Sendable {
+    case ready(NativeRichPDF)
+    case failed(RichArtifactSource, String)
+
+    public var source: RichArtifactSource {
+        switch self {
+        case .ready(let art): art.request.content
+        case .failed(let source, _): source
+        }
+    }
+}
+
 /// Sendable block-artwork selection carried to leaf views of one revision.
 struct NativeSemanticBlockArtwork: Sendable {
     let revision: UUID

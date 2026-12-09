@@ -53,3 +53,40 @@ nonisolated context` (`SemanticFixtureSupport.swift:35`, `:42`). The
 presentation value is `@MainActor`; the helpers `semanticRoot`,
 `semanticQuoteChildren` and the NR08D `FixtureBlocks.init` are now
 `@MainActor`. Test-only change, no assertion changed.
+
+## 7c.4b — legacy deletion
+
+Every consumer is already on the semantic session (7c.3, 7c.4a), so this
+step only deletes code and migrates the remaining shared types.
+
+**Sources deleted.**
+- `MarkdownPresentationSession`, `NativeMarkdownRenderer` and `NativeMarkdownStyle`.
+- `NativeCompoundBlocks` and `NativeCodeHighlightSession`.
+- `NativeInlineMathPresentation`, `NativeRichBlockBindings` and `NativeDocumentImages`.
+- `Blocks/{CodeBlockView, DeferredBlockView, NativeListView, NativeQuoteView, NativeTableView, ParagraphView, ThematicBreakView}`.
+- `NativeRichDocumentSession` and `RichDocumentIdentity` (from `NativeRichMarkdownView.swift`).
+- The `MarkdownView(document:)` initializer.
+
+**Moved, not changed.**
+- `NativeRichResolution` now lives in `NativeSemanticRichArtwork.swift`.
+- `NativeStandaloneImage`, the image-resources environment key and `nativeImageResources(_:)` now live in `NativeSemanticImages.swift`.
+- `NativeCodeHighlighting.swift` keeps only `NativeCodeScopeStyle`, `NativeCodeTheme` and `NativeCodeHighlightOptions`.
+
+**Narrowed.**
+- `NativeRasterImage.matches(_ document:)` is removed.
+- `NativeInlineText` no longer carries a legacy math plan, and `MarkdownInlineView` reads no legacy environment values.
+- `NativeSemanticTable` drops the unused `inlineMath:` parameter.
+- The sequence presentation now resets only `nativeImageResources`.
+
+**Tests deleted with the code they exercised.**
+- Whole files: `MarkdownPresentationSessionTests`, `NativeBlockRenderingTests`, `NativeCodeHighlightTests`, `NativeCompoundRenderingTests`, `NativeMathIntegrationTests` and `NativeRichLifecycleTests`.
+- `NativeImagePresentationTests` keeps only its raster-admission bound test.
+- `NativeRichArtifactTests` keeps its first two (provider-neutral) tests.
+- The math case of `NativeSemanticTableCompositionTests` now binds through `attachments:`. A foreign-revision binding is rejected with `unknownOccurrence`.
+
+The semantic equivalents of the deleted tests are in the NR09B.7a–7c slices and in the 7c.4a ports. The native root inventory in `Scripts/verify-nr09b-context.py` drops from 109 to 74; portable Core stays at 112. The README documents only the semantic API.
+
+**Limitations.**
+- The deletion is checked on Linux with the portable build, a syntax parse of every native file and a symbol scan.
+- SwiftUI compilation and native tests are confirmed only by the macOS CI of this commit.
+- Historical NR0x documents still name the removed types; they remain evidence, not API documentation.

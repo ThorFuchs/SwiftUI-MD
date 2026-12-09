@@ -67,3 +67,27 @@ extension EnvironmentValues {
         set { self[NativeSemanticImagesKey.self] = newValue }
     }
 }
+
+public struct NativeStandaloneImage {
+    public let image: NativeRasterImage
+    public let label: String
+}
+
+private struct NativeImageResourcesKey: EnvironmentKey {
+    static let defaultValue: NativeImageResources? = nil
+}
+
+extension EnvironmentValues {
+    var nativeImageResources: NativeImageResources? {
+        get { self[NativeImageResourcesKey.self] }
+        set { self[NativeImageResourcesKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Opt in to a host-owned catalog for one exact source. Omitting it
+    /// preserves literal image labels; no default resource authority.
+    public func nativeImageResources(_ resources: NativeImageResources?) -> some View {
+        environment(\.nativeImageResources, resources)
+    }
+}

@@ -1,0 +1,15 @@
+{
+  "originHash" : "7ea8eecbe4a4f413a763559247a8d63c796581c57adc580ec09893b2efd03bb7",
+  "pins" : [
+    {
+      "identity" : "swift-gfm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ThorFuchs/Swift-GFM.git",
+      "state" : {
+        "revision" : "56b02dc07cc07f143e4886c38ff521a2299e5dfd",
+        "version" : "1.2.0"
+      }
+    }
+  ],
+  "version" : 3
+}

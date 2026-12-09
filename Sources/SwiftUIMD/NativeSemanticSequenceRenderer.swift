@@ -494,13 +494,9 @@ private struct NativeSemanticSequencePresentation: View {
             .environment(\.nativeSemanticCodeHighlights, codeHighlights)
             .environment(\.nativeSemanticBlockArtwork, blockArtwork)
             .environment(\.nativeSemanticImages, images)
-            // The immutable preparation is the sole binding authority in
-            // this slice. No inherited legacy provider state can rebind it.
-            .nativeRichArtifacts([:])
-            .nativeRichInlineMath(nil)
+            // The immutable preparation is the sole binding authority; a
+            // host catalog in the environment cannot rebind it.
             .nativeImageResources(nil)
-            .nativePreparedImages(nil)
-            .nativeCodeHighlights(nil)
             .environment(\.layoutDirection, .leftToRight)
             .textSelection(.disabled)
     }

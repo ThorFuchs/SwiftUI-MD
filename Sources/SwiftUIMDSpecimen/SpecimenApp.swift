@@ -33,7 +33,7 @@ private struct Specimen {
 
     ```swift
     let document = try MarkdownPreparer().prepare(source)
-    let presentation = NativeMarkdownRenderer.prepare(document)
+    let view = MarkdownView(markdown: source)
     ```
 
     ---

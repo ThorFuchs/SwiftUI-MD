@@ -55,3 +55,12 @@ No dependency, pin or platform floor changes.
 
 GREEN honors the host style and derives the mode from the color scheme.
 The native result is confirmed only by macOS CI.
+
+## Observed CI evidence
+
+- RED `575b310` and GREEN `a832b4d` both failed to compile on macOS. The
+  cause was the NR09B.7c.2 witness's missing `@testable` import, which is
+  outside this slice. Because of this, the RED test failure was not
+  observed in CI.
+- `6cd05da` (that import fix, containing this GREEN) is green on macOS and
+  Linux, including all adapter, specimen and NR08D steps.
