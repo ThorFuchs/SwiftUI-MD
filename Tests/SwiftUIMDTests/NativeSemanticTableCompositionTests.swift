@@ -4,14 +4,15 @@ import SwiftUI
 @testable import SwiftUIMD
 import SwiftUIMDCore
 import Testing
+import CoreGraphics
+import ImageIO
+import UniformTypeIdentifiers
 #if os(macOS)
 import AppKit
-import CoreGraphics
 #endif
 
 private typealias TNC = SemanticStyleContract
 
-#if os(macOS)
 private func compositionTableStyle(explicitCells: Bool = false,
     profile: TNC.ThemeRoleProfile = .markdownV2) throws -> SemanticStyleSelection {
     func px(_ n: Double) -> TNC.ResolvedLength { .init(value: n, unit: .px)! }
@@ -98,9 +99,13 @@ private func retainTableCompositionPNG(_ image: CGImage, name: String) throws {
     guard let path = ProcessInfo.processInfo.environment["SWIFTUIMD_NATIVE_EVIDENCE_DIR"] else { return }
     let dir = URL(fileURLWithPath: path, isDirectory: true)
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-    let data = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
-    try data.write(to: dir.appendingPathComponent("nr09b6c1-" + name + ".png"), options: .atomic)
+    let url = dir.appendingPathComponent("nr09b6c1-" + name + ".png")
+    let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
+    CGImageDestinationAddImage(destination, image, nil)
+    #expect(CGImageDestinationFinalize(destination))
 }
+
+#if os(macOS)
 
 @Test @MainActor func nr09bNativeTableMeasuresSharedTracksAndAdmitsExactCellImageBindings() throws {
     _ = NSApplication.shared
@@ -212,7 +217,9 @@ private func retainTableCompositionPNG(_ image: CGImage, name: String) throws {
 #endif
 
 @Test @MainActor func nr09bNativeTableConsumesExactResolvedMathPresentation() throws {
+    #if os(macOS)
     _ = NSApplication.shared
+    #endif
     let source = "| Formula | Other |\n| --- | --- |\n| Before $x^2$ after | literal |\n"
     let doc = PreparedDisplayDocument(try MarkdownPreparer().prepare(
         source, mathRecognition: .enabledIncludingTableCells))

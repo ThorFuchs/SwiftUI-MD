@@ -6,11 +6,13 @@ Console output of parallel tests can lose bytes on CI runners, so this reads
 the result file instead: `swift test --xunit-output` (`*-swift-testing.xml`)
 or an Xcode result bundle summary exported as JSON test nodes.
 
-usage: verify-test-results.py xunit RESULT.xml MODULE=TESTDIR [MODULE=TESTDIR ...]
-       verify-test-results.py xcresult TESTS.json MODULE=TESTDIR [...]
+usage: verify-test-results.py [--ios] xunit RESULT.xml MODULE=TESTDIR [MODULE=TESTDIR ...]
+       verify-test-results.py [--ios] xcresult TESTS.json MODULE=TESTDIR [...]
 
 Every `@Test func` in each TESTDIR must appear exactly once for its MODULE,
-passed; no other test, failure, error or skip is admitted.
+passed; no other test, failure, error or skip is admitted. With --ios, code
+inside `#if os(macOS)` (up to its `#else`/`#endif`) is not compiled and its
+tests are not expected.
 """
 import collections
 import json
@@ -27,10 +29,35 @@ def require(condition, message):
         raise SystemExit("FAIL: " + message)
 
 
+def compiled(text, ios):
+    """Drop `#if os(macOS)` regions for iOS; any other condition is refused."""
+    if not ios:
+        return text
+    kept, stack = [], []
+    for line in text.splitlines(keepends=True):
+        directive = line.strip()
+        if directive.startswith("#if"):
+            require(directive == "#if os(macOS)", "unsupported condition: " + directive)
+            stack.append(False)
+        elif directive.startswith("#else"):
+            require(stack, "unbalanced #else")
+            stack[-1] = not stack[-1]
+        elif directive.startswith("#endif"):
+            require(stack, "unbalanced #endif")
+            stack.pop()
+        elif all(stack):
+            kept.append(line)
+    require(not stack, "unterminated #if")
+    return "".join(kept)
+
+
+IOS = False
+
+
 def inventory(directory):
     names = []
     for path in sorted((ROOT / directory).rglob("*.swift")):
-        names += re.findall(r"@Test(?:\s+@\w+)*\s+func\s+(\w+)\s*\(", path.read_text())
+        names += re.findall(r"@Test(?:\s+@\w+)*\s+func\s+(\w+)\s*\(", compiled(path.read_text(), IOS))
     require(names, f"no @Test functions in {directory}")
     require(len(names) == len(set(names)), f"duplicate test names in {directory}")
     return set(names)
@@ -67,6 +94,9 @@ def from_xcresult(path):
 
 
 def main(argv):
+    global IOS
+    if argv and argv[0] == "--ios":
+        IOS, argv = True, argv[1:]
     mode, path, *specs = argv
     require(mode in ("xunit", "xcresult") and specs, __doc__)
     results = from_xunit(path) if mode == "xunit" else from_xcresult(path)

@@ -116,7 +116,7 @@ jobs:
           path: source
       - name: Verify exact iOS 18 test inventory
         run: |
-          python3 -I source/Scripts/verify-test-results.py xcresult "$RUNNER_TEMP/evidence/ios18-tests.json" \
+          python3 -I source/Scripts/verify-test-results.py --ios xcresult "$RUNNER_TEMP/evidence/ios18-tests.json" \
             SwiftUIMDCoreTests=Tests/SwiftUIMDCoreTests SwiftUIMDTests=Tests/SwiftUIMDTests
       - name: Retain iOS 18 evidence
         if: always()
