@@ -71,6 +71,7 @@ public enum NativeSemanticTableRenderer {
         guard columns > 0, columns <= SemanticTableTrackLayout.maximumColumns,
               raw.rows.count <= maximumCells / columns,
               raw.rows.count == geometry.rows.count else { return nil }
+        let cellAccessibility = raw.cellAccessibility
         var runIDs = Set<PreparedNodeID>()
         for (row, resolved) in zip(raw.rows, geometry.rows) {
             guard row.id == resolved.id, row.cells.count == columns,
@@ -148,7 +149,7 @@ public enum NativeSemanticTableRenderer {
                 rowHeight = max(rowHeight, height + padY)
                 prepared.append(.init(geometry: cell.geometry, paint: cell.paint,
                     widthPoints: width, measuredHeightPoints: height,
-                    accessibility: nil, // NR09C.4 RED stub
+                    accessibility: cellAccessibility[cell.geometry.id],
                     surfaceView: cell.surface))
             }
             guard rowHeight.isFinite, rowHeight > 0,
@@ -191,6 +192,22 @@ public enum NativeSemanticTableRenderer {
               width <= maximum, height <= maximum else { return nil }
         return (width, height)
         #endif
+    }
+}
+
+/// NR09C.4: the cell is one element; its position is read after its text.
+private struct NativeSemanticTableCellAccessibilityModifier: ViewModifier {
+    let value: SemanticTableCellAccessibility?
+    @Environment(\.nativeSemanticStrings) private var strings
+
+    func body(content: Content) -> some View {
+        if let value {
+            content
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(Text(verbatim: strings.describe(value)))
+        } else {
+            content
+        }
     }
 }
 
@@ -257,6 +274,7 @@ public struct NativeSemanticTableContentView: View {
                             .frame(width: CGFloat(cell.widthPoints), height: CGFloat(row.heightPoints),
                                 alignment: cell.geometry.alignment.nativeTableFrameAlignment)
                             .background(cell.surfaceView)
+                            .modifier(NativeSemanticTableCellAccessibilityModifier(value: cell.accessibility))
                             .accessibilityAddTraits(row.geometry.isHeader ? .isHeader : [])
                     }
                 }

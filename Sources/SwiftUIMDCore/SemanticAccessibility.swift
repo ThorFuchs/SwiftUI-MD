@@ -44,7 +44,20 @@ extension TableDisplayProjection {
 
     /// Every actual cell keyed by its id (NR09C.4).
     public var cellAccessibility: [PreparedNodeID: SemanticTableCellAccessibility] {
-        [:] // NR09C.4 RED stub
+        let headerRow = rows.first(where: \.isHeader)
+        var headers: [Int: String] = [:]
+        for cell in headerRow?.cells ?? [] {
+            let name = cell.content.plainText.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !name.isEmpty { headers[cell.column] = String(name.prefix(Self.maximumSpokenHeaderLength)) }
+        }
+        var result: [PreparedNodeID: SemanticTableCellAccessibility] = [:]
+        for (rowIndex, row) in rows.enumerated() {
+            for cell in row.cells {
+                result[cell.id] = .init(row: rowIndex + 1, column: cell.column + 1,
+                    isHeader: row.isHeader, columnHeader: row.isHeader ? nil : headers[cell.column])
+            }
+        }
+        return result
     }
 }
 

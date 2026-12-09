@@ -65,6 +65,7 @@ struct NativeSemanticSourceContent: View {
     var navigator: (any NativeDocumentNavigator)? = nil
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
+    private var strings: SemanticAccessibilityStrings { .init(localeIdentifier: locale.identifier) }
     @Environment(\.nativeImageResources) private var resources
     @State private var session = NativeSemanticDocumentSession()
     @State private var width: Double = 0
@@ -80,22 +81,22 @@ struct NativeSemanticSourceContent: View {
     @ViewBuilder private var content: some View {
         switch request {
         case .failure(let error):
-            NativeSemanticSourceFailure(reason: String(describing: error), source: source)
+            NativeSemanticSourceFailure(reason: String(describing: error), source: source, strings: strings)
         case .success(let request):
             let inputs = NativeSemanticSourceRequest.inputs(request, colorScheme: colorScheme,
                 width: width, resources: resources, highlighting: highlighting,
                 richProvider: richProvider, mathPointSize: mathPointSize, links: links,
                 navigator: navigator,
-                language: SemanticAccessibilityStrings(localeIdentifier: locale.identifier).language)
+                language: strings.language)
             Group {
                 switch session.phase(for: inputs) {
                 case .idle, .loading:
-                    ProgressView("Preparing Markdown…")
+                    ProgressView { Text(verbatim: strings.preparingDocument) }
                         .frame(maxWidth: .infinity, alignment: .leading)
                 case .ready(let presentation):
                     NativeSemanticPresentationView(presentation: presentation, layout: layout)
                 case .failed(let reason):
-                    NativeSemanticSourceFailure(reason: reason, source: source)
+                    NativeSemanticSourceFailure(reason: reason, source: source, strings: strings)
                 }
             }
             .task(id: inputs) {
@@ -113,17 +114,20 @@ struct NativeSemanticSourceContent: View {
 private struct NativeSemanticSourceFailure: View {
     let reason: String
     let source: String
+    let strings: SemanticAccessibilityStrings
 
     var body: some View {
         let preview = String(source.prefix(4096))
         VStack(alignment: .leading, spacing: 8) {
-            Label("Markdown preparation failed", systemImage: "exclamationmark.triangle")
+            Label { Text(verbatim: strings.preparationFailed) } icon: {
+                Image(systemName: "exclamationmark.triangle")
+            }
                 .font(.headline)
             Text(verbatim: reason).font(.caption)
             Text(verbatim: preview).font(.system(.body, design: .monospaced))
                 .fixedSize(horizontal: false, vertical: true)
             if source.count > preview.count {
-                Text("Source preview truncated; original request retained.").font(.caption)
+                Text(verbatim: strings.sourcePreviewTruncated).font(.caption)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
