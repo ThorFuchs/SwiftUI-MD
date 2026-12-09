@@ -90,3 +90,7 @@ The tests here verify the prepared semantics, not VoiceOver output.
     `A Image, badge and Formula, \frac{1}{2}, again Formula, \frac{1}{2}.`
   - Unbound and failed formulas still read as their delimited source. Those
     assertions are unchanged.
+- CI on `feace22`:
+  - `core (ubuntu-24.04)`: success.
+  - `core (xcode-27)`: success. Core 114/114, native 83/83 (including the
+    four `nr09c2*` tests), with all adapters and NR08D qualification green.
