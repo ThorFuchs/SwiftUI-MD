@@ -7,6 +7,8 @@ import SwiftUIMDCore
 public enum NativeSemanticLeafFallbackReason: Equatable, Sendable {
     case deferredSemanticLeaf
     case legacyTableProfile
+    /// V1 code/rule/display-math leaves until V1 retirement (NR09B.7).
+    case legacyProfile
 }
 
 /// One prepared native block at its original semantic occurrence.
@@ -18,6 +20,9 @@ public struct NativeSemanticSequenceBlock: Identifiable {
         case table(NativeSemanticTablePreparation)
         case quote(NativeSemanticQuotePlacement)
         case list(NativeSemanticListPlacement)
+        case code(NativeSemanticCodeBlockPreparation)
+        case rule(NativeSemanticRulePreparation)
+        case displayMath(NativeSemanticDisplayMathPreparation)
         case legacy(NativeMarkdownBlock, reason: NativeSemanticLeafFallbackReason)
     }
 
@@ -285,10 +290,14 @@ public enum NativeSemanticSequenceRenderer {
                             reason: .legacyTableProfile)
                     }
 
-                case (.leaf, .code), (.leaf, .mathDisplay),
-                     (.leaf, .thematicBreak), (.leaf, .deferred):
+                case (.leaf, .code), (.leaf, .mathDisplay), (.leaf, .thematicBreak):
+                    // RED: semantic leaves are not yet wired.
+                    content = .legacy(NativeMarkdownRenderer.prepare(entry.block, style: fallbackStyle),
+                        reason: .deferredSemanticLeaf)
+
+                case (.leaf, .deferred):
                     // Explicit legacy disposition, not a claim that the
-                    // semantic code/math/rule/endnote renderers are complete.
+                    // semantic endnote/raw HTML renderers are complete.
                     content = .legacy(NativeMarkdownRenderer.prepare(entry.block, style: fallbackStyle),
                         reason: .deferredSemanticLeaf)
 
@@ -439,6 +448,12 @@ private struct NativeSemanticSequenceBlockContent: View {
             NativeSemanticListPlacementView(preparation: list) { id in
                 NativeSemanticSequenceContent(sequences: sequences, id: id)
             }
+        case .code(let code):
+            NativeSemanticCodeBlockView(preparation: code)
+        case .rule(let rule):
+            NativeSemanticRuleView(preparation: rule)
+        case .displayMath(let math):
+            NativeSemanticDisplayMathView(preparation: math)
         case .legacy(let fallback, _):
             MarkdownBlockView(block: fallback)
                 .padding(.top, CGFloat(fallback.spacing.before))

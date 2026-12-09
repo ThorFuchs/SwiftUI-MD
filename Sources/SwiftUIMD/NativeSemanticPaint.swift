@@ -30,7 +30,7 @@ public struct NativeSemanticPaintPreparation {
 
 /// Convert admitted opaque RGB channels explicitly in native sRGB.
 /// Not a color-scheme-dependent semantic system color.
-private func nativePaintColor(_ color: SemanticStyleContract.ResolvedThemeColor) -> Color {
+func nativePaintColor(_ color: SemanticStyleContract.ResolvedThemeColor) -> Color {
     let rgb = color.rgb
     return Color(.sRGB, red: Double((rgb >> 16) & 255) / 255,
         green: Double((rgb >> 8) & 255) / 255, blue: Double(rgb & 255) / 255)
