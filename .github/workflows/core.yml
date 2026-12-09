@@ -213,7 +213,8 @@ jobs:
           set -euo pipefail
           SG="$RUNNER_TEMP/symbolgraphs"
           rm -rf "$SG" && mkdir -p "$SG/only"
-          if [ "$RUNNER_OS" = macOS ]; then MODULE=SwiftUIMD; DOCC="xcrun docc"; else MODULE=SwiftUIMDCore; DOCC="$(dirname "$(command -v swift)")/docc"; fi
+          if [ "$RUNNER_OS" = macOS ]; then MODULE=SwiftUIMD; DOCC="xcrun docc"; else MODULE=SwiftUIMDCore; DOCC="$(dirname "$(readlink -f "$(command -v swift)")")/docc"; fi
+          echo "DocC: $DOCC"; $DOCC --help >/dev/null
           # A fresh scratch build always emits the graphs (no stale incremental skip).
           swift build --scratch-path "$SG/build" --target "$MODULE" -Xswiftc -emit-symbol-graph -Xswiftc -emit-symbol-graph-dir \
             -Xswiftc "$SG" -Xswiftc -symbol-graph-minimum-access-level -Xswiftc public
