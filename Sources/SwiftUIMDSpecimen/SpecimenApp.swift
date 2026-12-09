@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #if os(macOS)
+import SwiftGFM
 import SwiftUI
 import SwiftUIMD
 import SwiftUIMDCore
@@ -77,9 +78,69 @@ private struct Specimen {
     [docs]: https://example.org/manual
     """
 
+    /// NR09C owner review: links, accessibility semantics, endnote
+    /// navigation and localization in one document.
+    static let review = """
+    # Accessibility review
+
+    Links: an admitted [secure guide](https://example.org/guide "Guide"), a refused [mail link](mailto:someone@example.org) and an invalid [broken link](<a b>). The renderer never opens any of them itself.
+
+    ## Semantics
+
+    - [x] A finished task
+    - [ ] An open task
+    - A plain item
+
+    1. First numbered item
+    2. Second numbered item
+
+    | Feature | Spoken as |
+    | :--- | :--- |
+    | Heading | header with level |
+    | Table | summary with rows and columns |
+
+    $$
+    E = mc^2
+    $$
+
+    Inline formula $a^2 + b^2$ and an image without a catalog: ![diagram](/diagram.png).
+
+    ---
+
+    ## Endnotes
+
+    The first claim[^one] and a second claim[^two] each have a note. The first note is cited again[^one].
+
+    > A quoted citation[^two] inside a quote.
+
+    [^one]: The first note, referenced twice.
+
+    [^two]: The second note, referenced twice.
+    """
+
     static let largeSource = (0..<1500).map { i in
         "## Section \(i)\n\nA **prepared** paragraph with `code` and a [reference][ref].\n\n"
     }.joined() + "[ref]: /manual\n"
+}
+
+/// NR09C host for the owner review: admits https links only, reports
+/// activations instead of opening them and performs endnote navigation
+/// through the surrounding ScrollViewReader.
+@Observable @MainActor
+private final class ReviewHost: NativeLinkAuthority, NativeDocumentNavigator {
+    var lastEvent = "No activation yet"
+    var pending: NativeSemanticAnchor?
+
+    func admits(_ link: SemanticLinkOccurrence) -> Bool { link.url?.scheme == "https" }
+    func activate(_ link: SemanticLinkOccurrence) { lastEvent = "Activated \(link.destination)" }
+    func reveal(_ request: NativeSemanticNavigationRequest) {
+        switch request {
+        case .endnote(let number, _): lastEvent = "Jump to footnote \(number)"
+        case .reference(let number, let ordinal, _):
+            lastEvent = "Back to reference \(ordinal) of footnote \(number)"
+        }
+        pending = request.anchor
+    }
 }
 
 private struct SpecimenView: View {
@@ -88,6 +149,9 @@ private struct SpecimenView: View {
     @State private var editorial = true
     @State private var large = false
     @State private var showAttachments = true
+    @State private var review = false
+    @State private var language = "system"
+    @State private var host = ReviewHost()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -97,8 +161,18 @@ private struct SpecimenView: View {
                     Text("NR06 · Baseline-aware native attachments").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
+                Toggle("Review", isOn: $review)
+                    .toggleStyle(.switch)
+                Picker("Language", selection: $language) {
+                    Text("System").tag("system")
+                    Text("English").tag("en")
+                    Text("Deutsch").tag("de")
+                }
+                .frame(width: 150)
+                .disabled(!review)
                 Toggle("Attachments", isOn: $showAttachments)
                     .toggleStyle(.switch)
+                    .disabled(review)
                 Toggle("Large", isOn: $large)
                     .toggleStyle(.switch)
                     .disabled(showAttachments)
@@ -115,9 +189,23 @@ private struct SpecimenView: View {
             }
             .padding(16)
             Divider()
+            if review {
+                Text(verbatim: host.lastEvent)
+                    .font(.caption.monospaced())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16).padding(.vertical, 6)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+            ScrollViewReader { proxy in
             ScrollView {
                 Group {
-                    if showAttachments {
+                    if review {
+                        MarkdownView(markdown: Specimen.review,
+                                     configuration: MarkdownConfiguration(extensions: .gfm, options: [.footnotes]),
+                                     mathRecognition: .enabled,
+                                     links: host, navigator: host)
+                            .environment(\.locale, language == "system" ? Locale.current : Locale(identifier: language))
+                    } else if showAttachments {
                         switch attachment {
                         case .success(let value):
                             VStack(alignment: .leading, spacing: 18) {
@@ -146,6 +234,12 @@ private struct SpecimenView: View {
                     .padding(20)
             }
             .background(.quaternary.opacity(0.35))
+            .onChange(of: host.pending) { _, anchor in
+                guard let anchor else { return }
+                withAnimation { proxy.scrollTo(anchor, anchor: .top) }
+                host.pending = nil
+            }
+            }
         }
         .frame(minWidth: 930, minHeight: 460)
     }
