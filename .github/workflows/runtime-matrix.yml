@@ -43,8 +43,9 @@ jobs:
           set -o pipefail
           export TOOLCHAINS="$(plutil -extract CFBundleIdentifier raw /Library/Developer/Toolchains/swift-6.4.3-RELEASE.xctoolchain/Info.plist)"
           swift --version | tee "$RUNNER_TEMP/evidence/macos15-swift-version.txt"
-          swift test 2>&1 | tee "$RUNNER_TEMP/evidence/macos15-root-tests.log"
-          python3 Scripts/verify-nr09b-context.py root "$RUNNER_TEMP/evidence/macos15-root-tests.log"
+          swift test --xunit-output "$RUNNER_TEMP/evidence/macos15-root.xml" 2>&1 | tee "$RUNNER_TEMP/evidence/macos15-root-tests.log"
+          python3 -I Scripts/verify-test-results.py xunit "$RUNNER_TEMP/evidence/macos15-root-swift-testing.xml" \
+            SwiftUIMDCoreTests=Tests/SwiftUIMDCoreTests SwiftUIMDTests=Tests/SwiftUIMDTests
       - name: Retain macOS 15 evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,7 +73,8 @@ jobs:
           set -o pipefail
           xcodebuild -version
           xcodebuild build-for-testing -scheme SwiftUI-MD-Package -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/derived" 2>&1 | tail -30
+            -derivedDataPath "$RUNNER_TEMP/derived" ARCHS=arm64 2>&1 | tee "$RUNNER_TEMP/ios-build.log" \
+            | grep -E "error:|\*\* .*(SUCCEEDED|FAILED)" 
           cd "$RUNNER_TEMP/derived/Build/Products"
           ls
           tar -czf "$RUNNER_TEMP/ios-products.tgz" .
@@ -106,6 +108,16 @@ jobs:
           xcodebuild test-without-building -xctestrun "$run" -destination "id=$udid" \
             -resultBundlePath "$RUNNER_TEMP/evidence/ios18.xcresult" 2>&1 | tee "$RUNNER_TEMP/evidence/ios18-tests.log" | tail -60
           xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/evidence/ios18.xcresult" --format json | tee "$RUNNER_TEMP/evidence/ios18-summary.json"
+          xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/evidence/ios18.xcresult" --format json > "$RUNNER_TEMP/evidence/ios18-tests.json"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: source
+      - name: Verify exact iOS 18 test inventory
+        run: |
+          python3 -I source/Scripts/verify-test-results.py xcresult "$RUNNER_TEMP/evidence/ios18-tests.json" \
+            SwiftUIMDCoreTests=Tests/SwiftUIMDCoreTests SwiftUIMDTests=Tests/SwiftUIMDTests
       - name: Retain iOS 18 evidence
         if: always()
         uses: actions/upload-artifact@v4
