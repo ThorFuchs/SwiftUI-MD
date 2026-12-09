@@ -413,19 +413,23 @@ public struct NativeSemanticFocusedSequenceView: View {
     public let preparation: NativeSemanticFocusedPreparation
     private let codeHighlights: NativeSemanticCodeHighlights?
     private let blockArtwork: NativeSemanticBlockArtwork?
+    private let images: NativeSemanticImages?
 
     /// Bindings of another revision are not bound.
     public init(preparation: NativeSemanticFocusedPreparation,
         codeHighlights: NativeSemanticCodeHighlights? = nil,
-        richArtwork: NativeSemanticRichArtwork? = nil) {
+        richArtwork: NativeSemanticRichArtwork? = nil,
+        images: NativeSemanticImages? = nil) {
         self.preparation = preparation
         self.codeHighlights = codeHighlights?.revision == preparation.revision ? codeHighlights : nil
         self.blockArtwork = richArtwork?.revision == preparation.revision ? richArtwork?.blocks : nil
+        self.images = images?.revision == preparation.revision ? images : nil
     }
 
     public var body: some View {
         NativeSemanticSequencePresentation(sequences: preparation.sequences,
-            id: preparation.focus, codeHighlights: codeHighlights, blockArtwork: blockArtwork)
+            id: preparation.focus, codeHighlights: codeHighlights, blockArtwork: blockArtwork,
+            images: images)
     }
 }
 
@@ -436,15 +440,18 @@ public struct NativeSemanticSequenceView: View {
     public let sequenceID: SemanticBlockSequenceID
     private let codeHighlights: NativeSemanticCodeHighlights?
     private let blockArtwork: NativeSemanticBlockArtwork?
+    private let images: NativeSemanticImages?
 
     /// Bindings of another revision are not bound.
     public init(preparation: NativeSemanticDocumentPreparation,
         codeHighlights: NativeSemanticCodeHighlights? = nil,
-        richArtwork: NativeSemanticRichArtwork? = nil) {
+        richArtwork: NativeSemanticRichArtwork? = nil,
+        images: NativeSemanticImages? = nil) {
         self.preparation = preparation
         self.sequenceID = preparation.root
         self.codeHighlights = codeHighlights?.revision == preparation.revision ? codeHighlights : nil
         self.blockArtwork = richArtwork?.revision == preparation.revision ? richArtwork?.blocks : nil
+        self.images = images?.revision == preparation.revision ? images : nil
     }
 
     /// Read-only structural focus on a sequence admitted by this exact
@@ -452,7 +459,8 @@ public struct NativeSemanticSequenceView: View {
     public init?(preparation: NativeSemanticDocumentPreparation,
         focusing sequenceID: SemanticBlockSequenceID,
         codeHighlights: NativeSemanticCodeHighlights? = nil,
-        richArtwork: NativeSemanticRichArtwork? = nil) {
+        richArtwork: NativeSemanticRichArtwork? = nil,
+        images: NativeSemanticImages? = nil) {
         // Membership in the immutable preparation is the authority.
         // Foreign revisions and unadmitted/deferred sequences have no entry.
         if case .footnote = sequenceID { return nil }
@@ -461,11 +469,12 @@ public struct NativeSemanticSequenceView: View {
         self.sequenceID = sequenceID
         self.codeHighlights = codeHighlights?.revision == preparation.revision ? codeHighlights : nil
         self.blockArtwork = richArtwork?.revision == preparation.revision ? richArtwork?.blocks : nil
+        self.images = images?.revision == preparation.revision ? images : nil
     }
 
     public var body: some View {
         NativeSemanticSequencePresentation(sequences: preparation.sequences, id: sequenceID,
-            codeHighlights: codeHighlights, blockArtwork: blockArtwork)
+            codeHighlights: codeHighlights, blockArtwork: blockArtwork, images: images)
     }
 }
 
@@ -477,11 +486,13 @@ private struct NativeSemanticSequencePresentation: View {
     let id: SemanticBlockSequenceID
     let codeHighlights: NativeSemanticCodeHighlights?
     let blockArtwork: NativeSemanticBlockArtwork?
+    let images: NativeSemanticImages?
 
     var body: some View {
         NativeSemanticSequenceContent(sequences: sequences, id: id)
             .environment(\.nativeSemanticCodeHighlights, codeHighlights)
             .environment(\.nativeSemanticBlockArtwork, blockArtwork)
+            .environment(\.nativeSemanticImages, images)
             // The immutable preparation is the sole binding authority in
             // this slice. No inherited legacy provider state can rebind it.
             .nativeRichArtifacts([:])
@@ -523,11 +534,21 @@ private struct NativeSemanticSequenceContent: View {
 private struct NativeSemanticSequenceBlockContent: View {
     let sequences: [SemanticBlockSequenceID: NativeSemanticSequencePlacement]
     let block: NativeSemanticSequenceBlock
+    @Environment(\.nativeSemanticImages) private var images
 
     @ViewBuilder var body: some View {
         switch block.content {
         case .paragraph(let paragraph):
-            NativeSemanticParagraphView(preparation: paragraph)
+            if let image = images?.standaloneImage(for: block.id) {
+                // NR09B.7b.3: responsive standalone block at the paragraph's
+                // admitted local spacing; the label stays accessible.
+                NativeRasterImageView(image: image.image, label: image.label)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, CGFloat(paragraph.vertical.geometry.spacing.before))
+                    .padding(.bottom, CGFloat(paragraph.vertical.geometry.spacing.after))
+            } else {
+                NativeSemanticParagraphView(preparation: paragraph)
+            }
         case .heading(let heading):
             NativeSemanticVerticalBlockView(preparation: heading)
         case .table(let table):

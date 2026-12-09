@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import SwiftUI
+import SwiftUIMDCore
+
+/// NR09B.7b.3: host-admitted still images bound to the actual image runs of
+/// one semantic plan (`SemanticCompoundCompositionPlan.imageOccurrences`).
+/// The catalog must belong to the exact prepared source. A sole unlinked
+/// paragraph image becomes a responsive standalone block; every other image
+/// becomes a measured inline reservation for the next semantic preparation.
+/// No URL/path inference, I/O or decoding happens here.
+@MainActor
+public final class NativeSemanticImages {
+    /// The established image attempt budget of the legacy presentation.
+    public static let maximumOccurrences = 32
+
+    public let revision: UUID
+    /// Pass to `NativeSemanticSequenceRenderer.prepare(_:availableWidth:attachments:)`,
+    /// merged with formula attachments (occurrence IDs are disjoint).
+    public let inlineAttachments: [PreparedNodeID: NativeInlineAttachment]
+    private let standalone: [PreparedNodeID: NativeStandaloneImage]
+
+    public var standaloneBlockIDs: Set<PreparedNodeID> { Set(standalone.keys) }
+
+    private init(revision: UUID, inlineAttachments: [PreparedNodeID: NativeInlineAttachment],
+        standalone: [PreparedNodeID: NativeStandaloneImage]) {
+        self.revision = revision
+        self.inlineAttachments = inlineAttachments
+        self.standalone = standalone
+    }
+
+    public static func prepare(resources: NativeImageResources, display: PreparedDisplayDocument,
+        plan: SemanticCompoundCompositionPlan) -> NativeSemanticImages {
+        // NR09B.7b.3 RED scaffold: no image is bound yet.
+        .init(revision: plan.revision, inlineAttachments: [:], standalone: [:])
+    }
+
+    /// Exact paragraph block of this revision; anything else stays text.
+    func standaloneImage(for blockID: PreparedNodeID) -> NativeStandaloneImage? {
+        guard blockID.revision == revision else { return nil }
+        return standalone[blockID]
+    }
+}
+
+private struct NativeSemanticImagesKey: EnvironmentKey {
+    static let defaultValue: NativeSemanticImages? = nil
+}
+
+extension EnvironmentValues {
+    var nativeSemanticImages: NativeSemanticImages? {
+        get { self[NativeSemanticImagesKey.self] }
+        set { self[NativeSemanticImagesKey.self] = newValue }
+    }
+}

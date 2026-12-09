@@ -15,9 +15,35 @@ public struct SemanticRichOccurrence: Sendable, Hashable {
     public let fallback: String
 }
 
+/// NR09B.7b.3: one actual image run of a semantic plan. Opaque parsed
+/// destination only; no URL, path or resource inference.
+public struct SemanticImageOccurrence: Sendable {
+    public let id: PreparedNodeID
+    /// The containing paragraph, heading or table block.
+    public let blockID: PreparedNodeID
+    public let reference: PreparedImageReference
+    /// The sole unlinked run of a paragraph: eligible for a responsive
+    /// standalone image block. Everything else is an inline reservation.
+    public let standalone: Bool
+}
+
 extension SemanticCompoundCompositionPlan {
-    /// Document order over the admitted plan: root first, each container's
-    /// retained child sequence in place, endnote bodies at the root suffix.
+    /// Leaf entries in document order: root first, each container's retained
+    /// child sequence in place, endnote bodies at the root suffix.
+    func forEachLeafInDocumentOrder(_ body: (SemanticCompoundBlockPlan) -> Void) {
+        func visit(_ id: SemanticBlockSequenceID) {
+            guard let sequence = sequence(id) else { return }
+            for entry in sequence.blocks {
+                switch entry.content {
+                case .quote(_, let child), .endnote(_, let child): visit(child)
+                case .list(_, let items): items.forEach(visit)
+                case .leaf: body(entry)
+                }
+            }
+        }
+        visit(root)
+    }
+
     /// The caller applies its own request budget.
     public var richOccurrences: [SemanticRichOccurrence] {
         var result: [SemanticRichOccurrence] = []
@@ -28,38 +54,30 @@ extension SemanticCompoundCompositionPlan {
                     fallback: formula.fallback))
             }
         }
-        func visit(_ id: SemanticBlockSequenceID) {
-            guard let sequence = sequence(id) else { return }
-            for entry in sequence.blocks {
-                switch entry.content {
-                case .quote(_, let child), .endnote(_, let child):
-                    visit(child)
-                    continue
-                case .list(_, let items):
-                    items.forEach(visit)
-                    continue
-                case .leaf:
-                    break
+        forEachLeafInDocumentOrder { entry in
+            switch entry.block.content {
+            case .paragraph(let text), .heading(_, let text):
+                inline(text)
+            case .table(let table):
+                for row in table.rows { for cell in row.cells { inline(cell.content) } }
+            case .mathDisplay(let formula):
+                result.append(.init(id: entry.id, source: .init(kind: .mathDisplay,
+                    source: formula.literal), placement: .block, fallback: formula.fallback))
+            case .code(let code):
+                if let source = RichArtifactSource(code: code) {
+                    result.append(.init(id: entry.id, source: source, placement: .block,
+                        fallback: code.literal))
                 }
-                switch entry.block.content {
-                case .paragraph(let text), .heading(_, let text):
-                    inline(text)
-                case .table(let table):
-                    for row in table.rows { for cell in row.cells { inline(cell.content) } }
-                case .mathDisplay(let formula):
-                    result.append(.init(id: entry.id, source: .init(kind: .mathDisplay,
-                        source: formula.literal), placement: .block, fallback: formula.fallback))
-                case .code(let code):
-                    if let source = RichArtifactSource(code: code) {
-                        result.append(.init(id: entry.id, source: source, placement: .block,
-                            fallback: code.literal))
-                    }
-                case .thematicBreak, .quote, .list, .deferred:
-                    break
-                }
+            case .thematicBreak, .quote, .list, .deferred:
+                break
             }
         }
-        visit(root)
         return result
+    }
+
+    /// Image runs in document order. The caller applies its own budget.
+    public var imageOccurrences: [SemanticImageOccurrence] {
+        // NR09B.7b.3 RED scaffold: no occurrence is collected yet.
+        []
     }
 }
