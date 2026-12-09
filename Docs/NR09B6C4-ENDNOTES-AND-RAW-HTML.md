@@ -44,7 +44,9 @@ Native: `nr09bSemanticEndnotesRenderNumberedBodiesAndSuperscriptReferences`
 (`nr09b6c4-endnotes.png`), `nr09bSemanticRawHTMLBlockShowsExactSourceInCodeTypography`
 (`nr09b6c4-raw-html.png`); updated
 `nr09bIntegratedRecursiveRendererRoutesExactAttachmentsAndRetainsFallbackLeaves`
-(raw HTML is now a semantic source leaf).
+(raw HTML is now a semantic source leaf) and
+`nr09bSemanticSequenceRendersCodeRuleAndMathWithoutLegacyLeaves` (its fixture's
+raw HTML block now counts as `.rawHTML`, legacy count 0).
 
 Inventories: portable 106 → 108, native 93 → 95.
 
@@ -53,3 +55,13 @@ Expected RED: portable 108 starts, 105 passes, exactly the three named
 portable failures (observed locally on Linux, Swift 6.4.3); native 95 starts,
 92 passes, exactly the three named native failures. GREEN restores admission
 and requires both PNGs. No dependency, pin or platform floor change.
+
+Observed RED (CI run 48201240926, head `7ba6f6e`): native 95 starts, exactly
+the three named native failures; portable 108 starts, exactly the three named
+portable failures.
+
+Observed first GREEN (CI run 48201314856, head `4a67ff9`): portable 108/108;
+native 94/95. The wave 1 leaf witness still expected its raw HTML block to be
+a legacy leaf. The RED scaffold had not updated it, because without admission
+the block correctly stayed legacy. The follow-up commit updates only that
+expectation; no runtime change.

@@ -189,12 +189,14 @@ private func retainLeafPNG(_ image: CGImage, name: String) throws {
     let prepared = try #require(try NativeSemanticSequenceRenderer.prepare(plan, availableWidth: 480))
     let root = try #require(prepared.sequence(prepared.root))
     #expect(root.blocks.map(\.id) == display.blocks.map(\.id))
-    var codes = 0, rules = 0, maths = 0, legacy = 0
+    var codes = 0, rules = 0, maths = 0, raw = 0, legacy = 0
     for entry in root.blocks {
         switch entry.content {
         case .code(let code): codes += 1; #expect(code.blockID == entry.id)
         case .rule(let rule): rules += 1; #expect(rule.blockID == entry.id)
         case .displayMath(let math): maths += 1; #expect(math.blockID == entry.id)
+        // NR09B.6c.4: the raw HTML block is shown as exact source, no longer legacy.
+        case .rawHTML(let html): raw += 1; #expect(html.blockID == entry.id)
         case .legacy(_, let reason):
             legacy += 1
             #expect(reason == .deferredSemanticLeaf)
@@ -204,7 +206,7 @@ private func retainLeafPNG(_ image: CGImage, name: String) throws {
         default: break
         }
     }
-    #expect(codes == 2 && rules == 1 && maths == 1 && legacy == 1)
+    #expect(codes == 2 && rules == 1 && maths == 1 && raw == 1 && legacy == 0)
 
     let image = try leafImage(NativeSemanticSequenceView(preparation: prepared))
     #expect(image.width == 480)
