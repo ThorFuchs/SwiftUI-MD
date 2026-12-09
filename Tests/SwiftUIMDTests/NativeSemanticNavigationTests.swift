@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
+import SwiftGFM
 import SwiftUI
 @testable import SwiftUIMD
 import SwiftUIMDCore
@@ -17,6 +18,8 @@ Alpha[^a] and beta[^b].
 [^a]: First note.
 """
 
+private let notesConfiguration = MarkdownConfiguration(extensions: .gfm, options: [.footnotes])
+
 /// Host fixture: records what it is asked to reveal.
 @MainActor
 private final class RecordingNavigator: NativeDocumentNavigator {
@@ -25,7 +28,8 @@ private final class RecordingNavigator: NativeDocumentNavigator {
 }
 
 private func navigationPlan(_ source: String = navigationNativeSource) throws -> SemanticCompoundCompositionPlan {
-    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(source))
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(source,
+        configuration: notesConfiguration))
     return try #require(SemanticCompoundCompositionPlan.prepare(display,
         selection: try .canonicalDefault(mode: .light)))
 }
@@ -136,7 +140,8 @@ private func endnotes(_ preparation: NativeSemanticDocumentPreparation) throws -
 
 @Test @MainActor func nr09c3SessionBindsNavigatorPerRevision() async throws {
     _ = NSApplication.shared
-    let request = SemanticMarkdownRequest(source: .init(navigationNativeSource), style: try .canonicalDefault())
+    let request = SemanticMarkdownRequest(source: .init(navigationNativeSource,
+        configuration: notesConfiguration), style: try .canonicalDefault())
     let session = NativeSemanticDocumentSession()
     let navigator = RecordingNavigator()
     let key = NativeSemanticPresentationInputs(request: request, mode: .light, width: 480,

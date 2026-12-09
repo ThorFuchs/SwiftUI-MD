@@ -47,22 +47,58 @@ public struct NativeSemanticNotes {
 
     public static func prepare(navigator: (any NativeDocumentNavigator)?,
                                plan: SemanticCompoundCompositionPlan) -> NativeSemanticNotes {
-        .init(revision: plan.revision, targets: [], navigator: nil, tokensByRun: [:],
-              requestByToken: [:], backlinksByNote: [:])
+        let targets = plan.endnoteTargets
+        guard let navigator else {
+            return .init(revision: plan.revision, targets: targets, navigator: nil, tokensByRun: [:],
+                         requestByToken: [:], backlinksByNote: [:])
+        }
+        var tokensByRun: [PreparedNodeID: URL] = [:]
+        var requestByToken: [URL: NativeSemanticNavigationRequest] = [:]
+        var backlinksByNote: [PreparedNodeID: [NativeSemanticNavigationRequest]] = [:]
+        let revision = plan.revision.uuidString
+        for target in targets {
+            let jump = NativeSemanticNavigationRequest.endnote(number: target.number,
+                anchor: NativeSemanticAnchor(blockID: target.definitionBlockID))
+            for site in target.references {
+                // One opaque token per reference occurrence; no label or text.
+                guard let token = URL(string:
+                    "\(tokenScheme)://\(revision)/\(target.number)/\(site.ordinal)") else { continue }
+                tokensByRun[site.runID] = token
+                requestByToken[token] = jump
+            }
+            backlinksByNote[target.definitionBlockID] = target.references.map {
+                .reference(number: target.number, ordinal: $0.ordinal,
+                           anchor: NativeSemanticAnchor(blockID: $0.blockID))
+            }
+        }
+        return .init(revision: plan.revision, targets: targets, navigator: navigator,
+                     tokensByRun: tokensByRun, requestByToken: requestByToken,
+                     backlinksByNote: backlinksByNote)
     }
 
     /// Token of a reference run, if navigation is bound.
-    public func token(forRun id: PreparedNodeID) -> URL? { nil }
+    public func token(forRun id: PreparedNodeID) -> URL? { tokensByRun[id] }
 
     /// Backlink requests of an endnote definition block, in reference order.
-    public func backlinks(forNote definitionBlockID: PreparedNodeID) -> [NativeSemanticNavigationRequest] { [] }
+    public func backlinks(forNote definitionBlockID: PreparedNodeID) -> [NativeSemanticNavigationRequest] {
+        backlinksByNote[definitionBlockID] ?? []
+    }
 
     /// Own reference tokens reach the navigator; anything else is not handled here.
-    public func route(_ url: URL) -> OpenURLAction.Result? { nil }
+    public func route(_ url: URL) -> OpenURLAction.Result? {
+        guard let request = requestByToken[url], let navigator else { return nil }
+        navigator.reveal(request)
+        return .handled
+    }
 
     /// Perform one of this revision's own requests; anything else is refused.
     @discardableResult
-    public func reveal(_ request: NativeSemanticNavigationRequest) -> Bool { false }
+    public func reveal(_ request: NativeSemanticNavigationRequest) -> Bool {
+        guard let navigator, case .reference = request,
+              backlinksByNote.values.contains(where: { $0.contains(request) }) else { return false }
+        navigator.reveal(request)
+        return true
+    }
 }
 
 private struct NativeSemanticNotesKey: EnvironmentKey {

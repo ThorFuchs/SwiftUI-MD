@@ -54,7 +54,8 @@ public enum SemanticAccessibilityText {
 
     /// NR09C.3: backlink from endnote `number` to its `ordinal`-th reference.
     public static func backlink(number: Int, ordinal: Int, of count: Int) -> String {
-        ""
+        count > 1 ? "Back to reference \(ordinal) of footnote \(number)"
+                  : "Back to reference of footnote \(number)"
     }
 
     private static func spoken(_ source: String) -> String {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
+import SwiftGFM
 import SwiftUIMDCore
 import Testing
 
@@ -18,7 +19,8 @@ Alpha[^a] and beta[^b].
 """
 
 @Test func nr09c3PlanDerivesEndnoteTargetsFromTheValidatedIndex() throws {
-    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(navigationSource))
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(navigationSource,
+        configuration: MarkdownConfiguration(extensions: .gfm, options: [.footnotes])))
     let plan = try #require(SemanticCompoundCompositionPlan.prepare(display,
         selection: try .canonicalDefault(mode: .light)))
     let index = try #require(plan.context.endnotes)
