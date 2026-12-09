@@ -140,8 +140,8 @@ public final class NativeSemanticReaderNavigation {
                     }
                     guard append(id, owner: block.id, title: title) else { return nil }
                 }
-            case .leaf:
-                // No synthetic focus targets, including deferred notes.
+            case .leaf, .endnote:
+                // No synthetic focus targets, including endnote bodies.
                 break
             }
         }
@@ -205,6 +205,8 @@ public final class NativeSemanticReaderNavigation {
                     pending.append(child)
                 case .list(_, let children):
                     pending.append(contentsOf: children.reversed())
+                case .endnote(_, let child):
+                    pending.append(child)
                 case .leaf:
                     switch entry.block.content {
                     case .paragraph(let text), .heading(_, let text):

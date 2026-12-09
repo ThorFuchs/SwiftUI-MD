@@ -17,6 +17,14 @@ public enum NativeSemanticLeafIssue: Equatable, Sendable {
     /// Display math is a rich-content role outside the V2 profile; local
     /// spacing reuses the admitted paragraph spacing.
     case displayMathSpacingFromParagraph
+    /// Raw HTML is shown as its exact typed literal, never rendered.
+    case rawHTMLShownAsSource
+    /// Fixed two-em number gutter; no canonical endnote geometry yet.
+    case endnoteGutterFixed
+    /// No section heading/separator before the endnotes.
+    case endnoteSectionChromeDeferred
+    /// Reference/backlink activation belongs to NR09C.
+    case endnoteNavigationDeferred
 }
 
 /// One actual fenced or indented code block in the code role context.
@@ -95,6 +103,31 @@ public enum NativeSemanticLeafRenderer {
         return .init(blockID: block.id, rolePath: path, literal: code.literal, info: code.info,
             font: font, foreground: foreground, surface: surface, spacing: spacing,
             diagnostics: diagnostics)
+    }
+
+    /// Exact typed raw HTML block literal in code typography and surface.
+    /// The block keeps its actual unsupported-content role path; the code
+    /// context is a presentation choice, not a role claim. No HTML authority.
+    public static func prepareRawHTML(_ block: BlockDisplayProjection,
+        context: SemanticRoleContextIndex, selection: SemanticStyleSelection
+    ) -> NativeSemanticCodeBlockPreparation? {
+        guard case .deferred(let preview) = block.content, preview.kind == .rawHTML,
+              block.id.revision == context.revision,
+              let source = context.rawHTMLSource(for: block.id), source.placement == .block,
+              let path = context.rolePath(for: block.id), path.last == .unsupportedContent else { return nil }
+        let codePath = Array(path.dropLast()) + [.code]
+        guard let font = font(selection: selection, rolePath: codePath),
+              let foreground = SemanticPaintProjection.foreground(selection: selection, rolePath: codePath),
+              let spacing = SemanticGeometryProjection.blockSpacing(selection: selection, role: .code),
+              validSpacing(spacing) else { return nil }
+        let surface = SemanticPaintProjection.surface(selection: selection, role: .code)
+        switch surface {
+        case .outsideProfile, .reserved, .notApplicable: return nil
+        default: break
+        }
+        return .init(blockID: block.id, rolePath: path, literal: source.source, info: "",
+            font: font, foreground: foreground, surface: surface, spacing: spacing,
+            diagnostics: [.codeInsetNotProjected, .codeHighlightBindingDeferred, .rawHTMLShownAsSource])
     }
 
     public static func prepareRule(_ block: BlockDisplayProjection,
@@ -179,5 +212,66 @@ struct NativeSemanticDisplayMathView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, CGFloat(preparation.spacing.before))
             .padding(.bottom, CGFloat(preparation.spacing.after))
+    }
+}
+
+
+/// One validated numbered endnote: number gutter plus its retained body
+/// sequence, prepared at the remaining width by the sequence renderer.
+public struct NativeSemanticEndnotePlacement {
+    public let blockID: PreparedNodeID
+    public let number: Int
+    public let sequence: SemanticBlockSequenceID
+    public let availableWidth: Double
+    public let gutterWidth: Double
+    public var childWidth: Double { availableWidth - gutterWidth }
+    public let font: NativeSemanticFontResolution
+    public let foreground: SemanticForegroundValue
+    public let diagnostics: [NativeSemanticLeafIssue]
+}
+
+@MainActor
+public enum NativeSemanticEndnoteRenderer {
+    public static func prepare(_ block: BlockDisplayProjection, number: Int,
+        sequence: SemanticBlockSequenceID, rolePath: [SemanticStyleContract.DocumentStyleRole],
+        selection: SemanticStyleSelection, availableWidth: Double) -> NativeSemanticEndnotePlacement? {
+        guard case .deferred(let preview) = block.content, preview.kind == .footnote,
+              number > 0, sequence == .footnote(block.id), rolePath.last == .footnote,
+              availableWidth.isFinite, availableWidth > 0 else { return nil }
+        let installed = NativeSemanticFontResolver.installedFamilies()
+        guard let value = SemanticTypographyProjection.resolve(selection: selection, rolePath: rolePath),
+              let plan = SemanticNativeFontPlan.resolve(value, availableFamilies: installed),
+              let font = NativeSemanticFontResolver.resolve(plan, installed: installed),
+              let foreground = SemanticPaintProjection.foreground(selection: selection, rolePath: rolePath)
+        else { return nil }
+        let gutter = font.plan.pointSize * 2
+        guard gutter.isFinite, gutter > 0, availableWidth - gutter > 0 else { return nil }
+        return .init(blockID: block.id, number: number, sequence: sequence,
+            availableWidth: availableWidth, gutterWidth: gutter, font: font, foreground: foreground,
+            diagnostics: [.endnoteGutterFixed, .endnoteSectionChromeDeferred, .endnoteNavigationDeferred])
+    }
+}
+
+@MainActor
+struct NativeSemanticEndnoteView<Content: View>: View {
+    let preparation: NativeSemanticEndnotePlacement
+    let content: (SemanticBlockSequenceID) -> Content
+
+    init(preparation: NativeSemanticEndnotePlacement,
+         @ViewBuilder content: @escaping (SemanticBlockSequenceID) -> Content) {
+        self.preparation = preparation
+        self.content = content
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(verbatim: "\(preparation.number).")
+                .font(preparation.font.font)
+                .foregroundStyle(nativePaintColor(preparation.foreground.color))
+                .frame(width: CGFloat(preparation.gutterWidth), alignment: .leading)
+                .accessibilityLabel("Footnote \(preparation.number)")
+            content(preparation.sequence)
+        }
+        .frame(width: CGFloat(preparation.availableWidth), alignment: .leading)
     }
 }

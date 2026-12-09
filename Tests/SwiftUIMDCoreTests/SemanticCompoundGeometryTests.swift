@@ -319,12 +319,15 @@ private func compoundInput(_ source: String) throws
     #expect(root.blocks.map(\.id) == doc.blocks.map(\.id))
     let table = try #require(root.blocks.first { if case .table = $0.block.content { true } else { false } })
     let note = try #require(root.blocks.last)
-    guard case .leaf = table.content, case .leaf = note.content,
+    // NR09B.6c.4: the validated root-suffix definition is a numbered
+    // endnote with its retained body sequence; the table stays atomic.
+    guard case .leaf = table.content, case .endnote(let number, let noteSequence) = note.content,
           case .deferred(let preview) = note.block.content, preview.kind == .footnote else {
-        Issue.record("Table and deferred endnote must retain their original leaf disposition"); return
+        Issue.record("Table must stay atomic; the actual definition must be an admitted endnote"); return
     }
+    #expect(number == 1 && noteSequence == .footnote(note.id))
     #expect(plan.sequence(.quote(table.id)) == nil)
-    #expect(plan.sequence(.footnote(note.id)) == nil)
+    #expect(plan.sequence(.footnote(note.id))?.parent == plan.root)
     let index = try #require(SemanticBlockSequenceIndex.prepare(doc))
     #expect(index.sequence(.footnote(note.id)) != nil)
     let foreign = PreparedDisplayDocument(try MarkdownPreparer().prepare(source, configuration: configuration))

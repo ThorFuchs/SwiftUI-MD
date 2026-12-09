@@ -409,8 +409,8 @@ private func retainPlacementPNG(_ image: CGImage, name: String) throws {
     #expect(measuredCell.id == cell.id)
     #expect(measuredCell.paint.text.attachmentCount == 1)
     #expect(measuredCell.paint.text.accessibleText == "$y$")
-    // NR09B.6c.3: code and rule leaves are semantic; only the deferred
-    // raw HTML leaf retains its explicit legacy disposition.
+    // NR09B.6c.3/6c.4: code, rule and raw HTML source leaves are semantic;
+    // no legacy disposition remains in this V2 fixture.
     var fallbackCount = 0, semanticLeaves = 0
     for entry in nativeRoot.blocks {
         switch entry.content {
@@ -432,10 +432,13 @@ private func retainPlacementPNG(_ image: CGImage, name: String) throws {
         case .rule(let rule):
             semanticLeaves += 1
             #expect(rule.blockID == entry.id)
+        case .rawHTML(let html):
+            semanticLeaves += 1
+            #expect(html.blockID == entry.id && html.literal.hasPrefix("<div>inert html</div>"))
         default: break
         }
     }
-    #expect(fallbackCount == 1 && semanticLeaves == 2)
+    #expect(fallbackCount == 0 && semanticLeaves == 3)
     let image = try placementImage(NativeSemanticSequenceView(preparation: prepared))
     let pixels = try PlacementPixels(image)
     #expect(pixels.bounds(0x00FF00) != .zero && pixels.bounds(0x0000FF) != .zero)

@@ -23,6 +23,8 @@ public struct NativeSemanticSequenceBlock: Identifiable {
         case code(NativeSemanticCodeBlockPreparation)
         case rule(NativeSemanticRulePreparation)
         case displayMath(NativeSemanticDisplayMathPreparation)
+        case rawHTML(NativeSemanticCodeBlockPreparation)
+        case endnote(NativeSemanticEndnotePlacement)
         case legacy(NativeMarkdownBlock, reason: NativeSemanticLeafFallbackReason)
     }
 
@@ -165,9 +167,9 @@ public enum NativeSemanticSequenceRenderer {
                       sequenceID == .listItem(geometry.items[index].id)
                 else { return nil }
                 expectedBlockIDs = geometry.items[index].childIDs
-            case .leaf:
-                // In particular, deferred note bodies cannot acquire a
-                // new entry point through native focus.
+            case .leaf, .endnote:
+                // In particular, endnote bodies cannot acquire a new
+                // entry point through native focus.
                 return nil
             }
         }
@@ -314,9 +316,28 @@ public enum NativeSemanticSequenceRenderer {
                         content = .displayMath(math)
                     }
 
+                case (.endnote(let number, let childID), .deferred(let preview)):
+                    guard preview.kind == .footnote, childID == .footnote(entry.id),
+                          let note = plan.context.endnotes?.note(number: number), note.id == entry.id,
+                          let placed = NativeSemanticEndnoteRenderer.prepare(entry.block, number: number,
+                            sequence: childID, rolePath: entry.rolePath, selection: plan.selection,
+                            availableWidth: request.width) else { return nil }
+                    content = .endnote(placed)
+                    children.append(.init(id: childID, parent: sequence.id, container: entry.id,
+                        breadcrumbs: sequence.breadcrumbs + [childID],
+                        expectedBlockIDs: note.blocks.map(\.id), width: placed.childWidth))
+
+                case (.leaf, .deferred(let preview)) where preview.kind == .rawHTML &&
+                    plan.selection.snapshot.theme.profile == .markdownV2 &&
+                    plan.context.rawHTMLSource(for: entry.id) != nil:
+                    guard let html = NativeSemanticLeafRenderer.prepareRawHTML(entry.block,
+                        context: plan.context, selection: plan.selection),
+                        html.blockID == entry.id, html.rolePath == entry.rolePath else { return nil }
+                    content = .rawHTML(html)
+
                 case (.leaf, .deferred):
-                    // Explicit legacy disposition, not a claim that the
-                    // semantic endnote/raw HTML renderers are complete.
+                    // Custom blocks, refused notes and V1 raw HTML keep the
+                    // explicit, visible legacy preview.
                     content = .legacy(NativeMarkdownRenderer.prepare(entry.block, style: fallbackStyle),
                         reason: .deferredSemanticLeaf)
 
@@ -390,6 +411,7 @@ public struct NativeSemanticSequenceView: View {
         focusing sequenceID: SemanticBlockSequenceID) {
         // Membership in the immutable preparation is the authority.
         // Foreign revisions and unadmitted/deferred sequences have no entry.
+        if case .footnote = sequenceID { return nil }
         guard preparation.sequence(sequenceID) != nil else { return nil }
         self.preparation = preparation
         self.sequenceID = sequenceID
@@ -473,6 +495,12 @@ private struct NativeSemanticSequenceBlockContent: View {
             NativeSemanticRuleView(preparation: rule)
         case .displayMath(let math):
             NativeSemanticDisplayMathView(preparation: math)
+        case .rawHTML(let html):
+            NativeSemanticCodeBlockView(preparation: html)
+        case .endnote(let note):
+            NativeSemanticEndnoteView(preparation: note) { id in
+                NativeSemanticSequenceContent(sequences: sequences, id: id)
+            }
         case .legacy(let fallback, _):
             MarkdownBlockView(block: fallback)
                 .padding(.top, CGFloat(fallback.spacing.before))

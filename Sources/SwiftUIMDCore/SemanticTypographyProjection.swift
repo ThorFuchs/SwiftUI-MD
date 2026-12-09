@@ -64,6 +64,16 @@ public enum SemanticTypographyProjection {
                      weight: weight, slant: slant)
     }
 
+    /// Fixed reader policy for an admitted numbered endnote reference:
+    /// 75 % of its actual contextual size. The footnote-reference role is
+    /// outside the canonical profile; this is a disclosed native choice.
+    public static let endnoteReferenceScale = 0.75
+
+    public static func endnoteReference(_ value: SemanticTypographyValue) -> SemanticTypographyValue {
+        .init(font: value.font, logicalFontPixels: value.logicalFontPixels * endnoteReferenceScale,
+              weight: value.weight, slant: value.slant)
+    }
+
     private static func absoluteWeight(_ value: Contract.StyleFontWeight, inherited: Int) -> Int {
         switch value {
         case .normal: 400

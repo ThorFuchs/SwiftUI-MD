@@ -9,6 +9,9 @@ public struct SemanticCompoundBlockPlan: Identifiable, Sendable {
         case leaf
         case quote(SemanticQuoteGeometry, sequence: SemanticBlockSequenceID)
         case list(SemanticListGeometry, itemSequences: [SemanticBlockSequenceID])
+        /// Actual root-suffix footnote definition with its validated
+        /// pinned-producer number and retained body sequence.
+        case endnote(number: Int, sequence: SemanticBlockSequenceID)
     }
 
     public let block: BlockDisplayProjection
@@ -30,7 +33,7 @@ public struct SemanticCompoundSequencePlan: Sendable {
 
 /// A snapshot-local, read-only composition plan shared by the root and
 /// focused sequence readers. Native layout/attachment preparation is a
-/// separate phase. Endnote body composition is not admitted in this slice.
+/// separate phase. Endnote bodies are admitted only for a validated endnote index.
 public struct SemanticCompoundCompositionPlan: Sendable {
     public let revision: UUID
     public let root: SemanticBlockSequenceID
@@ -86,9 +89,22 @@ public struct SemanticCompoundCompositionPlan: Sendable {
                         pending.append((childID, sequence.id, block.id))
                     }
                     content = .list(geometry, itemSequences: itemIDs)
+                case .deferred(let preview) where preview.kind == .footnote:
+                    // Only a validated root-suffix definition with the
+                    // exact retained body; otherwise the visible deferred
+                    // leaf is preserved exactly.
+                    let childID = SemanticBlockSequenceID.footnote(block.id)
+                    if sequence.id == index.root,
+                       let note = context.endnotes?.notes.first(where: { $0.id == block.id }),
+                       index.childSequences(for: block.id) == [childID],
+                       let child = index.sequence(childID),
+                       child.blocks.map(\.id) == note.blocks.map(\.id) {
+                        content = .endnote(number: note.number, sequence: childID)
+                        pending.append((childID, sequence.id, block.id))
+                    } else {
+                        content = .leaf
+                    }
                 default:
-                    // Endnote bodies remain unadmitted until the context
-                    // index covers them. Preserve the visible leaf exactly.
                     content = .leaf
                 }
                 entries.append(.init(block: block, rolePath: path, content: content))
