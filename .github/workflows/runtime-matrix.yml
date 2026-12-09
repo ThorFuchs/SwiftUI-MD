@@ -46,6 +46,20 @@ jobs:
           swift test --xunit-output "$RUNNER_TEMP/evidence/macos15-root.xml" 2>&1 | tee "$RUNNER_TEMP/evidence/macos15-root-tests.log"
           python3 -I Scripts/verify-test-results.py xunit "$RUNNER_TEMP/evidence/macos15-root-swift-testing.xml" \
             SwiftUIMDCoreTests=Tests/SwiftUIMDCoreTests SwiftUIMDTests=Tests/SwiftUIMDTests
+      - name: Swift Math Engine adapter on macOS 15 (NR10.4)
+        env:
+          SWIFTUIMD_MATH_EVIDENCE_DIR: ${{ runner.temp }}/evidence/math
+        run: |
+          set -o pipefail
+          export TOOLCHAINS="$(plutil -extract CFBundleIdentifier raw /Library/Developer/Toolchains/swift-6.4.3-RELEASE.xctoolchain/Info.plist)"
+          mkdir -p "$SWIFTUIMD_MATH_EVIDENCE_DIR"
+          swift package --package-path Adapters/SwiftUIMDMath resolve
+          python3 -I Scripts/verify-nr07c-math.py custody
+          swift test --package-path Adapters/SwiftUIMDMath --xunit-output "$RUNNER_TEMP/evidence/macos15-math.xml" 2>&1 \
+            | tee "$RUNNER_TEMP/evidence/macos15-math-tests.log"
+          python3 -I Scripts/verify-test-results.py xunit "$RUNNER_TEMP/evidence/macos15-math-swift-testing.xml" \
+            SwiftUIMDMathTests=Adapters/SwiftUIMDMath/Tests/SwiftUIMDMathTests
+          test -s "$SWIFTUIMD_MATH_EVIDENCE_DIR/nr07c-engine-math.png"
       - name: Retain macOS 15 evidence
         if: always()
         uses: actions/upload-artifact@v4

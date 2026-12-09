@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""NR07C: exact Swift Math Engine custody and math adapter test inventory.
+"""NR07C/NR10.4: Swift Math Engine custody and math adapter test inventory.
 
-The engine has no release. AGENTS.md admits exactly one owner-approved
-revision for the optional Adapters/SwiftUIMDMath package (temporary NR01
-exception). Anything else is refused.
+The temporary NR01 revision exception ended with the engine's first release
+(0.1.0). The optional Adapters/SwiftUIMDMath package now admits only a stable
+0.1.x release (pre-1.0: minor-compatible range) whose public tag, lock and
+clean checkout agree. Revisions, branches and other minors are refused.
 """
 import importlib.util
 import json
 import os
 import pathlib
 import platform
+import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -21,15 +24,14 @@ spec.loader.exec_module(checker)
 PACKAGE = ROOT / "Adapters/SwiftUIMDMath"
 ENGINE = "swift-math-engine"
 ENGINE_URL = "https://github.com/thorfuchs/swift-math-engine"
-ENGINE_REVISION = "2af331d4d36fa7c80f202a95d049267c105b20c6"
+ENGINE_MINOR = (0, 1)
 EXPECTED_TESTS = 5
 
 def normalize(url):
     return url.rstrip("/").removesuffix(".git").lower()
 
 def custody():
-    major = int(platform.mac_ver()[0].split(".")[0] or 0)
-    checker.require(major >= 27, f"Swift Math Engine requires macOS 27; runner is {platform.mac_ver()[0]!r}")
+    checker.require(platform.system() == "Darwin", "The math adapter renders on Apple platforms only")
     entries = json.loads((PACKAGE / "Package.resolved").read_text())["pins"]
     actual = {entry["identity"]: entry for entry in entries}
     checker.require(len(actual) == len(entries), "Duplicate pin identity")
@@ -37,12 +39,22 @@ def custody():
     engine = actual[ENGINE]
     checker.require(engine["kind"] == "remoteSourceControl" and normalize(engine["location"]) == ENGINE_URL,
                     "Unexpected engine source identity")
-    checker.require(engine["state"] == {"revision": ENGINE_REVISION},
-                    "Engine is not the exact owner-approved revision")
+    state = engine["state"]
+    checker.require(set(state) == {"version", "revision"}, "Engine is not a released version")
+    version, revision = state["version"], state["revision"]
+    checker.require(isinstance(version, str) and re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", version),
+                    "Engine version is not a stable release")
+    checker.require(tuple(map(int, version.split(".")))[:2] == ENGINE_MINOR,
+                    f"Engine {version} is outside the admitted 0.1.x range")
+    checker.require(re.fullmatch(r"[0-9a-f]{40}", revision), "Engine revision is not a full commit")
+    ref = "refs/tags/" + version
+    raw = subprocess.check_output(["git", "ls-remote", "--tags", ENGINE_URL, ref, ref + "^{}"], text=True)
+    tags = dict(line.split("\t")[::-1] for line in raw.splitlines() if line)
+    checker.require(tags.get(ref + "^{}", tags.get(ref)) == revision, "Engine public tag/lock mismatch")
     checkouts = PACKAGE / ".build/checkouts"
     found = [p for p in checkouts.iterdir() if p.is_dir() and p.name.lower() == ENGINE]
     checker.require(len(found) == 1, "Missing or duplicate engine checkout")
-    checker.require(checker.git(found[0], "rev-parse", "HEAD") == ENGINE_REVISION, "Wrong engine checkout HEAD")
+    checker.require(checker.git(found[0], "rev-parse", "HEAD") == revision, "Wrong engine checkout HEAD")
     checker.require(not checker.git(found[0], "status", "--porcelain", "--untracked-files=no"),
                     "Modified engine checkout")
     # Same receipt shape as verify-nr09b-producer.py, so the cross-scope
