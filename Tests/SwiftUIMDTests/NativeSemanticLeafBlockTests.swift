@@ -27,6 +27,15 @@ private func leafSelection(profile: LC.ThemeRoleProfile = .markdownV2) throws ->
                 size: px(14), surface: .solid(codeFill))
             case .thematicBreak: return .init(role: role, foreground: rule,
                 layout: .init(before: px(6), after: px(14)))
+            case .strong: return .init(role: role, text: .init(weight: .bold))
+            case .emphasis: return .init(role: role, text: .init(slant: .italic))
+            case .unorderedMarker: return .init(role: role, font: .systemSans,
+                foreground: ink, size: px(18), marker: .disc)
+            case .orderedMarker: return .init(role: role, font: .systemSans,
+                foreground: ink, size: px(18), marker: .decimal)
+            case .inlineCode: return .init(role: role, font: .monospace, size: px(15), surface: .solid(paper))
+            case .checkedMarker, .uncheckedMarker:
+                return .init(role: role, foreground: ink, size: px(14), surface: .solid(paper))
             default: return .init(role: role)
             }
         }
