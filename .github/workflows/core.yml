@@ -155,6 +155,19 @@ jobs:
           python3 Scripts/verify-nr08d-evidence.py tests integrated "$SWIFTUIMD_INTEGRATED_EVIDENCE_DIR/tests.log"
           python3 Scripts/verify-nr08d-evidence.py integrated-receipt "$SWIFTUIMD_INTEGRATED_EVIDENCE_DIR"
           python3 Scripts/verify-nr09b-producer.py integrated
+      - name: Cross-renderer computed comparison (NR09D.2)
+        if: runner.os == 'macOS'
+        env:
+          SWIFTUIMD_NR09D_EVIDENCE_DIR: ${{ runner.temp }}/swiftuimd-evidence/nr09d
+        run: |
+          mkdir -p "$SWIFTUIMD_NR09D_EVIDENCE_DIR"
+          set -o pipefail
+          swift package --package-path Qualification/NR09D resolve
+          python3 Scripts/verify-nr09b-producer.py comparison
+          swift test --package-path Qualification/NR09D 2>&1 | tee "$SWIFTUIMD_NR09D_EVIDENCE_DIR/tests.log"
+          test -s "$SWIFTUIMD_NR09D_EVIDENCE_DIR/nr09d-side-by-side-light.png"
+          test -s "$SWIFTUIMD_NR09D_EVIDENCE_DIR/nr09d-side-by-side-dark.png"
+          test -s "$SWIFTUIMD_NR09D_EVIDENCE_DIR/nr09d-computed-matrix.md"
       - name: Build integrated specimen
         if: runner.os == 'macOS'
         run: swift build --package-path Qualification/NR08D --product SwiftUIMDIntegratedSpecimen
