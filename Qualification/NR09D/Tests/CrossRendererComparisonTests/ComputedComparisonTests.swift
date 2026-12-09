@@ -411,7 +411,9 @@ private func writeSideBySide(donor: NSImage, native: NSImage, to url: URL) throw
             }
         }
         heights.append("\(mode.rawValue): donor \(format(donorHeight)) pt, native \(format(nativeHeight)) pt, ratio \(format(ratio))")
-        #expect(ratio > 0.8 && ratio < 1.25, "Document height outside the disclosed bound: \(heights.last!)")
+        // NR09E: the native block layout follows the donor box model, so
+        // the whole-document height agrees within 2 % (font metric rounding).
+        #expect(ratio > 0.98 && ratio < 1.02, "Document height outside the NR09E bound: \(heights.last!)")
 
         if let evidence {
             try FileManager.default.createDirectory(at: evidence, withIntermediateDirectories: true)
