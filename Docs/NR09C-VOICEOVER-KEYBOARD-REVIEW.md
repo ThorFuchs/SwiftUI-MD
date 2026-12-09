@@ -97,6 +97,19 @@ The reader navigation chrome is not in the specimen; a host shows it with
 - [ ] In German the chrome reads "Dokument", "Zitat", "Eintrag …", "Zurück",
       "Fokussieren auf", and the hints are in German.
 
+## H. Follow-ups (NR09C.4)
+
+Use the Review mode of the specimen.
+
+- [ ] A table body cell reads its text, then "Price, row 2, column 2" (German
+      "Zeile/Spalte"); header cells read "Column header, column n".
+- [ ] A list marker reads "Item 2 of 3"; a task marker adds "Checked task" or
+      "Unchecked task"; an ordered list starting at 3 reads "Item 3, 1 of n".
+- [ ] With the language set to German, the loading text reads "Markdown wird
+      vorbereitet…".
+- [ ] An admitted link uses the theme's link colour, not the system accent,
+      in light and dark mode and while it is pressed.
+
 ## Result
 
 Owner verdict: ______ (accept / accept with follow-ups / reject)
