@@ -152,7 +152,8 @@ private func retainLeafPNG(_ image: CGImage, name: String) throws {
     // Wrong block kind and foreign revision are refused, never guessed.
     let paragraph = try #require(display.blocks.first)
     #expect(NativeSemanticLeafRenderer.prepareCode(paragraph, context: plan.context, selection: selection) == nil)
-    let foreign = PreparedDisplayDocument(try MarkdownPreparer().prepare(leafSource, mathRecognition: .enabled))
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let foreign = PreparedDisplayDocument(try MarkdownPreparer().prepare(leafSource + "\n", mathRecognition: .enabled))
     let foreignContext = SemanticRoleContextIndex(foreign)
     #expect(NativeSemanticLeafRenderer.prepareCode(codes[0], context: foreignContext, selection: selection) == nil)
     #expect(Array(display.document.source.utf8) == Array(leafSource.utf8))

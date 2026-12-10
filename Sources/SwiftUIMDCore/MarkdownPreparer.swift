@@ -65,7 +65,7 @@ public struct MarkdownPreparer: Sendable {
             }
             for child in children.reversed() { pending.append((child, depth + 1)) }
         }
-        var projection = Projection(revision: UUID())
+        var projection = Projection(revision: Self.revision(for: parsed))
         guard case .document(let blocks) = try projection.project(parsed.root, path: []) else {
             throw MarkdownPreparationError.invalidStructure(path: [], expected: "document")
         }

@@ -36,6 +36,9 @@ public struct PreparedFormula: Sendable {
 
 /// A read-only render projection; the original source remains available.
 public struct PreparedMarkdownDocument: Sendable {
+    /// NR10.5 R2a: derived from the exact source bytes, configuration, math
+    /// profile and preparer profile. Identical input gives the identical
+    /// revision within one process; different input a different one.
     public let revision: UUID
     public let source: String
     public let configuration: MarkdownConfiguration

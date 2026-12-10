@@ -42,8 +42,10 @@ private func art(_ source: RichArtifactSource, width: Double, height: Double,
 }
 
 @MainActor
-private func artworkPlan() throws -> (PreparedDisplayDocument, SemanticCompoundCompositionPlan) {
-    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(artworkSource, mathRecognition: .enabled))
+/// NR10.5 R2a: `trailing` makes a genuinely different (foreign) input.
+private func artworkPlan(trailing: String = "") throws -> (PreparedDisplayDocument, SemanticCompoundCompositionPlan) {
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare(artworkSource + trailing,
+        mathRecognition: .enabled))
     let plan = try #require(SemanticCompoundCompositionPlan.prepare(display,
         selection: try .canonicalDefault(mode: .light)))
     return (display, plan)
@@ -114,7 +116,7 @@ private func image<V: View>(_ view: V) throws -> CGImage {
     #expect(refused.inlineAttachments.isEmpty)
 
     // Another revision's plan binds nothing from these resolutions.
-    let (_, other) = try artworkPlan()
+    let (_, other) = try artworkPlan(trailing: "\n")
     let foreign = NativeSemanticRichArtwork.prepare(try resolutions(plan), plan: other)
     #expect(foreign.blockIDs.isEmpty && foreign.inlineAttachments.isEmpty)
 
@@ -146,7 +148,7 @@ private func image<V: View>(_ view: V) throws -> CGImage {
     let fullRed = try countRed(full)
     #expect(fullRed > inlineOnly + 3000, "full red pixels: \(fullRed), inline: \(inlineOnly)")
     // Artwork of another revision is refused at the view boundary.
-    let (_, other) = try artworkPlan()
+    let (_, other) = try artworkPlan(trailing: "\n")
     let foreign = NativeSemanticRichArtwork.prepare(try resolutions(other), plan: other)
     #expect(try countRed(image(NativeSemanticSequenceView(preparation: prepared, richArtwork: foreign))) == inlineOnly)
     if let path = ProcessInfo.processInfo.environment["SWIFTUIMD_NATIVE_EVIDENCE_DIR"] {

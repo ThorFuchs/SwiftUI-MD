@@ -255,8 +255,9 @@ private func retainTableCompositionPNG(_ image: CGImage, name: String) throws {
 
     // NR09B.7c.4: an attachment of another semantic revision is refused
     // explicitly; the second document retains its literal formula fallback.
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
     let foreign = PreparedDisplayDocument(try MarkdownPreparer().prepare(
-        source, mathRecognition: .enabledIncludingTableCells))
+        source + "\n", mathRecognition: .enabledIncludingTableCells))
     let foreignBlock = try #require(foreign.blocks.first)
     let foreignContext = SemanticRoleContextIndex(foreign)
     #expect(throws: InlineAttachmentBindingError.unknownOccurrence(formulaRun.id)) {

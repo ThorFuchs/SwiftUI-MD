@@ -56,7 +56,8 @@ import Testing
     #expect(note.parent == index.root && note.containerBlockID == raw.id)
     #expect(index.childSequences(for: raw.id) == [noteID])
     #expect(index.breadcrumbs(to: noteID) == [index.root, noteID])
-    let other = PreparedDisplayDocument(try MarkdownPreparer().prepare(source, configuration: configuration))
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let other = PreparedDisplayDocument(try MarkdownPreparer().prepare(source + "\n", configuration: configuration))
     let foreign = try #require(other.blocks.last)
     #expect(index.sequence(.document(other.revision)) == nil)
     #expect(index.sequence(.footnote(foreign.id)) == nil)

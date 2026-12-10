@@ -20,8 +20,9 @@ plain fence
 <div>inert</div>
 """
 
-private func highlightDisplay() throws -> PreparedDisplayDocument {
-    PreparedDisplayDocument(try MarkdownPreparer().prepare(highlightSource))
+/// NR10.5 R2a: `trailing` makes a genuinely different (foreign) input.
+private func highlightDisplay(trailing: String = "") throws -> PreparedDisplayDocument {
+    PreparedDisplayDocument(try MarkdownPreparer().prepare(highlightSource + trailing))
 }
 
 /// Producer-shaped carrier for both admitted input kinds; not an analysis.
@@ -109,7 +110,7 @@ private func image<V: View>(_ view: V) throws -> CGImage {
     #expect(NativeSemanticCodeHighlights.prepare(fixtureHighlights(display, alterHTML: true),
         display: display, preparation: preparation, theme: theme).blockIDs == [codeIDs[0]])
     // A foreign display (other revision) binds nothing to this preparation.
-    let foreign = try highlightDisplay()
+    let foreign = try highlightDisplay(trailing: "\n")
     #expect(NativeSemanticCodeHighlights.prepare(fixtureHighlights(foreign),
         display: foreign, preparation: preparation, theme: theme).count == 0)
 }
@@ -125,7 +126,7 @@ private func image<V: View>(_ view: V) throws -> CGImage {
     #expect(highlighted.width == plain.width && highlighted.height == plain.height)
     #expect(try countRed(highlighted) > 20)
     // Highlights of another revision are refused at the view boundary.
-    let other = try highlightDisplay()
+    let other = try highlightDisplay(trailing: "\n")
     let otherPlan = try #require(SemanticCompoundCompositionPlan.prepare(other,
         selection: try .canonicalDefault(mode: .light)))
     let otherPreparation = try #require(try NativeSemanticSequenceRenderer.prepare(otherPlan, availableWidth: 480))

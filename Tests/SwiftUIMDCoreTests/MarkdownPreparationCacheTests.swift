@@ -71,7 +71,8 @@ import Testing
     #expect(afterEviction.retainedSourceBytes == 7)
     #expect(afterEviction.evictions == 1)
     let b2 = try await cache.prepare(.init("bbb"))
-    #expect(b.revision != b2.revision)
+    // NR10.5 R2a: eviction costs a parse, not the identity.
+    #expect(b.revision == b2.revision)
     _ = try await cache.prepare(.init("123456789"))
     let final = await cache.statistics()
     #expect(final.entries == 2)

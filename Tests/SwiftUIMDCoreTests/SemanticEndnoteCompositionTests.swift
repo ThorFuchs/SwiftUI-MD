@@ -82,7 +82,8 @@ Alpha[^a] and beta[^b].
     let raw = try #require(context.rawHTMLSource(for: html.id))
     #expect(raw.placement == .block && raw.source.hasPrefix("<div class=\"x\">raw</div>"))
     // Foreign revisions never resolve.
-    let foreign = PreparedDisplayDocument(try MarkdownPreparer().prepare(endnoteSource, configuration: configuration))
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let foreign = PreparedDisplayDocument(try MarkdownPreparer().prepare(endnoteSource + "\n", configuration: configuration))
     #expect(context.endnoteReference(for: try #require(foreign.blocks.first).id) == nil)
     #expect(context.rawHTMLSource(for: try #require(foreign.blocks.dropFirst().first).id) == nil)
     #expect(Array(display.document.source.utf8) == Array(endnoteSource.utf8))

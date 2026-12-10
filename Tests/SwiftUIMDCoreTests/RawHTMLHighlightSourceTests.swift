@@ -50,7 +50,8 @@ import Testing
     let malformed = PreparedCodeHighlight(id: input.id, source: input.source, language: value.language,
         runs: [.init(text: input.source, scopes: [""])])
     #expect(!input.admits(malformed))
-    let other = PreparedDisplayDocument(try MarkdownPreparer().prepare("A <b>B</b>."))
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let other = PreparedDisplayDocument(try MarkdownPreparer().prepare("A <b>B</b>.\n"))
     let foreign = try #require(RawHTMLHighlightInventory.prepare(other)?.sources.first)
     #expect(index.source(for: foreign.id) == nil)
     #expect(!foreign.admits(value))

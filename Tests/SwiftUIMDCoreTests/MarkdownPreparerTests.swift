@@ -123,11 +123,18 @@ private func text(_ runs: [PreparedInline]) -> String {
     let source = "same\n\nsame\n"
     let a = try preparer.prepare(source)
     let b = try preparer.prepare(source)
-    #expect(a.revision != b.revision)
+    // Repeated text inside one document keeps distinct occurrence identity.
     #expect(Set(a.blocks.map(\.id)).count == 2)
     #expect(a.blocks.map { $0.id.path } == [[0], [1]])
     #expect(a.blocks.allSatisfy { $0.id.revision == a.revision })
-    #expect(a.blocks[0].id != b.blocks[0].id)
+    // NR10.5 R2a (owner decision §5.2): the revision is derived from the
+    // exact input, so re-preparing identical text shares the identity and a
+    // changed text does not.
+    #expect(a.revision == b.revision)
+    #expect(a.blocks[0].id == b.blocks[0].id)
+    let c = try preparer.prepare(source + "\n")
+    #expect(c.revision != a.revision)
+    #expect(c.blocks[0].id != a.blocks[0].id)
 }
 
 @Test func existingParseAndExactUnicodeSource() throws {

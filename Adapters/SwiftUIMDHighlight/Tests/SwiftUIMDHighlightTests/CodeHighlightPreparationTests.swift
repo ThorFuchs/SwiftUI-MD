@@ -92,7 +92,8 @@ private func display(_ source: String) throws -> PreparedDisplayDocument {
     #expect(results.highlight(for: first.id, code: a) != nil)
     #expect(results.highlight(for: second.id, code: b) != nil)
     #expect(results.highlight(for: first.id, code: b) == nil)
-    let fresh = try display(source)
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let fresh = try display(source + "\n")
     guard case .quote(let freshQuote) = try #require(fresh.blocks.first).content else { return }
     let freshBlock = try #require(freshQuote.first)
     #expect(freshBlock.id.revision != first.id.revision)
