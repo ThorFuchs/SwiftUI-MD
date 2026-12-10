@@ -17,9 +17,11 @@ HIGHLIGHT = ROOT / "Adapters/SwiftUIMDHighlight"
 INTEGRATED = ROOT / "Qualification/NR08D"
 PACKAGES = {"root": ROOT, "adapter": checker.ADAPTER, "highlight": HIGHLIGHT, "integrated": INTEGRATED}
 # 0.2.0 (P0-8): the root itself resolves every trait-guarded engine
-# dependency; consumers that select traits resolve only those.
+# dependency (Swift Math Engine brings swift-crypto and swift-asn1);
+# consumers that select traits resolve only those.
 ROOT_PINS = ["swift-gfm", "swift-highlight"] + (
-    ["swift-katex", "swift-math-engine", "swift-mermaid"] if sys.platform == "darwin" else [])
+    ["swift-asn1", "swift-crypto", "swift-katex", "swift-math-engine", "swift-mermaid"]
+    if sys.platform == "darwin" else [])
 PINS = {
     "root": ROOT_PINS,
     "adapter": ["swift-gfm", "swift-katex", "swift-mermaid"],

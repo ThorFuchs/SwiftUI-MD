@@ -25,6 +25,9 @@ MINIMA = {
     "swift-katex": (0, 2, 1),
     "swift-mermaid": (0, 1, 5),
     "swift-math-engine": (0, 1, 0),
+    # Transitive producers of Swift Math Engine, at its declared minima.
+    "swift-crypto": (5, 2, 0),
+    "swift-asn1": (1, 2, 0),
 }
 URLS = {
     "swift-gfm": "https://github.com/ThorFuchs/Swift-GFM.git",
@@ -32,6 +35,8 @@ URLS = {
     "swift-katex": "https://github.com/ThorFuchs/Swift-KaTeX.git",
     "swift-mermaid": "https://github.com/ThorFuchs/Swift-Mermaid.git",
     "swift-math-engine": "https://github.com/ThorFuchs/Swift-Math-Engine.git",
+    "swift-crypto": "https://github.com/apple/swift-crypto.git",
+    "swift-asn1": "https://github.com/apple/swift-asn1.git",
 }
 
 def normalize(url):
