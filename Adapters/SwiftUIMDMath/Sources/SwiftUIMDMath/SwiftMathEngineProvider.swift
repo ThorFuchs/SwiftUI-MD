@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
-import RhoeMathHeadless
+import SwiftMathNative
 import SwiftUIMD
 import SwiftUIMDCore
 
@@ -20,13 +20,14 @@ public struct SwiftMathEngineStatistics: Sendable, Equatable {
     public let retainedPDFBytes: Int
 }
 
-/// NR07C: native math artwork and metrics from the exact Swift Math Engine
-/// revision. Markdown math recognition stays in SwiftGFM. The engine receives
-/// only the typed formula literal, mode, point size and appearance colour.
+/// NR07C/NR10.4: native math artwork and metrics from Swift Math Engine 0.1.x
+/// (its single public TeX source profile, OpenType PDF output). Markdown math
+/// recognition stays in SwiftGFM. The engine receives only the typed formula
+/// literal, mode, point size and appearance colour.
 @MainActor
 public final class SwiftMathEngineProvider: NativeRichArtifactProvider {
     public nonisolated static let revision =
-        "swift-math-engine-2af331d4d36fa7c80f202a95d049267c105b20c6/math-opentype-pdf-1"
+        "swift-math-engine-0.1/tex-opentype-pdf-1"
 
     private struct Entry {
         let key: RichArtifactRequest
@@ -64,10 +65,10 @@ public final class SwiftMathEngineProvider: NativeRichArtifactProvider {
             return entry.value
         }
         calls += 1
-        let headless = HeadlessRequest(source: request.content.source, documentID: "swiftuimd-math",
-            input: .math, mode: mode, output: .pdf(.openType), pointSize: request.mathPointSize,
-            padding: 0, foreground: request.appearance == .dark ? .init(red: 1, green: 1, blue: 1) : .black,
-            background: .clear)
+        let headless = HeadlessRequest(tex: request.content.source, mode: mode, output: .pdf(.openType),
+            pointSize: request.mathPointSize, padding: 0,
+            foreground: request.appearance == .dark ? .init(red: 1, green: 1, blue: 1) : .black,
+            background: .clear, documentID: "swiftuimd-math")
         let engine = self.engine
         // The engine is synchronous and keeps its native resources on the
         // calling thread: one detached task per render, cancellation forwarded.

@@ -6,6 +6,10 @@ may pin the exact Swift-Math-Engine revision
 `2af331d4d36fa7c80f202a95d049267c105b20c6`. This is a temporary NR01
 exception until a compatible engine release exists.
 
+> **Superseded by [NR10.4](NR10-4-SWIFT-MATH-ENGINE-0-1.md):** the engine's
+> 0.1.0 release ended the revision exception and the macOS 27 floor. The
+> revision, floor and custody statements below are the historical NR07C record.
+
 ## Scope
 
 - **New package.** `Adapters/SwiftUIMDMath` with the library product
