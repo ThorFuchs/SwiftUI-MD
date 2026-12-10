@@ -119,7 +119,9 @@ private func hasContrast(_ image: CGImage, dark: Bool) throws -> Bool {
     let again = try await semanticPresentation(session, source: source, width: 520, rich: provider)
     _ = try check(again, dark: false)
     #expect(again.display.revision == doc.display.revision)
-    #expect(session.statistics().planBuilds == 3)
+    // NR10.5 R2b: the plan store keeps the light plan; returning to light
+    // reuses it instead of building a third plan.
+    #expect(session.statistics().planBuilds == 2)
     // Six success occurrences hit the adapter cache; one invalid formula is
     // not retained and must make a new producer attempt.
     #expect(provider.statistics().producerCalls == 13)

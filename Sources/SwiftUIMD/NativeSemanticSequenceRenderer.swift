@@ -182,11 +182,12 @@ package enum NativeSemanticSequenceRenderer {
         availableWidth: Double,
         attachments: [PreparedNodeID: NativeInlineAttachment] = [:],
         links: NativeSemanticLinks? = nil,
-        notes: NativeSemanticNotes? = nil) throws
+        notes: NativeSemanticNotes? = nil,
+        block: PreparedNodeID? = nil) throws
         -> NativeSemanticDocumentPreparation? {
         guard let sequences = try prepareSubtree(plan, startingAt: plan.root,
             availableWidth: availableWidth, attachments: attachments, links: links,
-            notes: notes) else { return nil }
+            notes: notes, rootBlock: block) else { return nil }
         return .init(revision: plan.revision, selection: plan.selection,
             root: plan.root, sequences: sequences)
     }
@@ -198,7 +199,8 @@ package enum NativeSemanticSequenceRenderer {
     private static func prepareSubtree(_ plan: SemanticCompoundCompositionPlan,
         startingAt sequenceID: SemanticBlockSequenceID, availableWidth: Double,
         attachments: [PreparedNodeID: NativeInlineAttachment],
-        links: NativeSemanticLinks?, notes: NativeSemanticNotes?) throws
+        links: NativeSemanticLinks?, notes: NativeSemanticNotes?,
+        rootBlock: PreparedNodeID? = nil) throws
         -> [SemanticBlockSequenceID: NativeSemanticSequencePlacement]? {
         // NR09B.7c.1: explicit admission boundary before any measurement.
         guard plan.selection.snapshot.theme.profile == .markdownV2 else {
@@ -307,7 +309,16 @@ package enum NativeSemanticSequenceRenderer {
             var blocks: [NativeSemanticSequenceBlock] = []
             blocks.reserveCapacity(sequence.blocks.count)
             var children: [Request] = []
-            for entry in sequence.blocks {
+            // NR10.5 R2c: a block view admits exactly one top-level block of
+            // the root sequence; the plan keeps the whole document context.
+            var entries = sequence.blocks[...]
+            if let rootBlock, sequence.id == plan.root {
+                guard sequenceID == plan.root, rootBlock.revision == plan.revision,
+                      let index = sequence.blocks.firstIndex(where: { $0.id == rootBlock })
+                else { return nil }
+                entries = sequence.blocks[index...index]
+            }
+            for entry in entries {
                 guard entry.id.revision == plan.revision,
                       seenBlocks.insert(entry.id).inserted,
                       plan.context.rolePath(for: entry.id) == entry.rolePath else { return nil }

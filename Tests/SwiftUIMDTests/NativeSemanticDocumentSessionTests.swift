@@ -278,4 +278,151 @@ private actor PreparationGate {
     #expect(plain.display.revision == first.display.revision)
 }
 
+@Test @MainActor func nr105PreparedDocumentInputNeverParsesAndSharesOnePlan() async throws {
+    _ = NSApplication.shared
+    let text = "# Title\n\nBody with $x$ and **bold**.\n"
+    // The host prepares twice, independently; identical input, identical revision.
+    let first = try MarkdownPreparer().prepare(text, mathRecognition: .enabled)
+    let again = try MarkdownPreparer().prepare(text, mathRecognition: .enabled)
+    #expect(first.revision == again.revision)
+    let style = try SemanticStyleSnapshot.canonicalDefault()
+    let store = SemanticPlanStore()
+    let cacheA = MarkdownPreparationCache()
+    let cacheB = MarkdownPreparationCache()
+    let viewA = NativeSemanticDocumentSession(cache: cacheA, plans: store)
+    let viewB = NativeSemanticDocumentSession(cache: cacheB, plans: store)
+    let inputsA = inputs(SemanticMarkdownRequest(document: first, style: style))
+    let inputsB = inputs(SemanticMarkdownRequest(document: again, style: style), width: 300)
+    #expect(inputsA.request == inputsB.request)
+    await viewA.load(inputsA, resources: nil, highlighting: nil, richProvider: nil)
+    await viewB.load(inputsB, resources: nil, highlighting: nil, richProvider: nil)
+    let a = try ready(viewA, inputsA)
+    let b = try ready(viewB, inputsB)
+    // No parse anywhere: the views took the prepared value as is.
+    #expect(await cacheA.statistics().parseAttempts == 0)
+    #expect(await cacheB.statistics().parseAttempts == 0)
+    #expect(a.display.revision == first.revision && b.display.revision == first.revision)
+    // One plan for both views; each view keeps only its width-specific layout.
+    #expect(store.builds == 1 && store.hits == 1 && store.count == 1)
+    #expect(viewA.statistics().planBuilds == 1 && viewB.statistics().planBuilds == 0)
+    #expect(a.preparation.sequence(a.preparation.root)?.availableWidth == 480)
+    #expect(b.preparation.sequence(b.preparation.root)?.availableWidth == 300)
+
+    // Another style is another plan; another text another revision.
+    let dark = inputs(SemanticMarkdownRequest(document: first, style: style), mode: .dark)
+    await viewA.load(dark, resources: nil, highlighting: nil, richProvider: nil)
+    #expect(store.builds == 2)
+    let changed = try MarkdownPreparer().prepare(text + "More.\n", mathRecognition: .enabled)
+    #expect(changed.revision != first.revision)
+    #expect(SemanticMarkdownRequest(document: changed, style: style) != inputsA.request)
+}
+
+@Test @MainActor func nr105PlanStoreIsBoundedAndLeastRecentlyUsedLeavesFirst() throws {
+    let store = SemanticPlanStore()
+    let style = try SemanticStyleSnapshot.canonicalDefault()
+    let selection = try SemanticStyleSelection(snapshot: style, mode: .light)
+    var keys: [SemanticPlanKey] = []
+    for index in 0...SemanticPlanStore.maximumEntries {
+        let display = PreparedDisplayDocument(try MarkdownPreparer().prepare("Block \(index).\n"))
+        let key = SemanticPlanKey(revision: display.revision, style: style, adjustments: .init(),
+            mode: .light, admission: .standard)
+        keys.append(key)
+        _ = try store.plan(for: key) {
+            try #require(SemanticCompoundCompositionPlan.prepare(display, selection: selection))
+        }
+        if index == 0 { continue }
+        // Touch the first key so it stays most recently used.
+        _ = try store.plan(for: keys[0]) { Issue.record("first key must stay cached"); throw CancellationError() }
+    }
+    #expect(store.count == SemanticPlanStore.maximumEntries)
+    #expect(store.builds == SemanticPlanStore.maximumEntries + 1)
+    // keys[1] was the least recently used and left first.
+    var rebuilt = false
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare("Block 1.\n"))
+    _ = try store.plan(for: keys[1]) {
+        rebuilt = true
+        return try #require(SemanticCompoundCompositionPlan.prepare(display, selection: selection))
+    }
+    #expect(rebuilt)
+}
+
+@Test @MainActor func nr105BlockViewsPresentImmediatelyWithDocumentContext() throws {
+    _ = NSApplication.shared
+    let text = "# Title\n\nBody with a note.[^n]\n\n- one\n- two\n\n[^n]: The note.\n"
+    let document = try MarkdownPreparer().prepare(text)
+    let style = try SemanticStyleSnapshot.canonicalDefault()
+    let store = SemanticPlanStore()
+    let wholeDocument = NativeSemanticDocumentSession(plans: store)
+    let whole = inputs(SemanticMarkdownRequest(document: document, style: style))
+    wholeDocument.present(whole, resources: nil, highlighting: nil, richProvider: nil)
+    let all = try ready(wholeDocument, whole)
+    let topLevel = try #require(all.preparation.sequence(all.preparation.root)).blocks.map(\.id)
+    #expect(topLevel.count >= 3)
+
+    #expect(Set(topLevel).count == topLevel.count)
+    for id in topLevel {
+        // Synchronous: ready without awaiting, in the update that knows the width.
+        let session = NativeSemanticDocumentSession(cache: .init(), plans: store)
+        let key = inputs(SemanticMarkdownRequest(document: document, block: id, style: style))
+        #expect(key.request != whole.request)
+        session.present(key, resources: nil, highlighting: nil, richProvider: nil)
+        let value = try ready(session, key)
+        let root = try #require(value.preparation.sequence(value.preparation.root))
+        #expect(root.blocks.map(\.id) == [id])
+        #expect(value.display.revision == document.revision)
+        #expect(session.statistics().nativePreparations == 1 && session.statistics().planBuilds == 0)
+    }
+    // The whole document and every block view share one plan.
+    #expect(store.builds == 1 && store.hits == topLevel.count)
+
+    // Without a width nothing is prepared; a foreign block is refused visibly.
+    let early = NativeSemanticDocumentSession(plans: store)
+    let zero = inputs(SemanticMarkdownRequest(document: document, style: style), width: 0)
+    early.present(zero, resources: nil, highlighting: nil, richProvider: nil)
+    guard case .loading = early.phase(for: zero) else { Issue.record("Expected no presentation"); return }
+    let other = try MarkdownPreparer().prepare("Other.\n")
+    let foreign = inputs(SemanticMarkdownRequest(document: document,
+        block: try #require(other.blocks.first).id, style: style))
+    early.present(foreign, resources: nil, highlighting: nil, richProvider: nil)
+    guard case .failed(let reason) = early.phase(for: foreign) else {
+        Issue.record("Expected a visible refusal"); return
+    }
+    #expect(reason == NativeSemanticSessionFailure.blockOutsideDocument.description)
+}
+
+@Test @MainActor func nr105HundredsOfBlockViewsStayWithinBudget() async throws {
+    _ = NSApplication.shared
+    let count = 300
+    let text = (0..<count).map { "Paragraph \($0) with $x_{\($0)}$." }.joined(separator: "\n\n") + "\n"
+    let document = try MarkdownPreparer().prepare(text, mathRecognition: .enabled)
+    #expect(document.blocks.count == count)
+    let style = try SemanticStyleSnapshot.canonicalDefault()
+    let store = SemanticPlanStore()
+    let cache = MarkdownPreparationCache()
+    let rich = FixtureRichProvider()
+    var sessions: [NativeSemanticDocumentSession] = []
+    for block in document.blocks {
+        let session = NativeSemanticDocumentSession(cache: cache, plans: store)
+        let key = inputs(SemanticMarkdownRequest(document: document, block: block.id, style: style),
+            rich: ObjectIdentifier(rich))
+        session.present(key, resources: nil, highlighting: nil, richProvider: rich)
+        // Shown at once with its readable formula source, before any artwork.
+        let first = try ready(session, key)
+        #expect(first.preparation.sequence(first.preparation.root)?.blocks.count == 1)
+        await session.load(key, resources: nil, highlighting: nil, richProvider: rich)
+        let value = try ready(session, key)
+        #expect(value.richArtwork?.inlineAttachments.count == 1)
+        sessions.append(session)
+    }
+    // No parsing in any view; one plan for all views.
+    #expect(await cache.statistics().parseAttempts == 0)
+    #expect(store.builds == 1 && store.hits == count - 1)
+    // Each view renders only its own occurrence and prepares its own block:
+    // the first layout, then once more with its artwork bound.
+    #expect(rich.calls == count)
+    #expect(sessions.allSatisfy { $0.statistics().renderRequests == 1 })
+    #expect(sessions.allSatisfy { $0.statistics().nativePreparations == 2 })
+    #expect(sessions.allSatisfy { $0.statistics().planBuilds <= 1 })
+}
+
 #endif

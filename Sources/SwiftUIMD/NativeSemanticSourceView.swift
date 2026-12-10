@@ -8,6 +8,16 @@ import SwiftUIMDCore
 /// public views. A style-less view uses the embedded, donor-verified
 /// canonical default; no hand-written defaults or second resolver.
 enum NativeSemanticSourceRequest {
+    /// NR10.5 R2b: a host-prepared document; never parsed again.
+    static func make(document: PreparedMarkdownDocument, block: PreparedNodeID? = nil,
+        style: SemanticStyleSnapshot?,
+        adjustments: SemanticStyleContract.ReaderThemeAdjustments) -> Result<SemanticMarkdownRequest, any Error> {
+        Result {
+            SemanticMarkdownRequest(document: document, block: block,
+                style: try style ?? SemanticStyleSnapshot.canonicalDefault(), adjustments: adjustments)
+        }
+    }
+
     static func make(markdown: String, configuration: MarkdownConfiguration,
         mathRecognition: MarkdownMathRecognition, style: SemanticStyleSnapshot?,
         adjustments: SemanticStyleContract.ReaderThemeAdjustments) -> Result<SemanticMarkdownRequest, any Error> {
@@ -69,7 +79,8 @@ struct NativeSemanticSourceContent: View {
     private var strings: SemanticAccessibilityStrings { .init(localeIdentifier: locale.identifier) }
     @Environment(\.nativeImageResources) private var resources
     @Environment(\.markdownSpecialContentAdmission) private var admission
-    @State private var session = NativeSemanticDocumentSession()
+    // NR10.5 R2b: plans are shared by every view through the process-wide store.
+    @State private var session = NativeSemanticDocumentSession(plans: .shared)
     @State private var width: Double = 0
 
     var body: some View {
@@ -93,13 +104,26 @@ struct NativeSemanticSourceContent: View {
             Group {
                 switch session.phase(for: inputs) {
                 case .idle, .loading:
-                    ProgressView { Text(verbatim: strings.preparingDocument) }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if request.prepared != nil {
+                        // NR10.5 R2c: a prepared document never shows a
+                        // preparation phase; it is presented as soon as
+                        // the container width is known.
+                        Color.clear.frame(height: 0)
+                    } else {
+                        ProgressView { Text(verbatim: strings.preparingDocument) }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 case .ready(let presentation):
                     NativeSemanticPresentationView(presentation: presentation, layout: layout)
                 case .failed(let reason):
                     NativeSemanticSourceFailure(reason: reason, source: source, strings: strings)
                 }
+            }
+            .onChange(of: inputs, initial: true) {
+                // NR10.5 R2c: synchronous for prepared documents, in the
+                // update that changed the inputs; never in the view body.
+                session.present(inputs, resources: resources, highlighting: highlighting,
+                    richProvider: richProvider, links: links, navigator: navigator)
             }
             .task(id: inputs) {
                 // No preparation before the container has a real width.

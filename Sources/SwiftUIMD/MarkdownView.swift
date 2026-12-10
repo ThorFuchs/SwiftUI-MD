@@ -21,12 +21,58 @@ public struct MarkdownView: View {
     private let links: (any NativeLinkAuthority)?
     private let navigator: (any NativeDocumentNavigator)?
 
-    /// Source-driven semantic presentation. Without `style`, the embedded
-    /// canonical default resolved theme is used; the color mode follows
-    /// the environment's color scheme. Only `markdownV2` is admitted.
-    /// Explicitly prepared documents use `NativeSemanticSequenceView`.
-    /// Links stay inert unless a host `links` authority admits them (NR09C.1);
-    /// activation reaches only that authority, never the system.
+    /// NR10.5 R2b: renders a document the host already prepared, for example
+    /// with `MarkdownPreparer` off the main actor when the text changed. The
+    /// view never parses; recognition, admission limits and configuration are
+    /// the document's own. Its content-derived revision lets every view of
+    /// identical input share one semantic plan. Without `style`, the
+    /// embedded canonical default resolved theme is used.
+    public init(document: PreparedMarkdownDocument,
+                style: SemanticStyleSnapshot? = nil,
+                adjustments: SemanticStyleContract.ReaderThemeAdjustments = .init(),
+                layout: MarkdownLayoutMode = .eager,
+                codeHighlighting: NativeCodeHighlightOptions? = nil,
+                links: (any NativeLinkAuthority)? = nil,
+                navigator: (any NativeDocumentNavigator)? = nil) {
+        self.semanticRequest = NativeSemanticSourceRequest.make(document: document, style: style,
+            adjustments: adjustments)
+        self.source = document.source
+        self.layout = layout
+        self.codeHighlighting = codeHighlighting
+        self.links = links
+        self.navigator = navigator
+    }
+
+    /// Renders one top-level block of a prepared document, so a host can
+    /// split a long document into many views (for example in a lazy list).
+    /// The view keeps the document's context: revision, endnote numbering
+    /// and reference definitions. Views of the same document share one
+    /// semantic plan; each prepares only its own block's layout. A block
+    /// that is not a top-level block of `document` is refused visibly.
+    public init(block: PreparedBlock, in document: PreparedMarkdownDocument,
+                style: SemanticStyleSnapshot? = nil,
+                adjustments: SemanticStyleContract.ReaderThemeAdjustments = .init(),
+                codeHighlighting: NativeCodeHighlightOptions? = nil,
+                links: (any NativeLinkAuthority)? = nil,
+                navigator: (any NativeDocumentNavigator)? = nil) {
+        self.semanticRequest = NativeSemanticSourceRequest.make(document: document, block: block.id,
+            style: style, adjustments: adjustments)
+        // A refusal shows the document source; block byte ranges are never
+        // inferred from backend positions.
+        self.source = document.source
+        self.layout = .eager
+        self.codeHighlighting = codeHighlighting
+        self.links = links
+        self.navigator = navigator
+    }
+
+    /// Convenience: prepares `markdown` through the session's preparation
+    /// cache, outside the view body, then renders it like `init(document:)`.
+    /// Without `style`, the embedded canonical default resolved theme is
+    /// used; the color mode follows the environment's color scheme. Only
+    /// `markdownV2` is admitted. Links stay inert unless a host `links`
+    /// authority admits them (NR09C.1); activation reaches only that
+    /// authority, never the system.
     public init(markdown: String, configuration: MarkdownConfiguration = .gfm,
                 style: SemanticStyleSnapshot? = nil,
                 adjustments: SemanticStyleContract.ReaderThemeAdjustments = .init(),

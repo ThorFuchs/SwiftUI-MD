@@ -2,8 +2,8 @@
 
 Status: first part of slice R2 (prepared-input views) of
 [NR10-5-SPECIAL-BLOCK-ENGINES-REVIEW.md](NR10-5-SPECIAL-BLOCK-ENGINES-REVIEW.md) §5.2.
-R2b adds the views (`MarkdownView(document:)`, `MarkdownView(block:in:)`),
-the shared plan store and the budget test with many one-block views.
+R2b adds `MarkdownView(document:)` and the shared plan store; R2c adds
+`MarkdownView(block:in:)` and the budget test with many one-block views.
 
 ## 1. Change
 
