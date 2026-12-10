@@ -210,20 +210,15 @@ RichArtifactAppearance | enum RichArtifactAppearance
 RichArtifactAppearance.dark | case dark
 RichArtifactAppearance.init(rawValue:) | init?(rawValue: String)
 RichArtifactAppearance.light | case light
-RichArtifactKind | enum RichArtifactKind
-RichArtifactKind.init(rawValue:) | init?(rawValue: String)
-RichArtifactKind.mathDisplay | case mathDisplay
-RichArtifactKind.mathInline | case mathInline
-RichArtifactKind.mermaid | case mermaid
 RichArtifactRequest | struct RichArtifactRequest
 RichArtifactRequest.appearance | let appearance: RichArtifactAppearance
 RichArtifactRequest.content | let content: RichArtifactSource
 RichArtifactRequest.init(content:appearance:mathPointSize:) | init?(content: RichArtifactSource, appearance: RichArtifactAppearance = .light, mathPointSize: Double = 18)
 RichArtifactRequest.mathPointSize | let mathPointSize: Double
 RichArtifactSource | struct RichArtifactSource
-RichArtifactSource.init(code:) | init?(code: PreparedCode)
-RichArtifactSource.init(kind:source:) | init(kind: RichArtifactKind, source: String)
-RichArtifactSource.kind | let kind: RichArtifactKind
+RichArtifactSource.init(code:admission:) | init?(code: PreparedCode, admission: SpecialContentAdmission)
+RichArtifactSource.init(kind:source:) | init(kind: SpecialContentKind, source: String)
+RichArtifactSource.kind | let kind: SpecialContentKind
 RichArtifactSource.source | var source: String { get }
 RichArtifactSource.utf8 | let utf8: Data
 SemanticAccessibilityStrings | struct SemanticAccessibilityStrings
@@ -563,3 +558,34 @@ SemanticStyleSnapshot.mode(_:) | func mode(_ mode: SemanticStyleContract.Resolve
 SemanticStyleSnapshot.purpose | let purpose: SemanticStylePurpose
 SemanticStyleSnapshot.style(for:mode:) | func style(for role: SemanticStyleContract.DocumentStyleRole, mode: SemanticStyleContract.ResolvedThemeColorMode) -> SemanticStyleContract.ResolvedSemanticStyle?
 SemanticStyleSnapshot.theme | let theme: SemanticStyleContract.ResolvedDocumentTheme
+SpecialContentAdmission | struct SpecialContentAdmission
+SpecialContentAdmission.Source | enum Source
+SpecialContentAdmission.Source.fence(_:) | case fence(String)
+SpecialContentAdmission.Source.typedDisplayFormula | case typedDisplayFormula
+SpecialContentAdmission.Source.typedInlineFormula | case typedInlineFormula
+SpecialContentAdmission.adding(_:_:) | func adding(_ source: Source, _ kind: SpecialContentKind) throws(SpecialContentAdmissionError) -> SpecialContentAdmission
+SpecialContentAdmission.init(_:) | init(_ rules: [(Source, SpecialContentKind)]) throws(SpecialContentAdmissionError)
+SpecialContentAdmission.kind(for:) | func kind(for code: PreparedCode) -> SpecialContentKind?
+SpecialContentAdmission.kind(for:) | func kind(for source: Source) -> SpecialContentKind?
+SpecialContentAdmission.kinds | var kinds: Set<SpecialContentKind> { get }
+SpecialContentAdmission.none | static let none: SpecialContentAdmission
+SpecialContentAdmission.standard | static let standard: SpecialContentAdmission
+SpecialContentAdmissionError | enum SpecialContentAdmissionError
+SpecialContentAdmissionError.duplicateSource(_:) | case duplicateSource(SpecialContentAdmission.Source)
+SpecialContentAdmissionError.invalidFence(_:) | case invalidFence(String)
+SpecialContentAdmissionError.placementMismatch(_:_:) | case placementMismatch(SpecialContentAdmission.Source, SpecialContentKind)
+SpecialContentKind | struct SpecialContentKind
+SpecialContentKind.description | var description: String { get }
+SpecialContentKind.id | let id: String
+SpecialContentKind.init(id:placement:utf8Limit:) | init?(id: String, placement: SpecialContentPlacement, utf8Limit: Int)
+SpecialContentKind.mathDisplay | static let mathDisplay: SpecialContentKind
+SpecialContentKind.mathInline | static let mathInline: SpecialContentKind
+SpecialContentKind.maximumUTF8Limit | static let maximumUTF8Limit: Int
+SpecialContentKind.mermaid | static let mermaid: SpecialContentKind
+SpecialContentKind.placement | let placement: SpecialContentPlacement
+SpecialContentKind.utf8Limit | let utf8Limit: Int
+SpecialContentPlacement | struct SpecialContentPlacement
+SpecialContentPlacement.block | static let block: SpecialContentPlacement
+SpecialContentPlacement.init(rawValue:) | init(rawValue: UInt8)
+SpecialContentPlacement.inline | static let inline: SpecialContentPlacement
+SpecialContentPlacement.rawValue | let rawValue: UInt8

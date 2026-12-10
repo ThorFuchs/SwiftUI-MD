@@ -12,7 +12,7 @@ import Testing
 // NR07C: real Swift Math Engine qualification. No fixtures stand in for the
 // engine; every assertion below observes actual engine output.
 
-private func request(_ kind: RichArtifactKind, _ source: String,
+private func request(_ kind: SpecialContentKind, _ source: String,
                      appearance: RichArtifactAppearance = .light,
                      size: Double = 18) throws -> RichArtifactRequest {
     try #require(RichArtifactRequest(content: .init(kind: kind, source: source),

@@ -61,6 +61,8 @@ private func resolutions(_ plan: SemanticCompoundCompositionPlan) throws
             result[occurrence.id] = .ready(try art(occurrence.source, width: 120, height: 40, baseline: 30))
         case .mermaid:
             result[occurrence.id] = .failed(occurrence.source, "Diagram producer refused")
+        default:
+            Issue.record("Unexpected kind \(occurrence.source.kind)")
         }
     }
     return result

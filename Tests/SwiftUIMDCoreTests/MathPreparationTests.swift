@@ -37,7 +37,7 @@ import Testing
     let projectedInline = try #require(text.runs.last)
     #expect(projectedInline.role == .mathInline)
     #expect(projectedInline.formula?.index == 0)
-    #expect(projectedInline.richSource?.source == formula.literal)
+    #expect(projectedInline.richSource(admission: .standard)?.source == formula.literal)
     #expect(projectedInline.id == inline.id)
     #expect(projected.index == 1)
 }
@@ -85,14 +85,14 @@ import Testing
     let ordinary = try #require(doc.blocks.first { if case .paragraph = $0.content { true } else { false } })
     guard case .paragraph(let ordinaryRuns) = ordinary.content else { return }
     let projection = InlineTextProjection(ordinaryRuns, configuration: doc.configuration)
-    #expect(projection.runs.allSatisfy { $0.richSource == nil })
+    #expect(projection.runs.allSatisfy { $0.richSource(admission: .standard) == nil })
     #expect(projection.plainText.contains("$code$"))
     #expect(projection.plainText.contains("$escaped$"))
     #expect(projection.plainText.contains("[Image: $alt$]"))
     let table = try #require(doc.blocks.first { if case .table = $0.content { true } else { false } })
     guard case .table(let value) = table.content else { return }
     #expect(value.rows.flatMap(\.cells).allSatisfy {
-        InlineTextProjection($0.content, configuration: doc.configuration).runs.allSatisfy { $0.richSource == nil }
+        InlineTextProjection($0.content, configuration: doc.configuration).runs.allSatisfy { $0.richSource(admission: .standard) == nil }
     })
 }
 
@@ -115,11 +115,11 @@ import Testing
           case .paragraph(let typed) = try #require(b.blocks.first).content else {
         Issue.record("Expected paragraph"); return
     }
-    #expect(ordinary.runs.allSatisfy { $0.richSource == nil })
+    #expect(ordinary.runs.allSatisfy { $0.richSource(admission: .standard) == nil })
     let occurrences = typed.runs.filter { $0.role == .mathInline }
     #expect(occurrences.count == 2)
     #expect(Set(occurrences.map(\.id)).count == 2)
-    #expect(Set(occurrences.compactMap(\.richSource)).count == 1)
+    #expect(Set(occurrences.compactMap { $0.richSource(admission: .standard) }).count == 1)
     let stats = await cache.statistics()
     #expect(stats.parseAttempts == 2)
     #expect(stats.displayProjections == 2)
@@ -150,7 +150,7 @@ import Testing
     guard case .paragraph(let text) = try #require(display.blocks.first).content else {
         Issue.record("Expected paragraph"); return
     }
-    let keys = text.runs.compactMap(\.richSource)
+    let keys = text.runs.compactMap { $0.richSource(admission: .standard) }
     #expect(keys.count == 2)
     #expect(Set(keys).count == 2)
     #expect(keys.map(\.utf8) == [Data("é".utf8), Data("e\u{0301}".utf8)])
@@ -184,7 +184,7 @@ import Testing
     #expect(math.compactMap { $0.formula?.fallback } == ["$x^2$", "$a|b$"])
     #expect(math.compactMap { $0.formula?.origin } == [.decodedTableCell, .decodedTableCell])
     #expect(math.compactMap { $0.formula?.index } == [1, 2])
-    #expect(math.compactMap { $0.richSource?.source } == ["x^2", "a|b"])
+    #expect(math.compactMap { $0.richSource(admission: .standard)?.source } == ["x^2", "a|b"])
     #expect(Set(math.map(\.id)).count == 2)
     let context = SemanticRoleContextIndex(display)
     for run in math {
@@ -223,8 +223,8 @@ import Testing
     #expect(table.rows[1].cells.map { $0.content.plainText } == ["$a", "b$"])
     let math = table.rows.flatMap(\.cells).flatMap { $0.content.runs }.filter { $0.role == .mathInline }
     #expect(math.compactMap { $0.formula?.literal } == ["a|b"])
-    #expect(excluded.rows.flatMap(\.cells).flatMap { $0.content.runs }.allSatisfy { $0.richSource == nil })
-    #expect(ordinary.rows.flatMap(\.cells).flatMap { $0.content.runs }.allSatisfy { $0.richSource == nil })
+    #expect(excluded.rows.flatMap(\.cells).flatMap { $0.content.runs }.allSatisfy { $0.richSource(admission: .standard) == nil })
+    #expect(ordinary.rows.flatMap(\.cells).flatMap { $0.content.runs }.allSatisfy { $0.richSource(admission: .standard) == nil })
     #expect(legacy.containsTablesWithoutMath && !plain.containsTablesWithoutMath)
     #expect(doc.source.utf8.elementsEqual(source.utf8))
 }

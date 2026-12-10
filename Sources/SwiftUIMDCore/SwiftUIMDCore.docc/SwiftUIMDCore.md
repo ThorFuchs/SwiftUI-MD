@@ -33,6 +33,13 @@ Preparation never fetches resources, executes code or opens links. Unsupported c
 - ``SemanticStyleSelection``
 - ``SemanticStyleContract``
 
+### Special content
+
+- ``SpecialContentKind``
+- ``SpecialContentPlacement``
+- ``SpecialContentAdmission``
+- ``SpecialContentAdmissionError``
+
 ### Provider inputs
 
 - ``CodeHighlightProvider``

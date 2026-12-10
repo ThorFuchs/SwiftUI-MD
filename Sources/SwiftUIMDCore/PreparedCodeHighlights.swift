@@ -3,9 +3,11 @@ import Foundation
 
 /// Shared admission rule for an explicit, single-language fenced code block.
 /// No language auto-detection or interpretation of arbitrary fence metadata.
+/// NR10.5 R1: fences of the standard special-content table are never
+/// highlighted, whatever a host admits; annotation engines revisit this.
 public enum CodeHighlightLanguage {
     public static func explicit(for code: PreparedCode) -> String? {
-        guard code.fence != nil, RichArtifactSource(code: code) == nil else { return nil }
+        guard code.fence != nil, SpecialContentAdmission.standard.kind(for: code) == nil else { return nil }
         let info = code.info.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !info.isEmpty, info.utf8.count <= 64,
               info.utf8.allSatisfy({ byte in

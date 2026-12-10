@@ -63,5 +63,6 @@ RichArtifactError.busy | case busy
 RichArtifactError.invalidArtwork | case invalidArtwork
 RichArtifactError.invalidInlineMetrics | case invalidInlineMetrics
 RichArtifactError.invalidRequest | case invalidRequest
+View.markdownSpecialContentAdmission(_:) | @MainActor func markdownSpecialContentAdmission(_ admission: SpecialContentAdmission) -> some View
 View.nativeDiagramLayout(_:) | @MainActor func nativeDiagramLayout(_ layout: NativeDiagramLayout) -> some View
 View.nativeImageResources(_:) | @MainActor func nativeImageResources(_ resources: NativeImageResources?) -> some View

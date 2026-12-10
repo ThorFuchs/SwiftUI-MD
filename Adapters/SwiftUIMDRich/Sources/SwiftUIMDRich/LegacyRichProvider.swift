@@ -76,6 +76,10 @@ public final class LegacyRichProvider: NativeRichArtifactProvider {
             let art = try await renderer.render(source, dark: request.appearance == .dark)
             value = try .init(request: request, pdf: art.pdf, width: art.size.width,
                               height: art.size.height, baseline: art.baseline)
+        default:
+            // NR10.5 R1: open kinds; this transitional provider owns only
+            // KaTeX math and Mermaid.
+            throw RichArtifactError.invalidRequest
         }
         try Task.checkCancellation()
         if let existing = cache.firstIndex(where: { $0.key == request }) {

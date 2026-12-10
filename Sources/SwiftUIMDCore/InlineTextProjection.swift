@@ -21,9 +21,11 @@ package struct InlineDisplayRun: Sendable, Identifiable {
     package let formula: PreparedFormula?
     package let image: PreparedImageReference?
 
-    package var richSource: RichArtifactSource? {
-        guard let formula, role == .mathInline else { return nil }
-        return .init(kind: .mathInline, source: formula.literal)
+    /// NR10.5 R1: a typed inline formula, when the admission names one.
+    package func richSource(admission: SpecialContentAdmission) -> RichArtifactSource? {
+        guard let formula, role == .mathInline,
+              let kind = admission.kind(for: .typedInlineFormula) else { return nil }
+        return .init(kind: kind, source: formula.literal)
     }
 
     package var isFallback: Bool {

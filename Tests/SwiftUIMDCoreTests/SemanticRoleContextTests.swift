@@ -159,7 +159,7 @@ private func contextSelection(profile: NR09B.ThemeRoleProfile = .markdownV2,
     #expect(index.rolePath(for: first.id) == [.body, .paragraph, .strong, .inlineMath])
     #expect(index.rolePath(for: second.id) == [.body, .paragraph, .inlineMath])
     #expect(first.id != second.id)
-    #expect(first.richSource == second.richSource)
+    #expect(first.richSource(admission: .standard) == second.richSource(admission: .standard))
     #expect(first.formula?.index == 0)
     #expect(second.formula?.index == 1)
     let foreign = try contextDisplay(source, math: .enabled)
