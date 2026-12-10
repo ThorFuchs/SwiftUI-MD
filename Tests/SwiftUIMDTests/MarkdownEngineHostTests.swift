@@ -259,4 +259,75 @@ private func settle(_ host: MarkdownEngineHost, until done: () -> Bool) async {
     #expect(try readyPresentation(bare, plain).richArtwork == nil)
     #expect(host.creations == 0)
 }
+// NR10.5 R4: annotation engine fixtures.
+private actor FixtureAnnotator: CodeHighlightProvider {
+    func prepare(_ document: PreparedDisplayDocument) async throws -> PreparedCodeHighlights {
+        var results: [PreparedNodeID: CodeHighlightDisposition] = [:]
+        for input in CodeHighlightInput.collect(document) {
+            let source = input.source
+            results[input.id] = .ready(.init(id: input.id, source: source, language: input.language,
+                runs: [.init(text: String(source.prefix(3)), scopes: ["keyword"]),
+                       .init(text: String(source.dropFirst(3)), scopes: [])]))
+        }
+        return .init(revision: document.revision, results: results, attempts: results.count,
+            analyzedBytes: results.count * 16)
+    }
+}
+
+private func annotationCatalog() throws -> MarkdownEngineCatalog {
+    try MarkdownEngineCatalog.none.adding(try #require(MarkdownAnnotationEngineRegistration(
+        identity: "fixture-annotation/1") { FixtureAnnotator() }))
+}
+
+@Test @MainActor func nr105CatalogHoldsOneAnnotationEngine() throws {
+    let value = try annotationCatalog()
+    let second = try #require(MarkdownAnnotationEngineRegistration(identity: "other/1") { FixtureAnnotator() })
+    #expect(throws: MarkdownEngineCatalogError.annotationClaimedTwice) { try value.adding(second) }
+    let clash = try #require(MarkdownArtworkEngineRegistration(identity: "fixture-annotation/1",
+        kinds: [.mermaid]) { FixtureEngine() })
+    #expect(throws: MarkdownEngineCatalogError.duplicateIdentity("fixture-annotation/1")) {
+        try value.adding(clash)
+    }
+    #expect(value.annotationEngine?.identity == "fixture-annotation/1")
+    let same = try annotationCatalog()
+    #expect(value != .none && value == same)
+}
+
+@Test @MainActor func nr105AnnotationEngineStartsOnlyForCode() async throws {
+    _ = NSApplication.shared
+    let host = MarkdownEngineHost()
+    let engines = try annotationCatalog()
+    let plain = NativeSemanticDocumentSession(engines: host)
+    let text = try engineInputs("Just text.\n", catalog: engines)
+    await plain.load(text, resources: nil, highlighting: nil, richProvider: nil)
+    #expect(try readyPresentation(plain, text).codeHighlights == nil)
+    #expect(host.annotationCreations == 0 && host.analysisRuns == 0 && host.liveEngines.isEmpty)
+
+    let session = NativeSemanticDocumentSession(engines: host)
+    let code = try engineInputs("```swift\nlet x = 1\n```\n", catalog: engines)
+    await session.load(code, resources: nil, highlighting: nil, richProvider: nil)
+    #expect(try readyPresentation(session, code).codeHighlights?.count == 1)
+    #expect(host.annotationCreations == 1 && host.analysisRuns == 1)
+    #expect(host.liveEngines == ["fixture-annotation/1"])
+
+    session.releaseEngines()
+    await settle(host) { host.liveEngines.isEmpty }
+    #expect(host.liveEngines.isEmpty)
+}
+
+@Test @MainActor func nr105OneAnalysisServesEveryView() async throws {
+    _ = NSApplication.shared
+    let host = MarkdownEngineHost()
+    let engines = try annotationCatalog()
+    let first = NativeSemanticDocumentSession(engines: host)
+    let second = NativeSemanticDocumentSession(engines: host)
+    let source = "```swift\nlet x = 1\n```\n\n```python\nprint(2)\n```\n"
+    let a = try engineInputs(source, catalog: engines)
+    let b = try engineInputs(source, catalog: engines)
+    await first.load(a, resources: nil, highlighting: nil, richProvider: nil)
+    await second.load(b, resources: nil, highlighting: nil, richProvider: nil)
+    #expect(try readyPresentation(first, a).codeHighlights?.count == 2)
+    #expect(try readyPresentation(second, b).codeHighlights?.count == 2)
+    #expect(host.annotationCreations == 1 && host.analysisRuns == 1 && host.cacheHits == 1)
+}
 #endif

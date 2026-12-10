@@ -30,7 +30,7 @@ def tests(scope, log):
         expected = [51, 45]
     elif scope == "adapter":
         groups = [checker.inventory(checker.ADAPTER / "Tests")]
-        expected = [7]
+        expected = [8]
     elif scope == "integrated":
         groups = [checker.inventory(INTEGRATED / "Tests")]
         expected = [2]

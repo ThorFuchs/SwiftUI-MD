@@ -138,4 +138,25 @@ private func inkPixels(_ artwork: NativeRichPDF, onBlack: Bool) throws -> Int {
         try png.write(to: dir.appendingPathComponent("nr07c-engine-math.png"), options: .atomic)
     }
 }
+
+@Test @MainActor func nr105SwiftMathEngineRegistrationRendersThroughTheEngineHost() async throws {
+    _ = NSApplication.shared
+    let registration = MarkdownArtworkEngineRegistration.swiftMathEngine
+    #expect(registration.identity == SwiftMathEngineProvider.revision)
+    #expect(registration.kinds == [.mathInline, .mathDisplay])
+    let catalog = try MarkdownEngineCatalog.none.adding(registration)
+    let host = MarkdownEngineHost()
+    let session = NativeSemanticDocumentSession(engines: host)
+    let semantic = SemanticMarkdownRequest(source: .init("Inline $x^2$ text.\n\n$$\\frac{a}{b}$$\n",
+        mathRecognition: .enabled), style: try .canonicalDefault())
+    let inputs = NativeSemanticSourceRequest.inputs(semantic, colorScheme: .light, width: 480,
+        resources: nil, highlighting: nil, richProvider: nil, mathPointSize: 0, engineCatalog: catalog)
+    await session.load(inputs, resources: nil, highlighting: nil, richProvider: nil)
+    guard case .ready(let presentation) = session.phase(for: inputs) else {
+        Issue.record("Semantic presentation is not ready"); return
+    }
+    let artwork = try #require(presentation.richArtwork)
+    #expect(artwork.inlineAttachments.count == 1 && artwork.blockIDs.count == 1)
+    #expect(host.creations == 1 && host.renders == 2)
+}
 #endif

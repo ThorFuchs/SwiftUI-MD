@@ -183,3 +183,16 @@ private func display(_ source: String) throws -> PreparedDisplayDocument {
     #expect(result.results[last.id] == nil)
     #expect(doc.document.source.utf8.elementsEqual(source.utf8))
 }
+
+@Test func nr105SwiftHighlightRegistrationCreatesTheAnalyserLazily() async throws {
+    let registration = MarkdownAnnotationEngineRegistration.swiftHighlight
+    #expect(registration.identity == CodeHighlightPreparation.revision)
+    let engine = try registration.make()
+    let doc = try display("```swift\nlet x = 1\n```")
+    let block = try #require(doc.blocks.first)
+    guard case .code(let code) = block.content else {
+        Issue.record("Expected code"); return
+    }
+    let results = try await engine.prepare(doc)
+    #expect(results.highlight(for: block.id, code: code) != nil)
+}

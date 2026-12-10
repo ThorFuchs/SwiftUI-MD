@@ -5,10 +5,12 @@ MarkdownArtworkEngineRegistration.init(identity:kinds:concurrencyLimit:make:) | 
 MarkdownArtworkEngineRegistration.kinds | let kinds: Set<SpecialContentKind>
 MarkdownEngineCatalog | struct MarkdownEngineCatalog
 MarkdownEngineCatalog.==(_:_:) | static func == (lhs: `Self`, rhs: `Self`) -> Bool
+MarkdownEngineCatalog.adding(_:) | func adding(_ registration: MarkdownAnnotationEngineRegistration) throws(MarkdownEngineCatalogError) -> MarkdownEngineCatalog
 MarkdownEngineCatalog.adding(_:) | func adding(_ registration: MarkdownArtworkEngineRegistration) throws(MarkdownEngineCatalogError) -> MarkdownEngineCatalog
 MarkdownEngineCatalog.init() | init()
 MarkdownEngineCatalog.none | static let none: MarkdownEngineCatalog
 MarkdownEngineCatalogError | enum MarkdownEngineCatalogError
+MarkdownEngineCatalogError.annotationClaimedTwice | case annotationClaimedTwice
 MarkdownEngineCatalogError.duplicateIdentity(_:) | case duplicateIdentity(String)
 MarkdownEngineCatalogError.kindClaimedTwice(_:) | case kindClaimedTwice(SpecialContentKind)
 MarkdownLayoutMode | enum MarkdownLayoutMode
