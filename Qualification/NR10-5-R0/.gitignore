@@ -1,0 +1,4 @@
+# Probe consumers resolve fresh in CI; no lock is retained.
+Package.resolved
+.build/
+.swiftpm/
