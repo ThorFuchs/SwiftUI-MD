@@ -1,0 +1,15 @@
+{
+  "originHash" : "589498efcb651c79a87c45c0a54457553b8275fefc20c547bbb8be240e12d560",
+  "pins" : [
+    {
+      "identity" : "swift-highlight",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ThorFuchs/Swift-Highlight.git",
+      "state" : {
+        "revision" : "50b0dcf73cb8c27d0d402f52efa1e294cc3d50ee",
+        "version" : "1.1.0"
+      }
+    }
+  ],
+  "version" : 3
+}

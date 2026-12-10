@@ -1,0 +1,88 @@
+name: NR10.5 R0 package-trait probe and engine start costs
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'Qualification/NR10-5-R0/**'
+      - 'Scripts/verify-nr105-r0.py'
+      - '.github/workflows/nr105-r0-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nr105-r0-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Toolchain
+        run: swift --version
+      - name: Trait probe (SwiftPM, Linux)
+        run: |
+          set -o pipefail
+          out="$RUNNER_TEMP/nr105-r0"
+          mkdir -p "$out"
+          ./Qualification/NR10-5-R0/run-trait-probe.sh swiftpm "$out" | tee "$out/linux.log"
+          python3 Scripts/verify-nr105-r0.py linux "$out/linux.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nr105-r0-linux
+          path: ${{ runner.temp }}/nr105-r0/*.log
+  apple:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Select and verify Xcode 27.2
+        run: |
+          set -o pipefail
+          export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version | tee "$RUNNER_TEMP/xcode-version.txt"
+          grep -Fx 'Xcode 27.2' "$RUNNER_TEMP/xcode-version.txt"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          swift --version
+          sw_vers
+      - name: Trait probe (SwiftPM, macOS)
+        run: |
+          set -o pipefail
+          out="$RUNNER_TEMP/nr105-r0"
+          mkdir -p "$out"
+          ./Qualification/NR10-5-R0/run-trait-probe.sh swiftpm "$out" | tee "$out/macos.log"
+          python3 Scripts/verify-nr105-r0.py macos "$out/macos.log"
+      - name: Trait probe (xcodebuild, macOS)
+        run: |
+          set -o pipefail
+          out="$RUNNER_TEMP/nr105-r0"
+          ./Qualification/NR10-5-R0/run-trait-probe.sh xcode-macos "$out" | tee "$out/xcode-macos.log"
+          python3 Scripts/verify-nr105-r0.py xcode-macos "$out/xcode-macos.log"
+      - name: Trait probe (xcodebuild, iOS Simulator)
+        run: |
+          set -o pipefail
+          out="$RUNNER_TEMP/nr105-r0"
+          ./Qualification/NR10-5-R0/run-trait-probe.sh xcode-ios "$out" | tee "$out/xcode-ios.log"
+          python3 Scripts/verify-nr105-r0.py xcode-ios "$out/xcode-ios.log"
+      - name: Engine start costs (macOS)
+        run: |
+          set -o pipefail
+          out="$RUNNER_TEMP/nr105-r0"
+          swift test --package-path Qualification/NR10-5-R0/EngineCosts 2>&1 | tee "$out/engine-costs.log"
+          python3 Scripts/verify-nr105-r0.py costs "$out/engine-costs.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nr105-r0-apple
+          path: ${{ runner.temp }}/nr105-r0/*.log
