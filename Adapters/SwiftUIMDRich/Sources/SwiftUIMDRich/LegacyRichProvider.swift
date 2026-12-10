@@ -97,3 +97,13 @@ public final class LegacyRichProvider: NativeRichArtifactProvider {
         .init(hits: hits, producerCalls: calls, retainedEntries: cache.count, retainedPDFBytes: bytes)
     }
 }
+
+extension MarkdownArtworkEngineRegistration {
+    /// NR10.5 R4: Mermaid diagrams through the offscreen WebKit producer.
+    /// Formulas belong to Swift Math Engine; this registration claims only
+    /// the Mermaid kind. The engine host creates the producer only when a
+    /// document first contains a diagram, runs one diagram at a time (one
+    /// offscreen web view), and releases it when unused.
+    public static let mermaidDiagrams = MarkdownArtworkEngineRegistration(
+        identity: LegacyRichProvider.revision, kinds: [.mermaid]) { LegacyRichProvider() }!
+}

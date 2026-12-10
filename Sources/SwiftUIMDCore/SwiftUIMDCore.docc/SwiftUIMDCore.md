@@ -43,6 +43,7 @@ Preparation never fetches resources, executes code or opens links. Unsupported c
 ### Provider inputs
 
 - ``CodeHighlightProvider``
+- ``MarkdownAnnotationEngineRegistration``
 - ``RichArtifactRequest``
 - ``MarkdownImageResourceKey``
 

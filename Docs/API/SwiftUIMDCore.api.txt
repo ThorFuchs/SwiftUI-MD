@@ -26,6 +26,9 @@ InlineTraits.strong | static let strong: InlineTraits
 LinkReference | struct LinkReference
 LinkReference.destination | let destination: String
 LinkReference.title | let title: String
+MarkdownAnnotationEngineRegistration | struct MarkdownAnnotationEngineRegistration
+MarkdownAnnotationEngineRegistration.identity | let identity: String
+MarkdownAnnotationEngineRegistration.init(identity:make:) | init?(identity: String, make: @escaping @Sendable () throws -> any CodeHighlightProvider)
 MarkdownImageResourceKey | struct MarkdownImageResourceKey
 MarkdownImageResourceKey.destination | var destination: String { get }
 MarkdownImageResourceKey.init(_:) | init?(_ destination: String)

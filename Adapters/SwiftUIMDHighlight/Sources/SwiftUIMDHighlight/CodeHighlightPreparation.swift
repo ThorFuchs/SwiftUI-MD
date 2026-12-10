@@ -7,6 +7,8 @@ import SwiftUIMDCore
 /// appearance. An instance owns its grammar registry; no work in view body.
 /// Cancellation is cooperative; ICU regex execution has no hard deadline.
 public actor CodeHighlightPreparation: CodeHighlightProvider {
+    /// NR10.5 R4: engine identity; part of every shared analysis key.
+    public static let revision = "swift-highlight-1/scopes-1"
     public static let maximumBlocks = CodeHighlightInput.maximumCount
     public static let maximumBlockBytes = 16 * 1024
     public static let maximumBatchBytes = 128 * 1024
@@ -104,4 +106,12 @@ public actor CodeHighlightPreparation: CodeHighlightProvider {
         return .init(revision: document.revision, results: results,
                      attempts: attempts, analyzedBytes: bytes)
     }
+}
+
+extension MarkdownAnnotationEngineRegistration {
+    /// NR10.5 R4: Swift-Highlight analysis of typed code fences. The engine
+    /// host creates the analyser only when a document first contains code,
+    /// and shares each document's analysis across its views.
+    public static let swiftHighlight = MarkdownAnnotationEngineRegistration(
+        identity: CodeHighlightPreparation.revision) { CodeHighlightPreparation() }!
 }

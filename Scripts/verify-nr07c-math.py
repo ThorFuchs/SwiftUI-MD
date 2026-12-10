@@ -25,7 +25,7 @@ PACKAGE = ROOT / "Adapters/SwiftUIMDMath"
 ENGINE = "swift-math-engine"
 ENGINE_URL = "https://github.com/thorfuchs/swift-math-engine"
 ENGINE_MINOR = (0, 1)
-EXPECTED_TESTS = 5
+EXPECTED_TESTS = 6
 
 def normalize(url):
     return url.rstrip("/").removesuffix(".git").lower()

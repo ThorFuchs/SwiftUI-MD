@@ -187,7 +187,9 @@ final class NativeSemanticDocumentSession {
         let catalog: UUID
         let language: SemanticAccessibilityStrings.Language
     }
-    private struct AnalysisKey: Equatable { let revision: UUID; let provider: ObjectIdentifier }
+    /// Provider: the explicit provider's object identity, or the catalog
+    /// annotation engine's identity (NR10.5 R4).
+    private struct AnalysisKey: Equatable { let revision: UUID; let provider: AnyHashable }
     private struct RichKey: Equatable {
         let revision: UUID
         let appearance: RichArtifactAppearance
@@ -214,6 +216,7 @@ final class NativeSemanticDocumentSession {
     /// NR10.5 R3: engine host; views share `MarkdownEngineHost.shared`.
     @ObservationIgnored private let engines: MarkdownEngineHost
     @ObservationIgnored private var leases: [String: MarkdownEngineLease] = [:]
+    @ObservationIgnored private var annotationLease: MarkdownEngineLease?
 
     /// `plans` defaults to a private store; views share `SemanticPlanStore.shared`.
     init(cache: MarkdownPreparationCache = .init(), plans: SemanticPlanStore = .init(),
@@ -227,6 +230,7 @@ final class NativeSemanticDocumentSession {
     /// other session leases is released once its requests have finished.
     func releaseEngines() {
         leases = [:]
+        annotationLease = nil
     }
 
     // Test seam: deterministic delay/failure without a sleeping race.
@@ -499,9 +503,15 @@ final class NativeSemanticDocumentSession {
             preparation = value
         }
         var codeHighlights: NativeSemanticCodeHighlights?
-        if let analysis, analysis.key.revision == display.revision, let highlighting = stage.highlighting,
-           analysis.key.provider == ObjectIdentifier(highlighting.provider) {
-            let theme = inputs.mode == .dark ? highlighting.dark : highlighting.light
+        // An explicit provider wins; otherwise the catalog's annotation engine
+        // with the default themes (NR10.5 R4).
+        let highlighter: (identity: AnyHashable, light: NativeCodeTheme, dark: NativeCodeTheme)? =
+            stage.highlighting.map { (AnyHashable(ObjectIdentifier($0.provider)), $0.light, $0.dark) }
+            ?? inputs.engineCatalog.annotationEngine.map {
+                (AnyHashable($0.identity), NativeCodeTheme.light, NativeCodeTheme.dark) }
+        if let analysis, analysis.key.revision == display.revision, let highlighter,
+           analysis.key.provider == highlighter.identity {
+            let theme = inputs.mode == .dark ? highlighter.dark : highlighter.light
             codeHighlights = NativeSemanticCodeHighlights.prepare(analysis.value, display: display,
                 preparation: preparation, theme: theme)
         }
@@ -523,10 +533,29 @@ final class NativeSemanticDocumentSession {
 
         // 4. Highlight analysis once per revision and provider instance.
         if let highlighting {
-            let key = AnalysisKey(revision: display.revision, provider: ObjectIdentifier(highlighting.provider))
+            let key = AnalysisKey(revision: display.revision,
+                provider: AnyHashable(ObjectIdentifier(highlighting.provider)))
             if analysis?.key != key {
                 analysisAttempts += 1
                 if let value = try? await highlighting.provider.prepare(display) {
+                    if stale(token) { return }
+                    analysis = (key, value)
+                    guard publish(stage) else { return }
+                } else if stale(token) {
+                    return
+                }
+            }
+        } else if let annotation = stage.inputs.engineCatalog.annotationEngine,
+                  !CodeHighlightInput.collect(display).isEmpty {
+            // NR10.5 R4: the catalog's annotation engine starts only for a
+            // document with code; its analysis is shared by every view.
+            let key = AnalysisKey(revision: display.revision, provider: AnyHashable(annotation.identity))
+            if analysis?.key != key {
+                analysisAttempts += 1
+                if annotationLease?.identity != annotation.identity {
+                    annotationLease = engines.lease(annotation.identity)
+                }
+                if let value = try? await engines.analyze(display, with: annotation) {
                     if stale(token) { return }
                     analysis = (key, value)
                     guard publish(stage) else { return }

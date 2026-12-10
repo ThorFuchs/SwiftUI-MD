@@ -352,6 +352,6 @@ Revised order:
 | R1 | Core content kinds, admission table, environment value (unchanged) — done, see [NR10-5-R1-CONTENT-KINDS.md](NR10-5-R1-CONTENT-KINDS.md) |
 | R2 | Prepared-input views: `MarkdownView(document:)`, `MarkdownView(block:in:)`, content-derived revision, shared plan store, budget test with many one-block views — done in three parts: [R2a](NR10-5-R2A-CONTENT-REVISION.md), [R2b](NR10-5-R2B-PREPARED-DOCUMENT-VIEW.md), [R2c](NR10-5-R2C-BLOCK-VIEW.md) |
 | R3 | Lazy engine host, catalog, engine-identity cache, per-kind concurrency (former R2) — done, see [NR10-5-R3-ENGINE-HOST.md](NR10-5-R3-ENGINE-HOST.md) |
-| R4 | Engine conformances: math, Mermaid, highlighting (former R3) |
+| R4 | Engine conformances: math, Mermaid, highlighting (former R3) — done, see [NR10-5-R4-ENGINE-CONFORMANCES.md](NR10-5-R4-ENGINE-CONFORMANCES.md) |
 | R5 | Trait packaging; `MarkdownView` automatic; `NativeRichMarkdownView` retired (former R4) |
 | R6 | KaTeX retirement (former R5) |

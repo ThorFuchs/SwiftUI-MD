@@ -24,6 +24,8 @@ A prepared document never shows a preparation phase: the view presents it in the
 
 Artwork engines are registered in a ``MarkdownEngineCatalog`` and chosen with `markdownEngineCatalog(_:)`. A catalog holds factories, not engines: an engine starts once per process and identity when a document first contains one of its kinds, serves every document and view, and is released when no view uses it. Its results are shared across documents and views. Engines of different kinds run concurrently, so a slow diagram does not hold back a formula. An explicit ``NativeRichArtifactProvider`` takes precedence over the catalog.
 
+A catalog can also hold one annotation engine, a `MarkdownAnnotationEngineRegistration` that highlights code. It starts only for a document with code, and one analysis per document is shared by all its views. An explicit ``NativeCodeHighlightOptions`` provider takes precedence. The optional adapters provide registrations: `swiftMathEngine` (formulas), `mermaidDiagrams` (Mermaid) and `swiftHighlight` (code).
+
 The views prepare the native layout themselves. Measurement, placement and drawing are internal to the package and can change without affecting hosts.
 
 ### Links

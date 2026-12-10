@@ -108,3 +108,12 @@ public final class SwiftMathEngineProvider: NativeRichArtifactProvider {
         .init(hits: hits, producerCalls: calls, retainedEntries: cache.count, retainedPDFBytes: bytes)
     }
 }
+
+extension MarkdownArtworkEngineRegistration {
+    /// NR10.5 R4: Swift Math Engine for typed inline and display formulas.
+    /// The engine host creates the provider only when a document first
+    /// contains a formula, and shares it across documents and views.
+    public static let swiftMathEngine = MarkdownArtworkEngineRegistration(
+        identity: SwiftMathEngineProvider.revision, kinds: [.mathInline, .mathDisplay],
+        concurrencyLimit: 2) { SwiftMathEngineProvider() }!
+}

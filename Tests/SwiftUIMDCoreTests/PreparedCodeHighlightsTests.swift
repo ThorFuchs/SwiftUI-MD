@@ -45,3 +45,18 @@ import Testing
         runs: [.init(text: math.literal, scopes: [])])
     #expect(!forged.matches(math))
 }
+
+private final class InertHighlightProvider: CodeHighlightProvider {
+    func prepare(_ document: PreparedDisplayDocument) async throws -> PreparedCodeHighlights {
+        .init(revision: document.revision, results: [:], attempts: 0, analyzedBytes: 0)
+    }
+}
+
+@Test func nr105AnnotationRegistrationBoundsItsIdentity() throws {
+    #expect(MarkdownAnnotationEngineRegistration(identity: "") { InertHighlightProvider() } == nil)
+    let long = String(repeating: "é", count: 129)
+    #expect(MarkdownAnnotationEngineRegistration(identity: long) { InertHighlightProvider() } == nil)
+    let edge = String(repeating: "a", count: 256)
+    let registration = try #require(MarkdownAnnotationEngineRegistration(identity: edge) { InertHighlightProvider() })
+    #expect(registration.identity == edge)
+}

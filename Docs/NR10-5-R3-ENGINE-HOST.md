@@ -92,10 +92,8 @@ Six native tests (macOS), inventory 104 → 110, in
 
 ## 4. Limitations
 
-- **Annotation engines:** the annotation-engine registration is part of
-  R4. Highlighting keeps the explicit `NativeCodeHighlightOptions`
-  provider until the Swift-Highlight conformance moves it into the
-  catalog.
+- **Annotation engines:** added in R4, see
+  [NR10-5-R4-ENGINE-CONFORMANCES.md](NR10-5-R4-ENGINE-CONFORMANCES.md).
 - **Consumed environment:** engines do not yet declare which environment
   inputs they consume. The cache key always contains the appearance and
   point size, so an engine that ignores the appearance renders once per
