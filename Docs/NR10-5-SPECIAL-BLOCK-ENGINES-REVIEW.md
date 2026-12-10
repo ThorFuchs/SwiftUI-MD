@@ -1,7 +1,6 @@
 # NR10.5 architecture review: special-block engines
 
-Status: review and proposal for an owner decision (2026-12-10). No code
-change. It replaces the narrower routing question (`NativeRichProviderRouter`)
+Status: owner decisions recorded 2026-12-10 (§6). No code change yet. It replaces the narrower routing question (`NativeRichProviderRouter`)
 raised before the KaTeX retirement.
 
 Owner goals (2026-12-10):
@@ -249,15 +248,110 @@ so §3.1–3.3 are unaffected by this choice.
 The project is before its first release, so the public API can be replaced
 rather than kept compatible. Each slice updates `Docs/API`.
 
-## 5. Decisions needed
+## 5. Owner addition: views take prepared input
 
-1. **D1 – Target model:** the content kinds, two engine capabilities, catalog
-   and lazy engine host of §3.1–3.3 replace the single provider slot and the
-   planned router.
-2. **D2 – Packaging:**
-   - A (traits in the root, with an NR07A change for Mermaid's offscreen
-     WebKit in the root package graph);
-   - or B (umbrella package).
-   - Either way it is decided after the R0 probe.
-3. **D3 – Order:** R0 → R1 → R2 → R3 → R4 → R5. KaTeX retirement moves to the
-   end, after Mermaid and math run through the new host.
+Owner (2026-12-10): the views are already used in a blog editor and blog
+viewer. There, a large number of individual views each shows a small piece
+of Markdown, often exactly one block.
+
+- The real display views should be initialized with the intermediate
+  representation, the already parsed structure.
+- A Markdown string stays a convenience initializer.
+- Compilation (Markdown → structure) moves out of the view hierarchy, so a
+  view update never recompiles Markdown.
+
+### 5.1 Today
+
+| Stage | Input → output | Where it runs today |
+| --- | --- | --- |
+| Parse and prepare | Markdown → `PreparedMarkdownDocument` (public, immutable, `Sendable`; `MarkdownPreparer.prepare(_:)` or `prepare(parsed:)` from a SwiftGFM AST) | Inside each view: `.task` → session → shared cache actor |
+| Style plan | document + style + color mode → composition plan | Each view's own session |
+| Native layout | plan + width → native preparation | Each view's own session, per width |
+| Special content | occurrences → artwork | Each view's own session and provider |
+
+Consequences:
+
+- **No public view takes prepared input.** `MarkdownView` takes only a
+  string, so the host cannot hand over a value it already prepared.
+- **Every view instance owns a session.** It prepares asynchronously and
+  shows a "Preparing document" placeholder first: N small views mean N
+  placeholders and N independent caches.
+- **The revision is a random UUID per preparation.** Re-preparing identical
+  text yields a new identity, so layout and artwork caches miss, and every
+  node ID (`PreparedNodeID` includes the revision) changes with it.
+
+### 5.2 Target
+
+**The prepared document is the view input.** This means
+`PreparedMarkdownDocument`, our bounded, immutable, revision-scoped IR, not
+the parser-owned SwiftGFM AST. Recognition, admission and limits are
+already applied in it, so views never parse and never reparse.
+
+Public views:
+
+- **`MarkdownView(document:)`:** renders a prepared document.
+- **`MarkdownView(block:in:)`:** renders one top-level block of a prepared
+  document. A host can split a long document into many views (lazy lists)
+  and keep document context: endnote numbering, reference definitions and
+  revision.
+- **`MarkdownView(markdown:)`:** stays as convenience. It prepares through
+  the shared cache, outside the body. It is the only initializer that can
+  show a preparation phase.
+
+**Preparation belongs to the host's model.** The editor prepares a block
+when its text changes, off the main actor, and stores the value. SwiftUI's
+diff then skips unchanged blocks, because their values and identities are
+unchanged.
+
+**Content-derived revision.**
+- The revision becomes a digest of the exact source bytes, the configuration,
+  the math recognition mode and the preparer profile version.
+- Identical input gives an identical revision. Different input gives a
+  different revision, so prepared values stay immutable and revision-scoped
+  as AGENTS.md requires.
+- Artwork, plan and layout caches then hit across re-preparation, views and
+  documents.
+- To settle in R2: a collision-safe digest that also works in portable Core
+  on Linux (Core has no crypto dependency today).
+
+**No per-view pipeline state.** The style plans (keyed by revision, style
+and mode) and the engine results (§3.3) live in shared, bounded,
+process-wide stores. A view keeps only its width-specific layout.
+
+**Immediate display.** A view with a prepared document renders in its first
+layout pass, without a placeholder. Special content shows its readable
+source, or a reserved frame where the geometry is known, until its artwork
+arrives.
+
+**Budget test.** A list of hundreds of one-block views proves the claims:
+- no parsing in view updates;
+- a bounded number of layout preparations;
+- one engine instance per engine;
+- shared artwork across views.
+
+## 6. Owner decisions 2026-12-10
+
+1. **D1 – Target model accepted:** content kinds, two engine capabilities,
+   catalog and lazy engine host (§3.1–3.3) replace the single provider slot
+   and the planned router.
+2. **D2 – Packaging A:** package traits in the root package, so the engines
+   are automatic for a plain `MarkdownView`. NR07A changes accordingly:
+   - Mermaid's offscreen WebKit producer may be in the root package graph,
+     guarded by a trait.
+   - The visible renderer and the semantic IR stay WebKit/HTML-free.
+   - The R0 probe must confirm the trait mechanics. If it cannot, it reports
+     back instead of silently switching to B.
+3. **D3 – Prepared-input views (§5):** views take the prepared document or
+   one of its blocks; the Markdown string stays a convenience initializer.
+
+Revised order:
+
+| Slice | Content |
+| --- | --- |
+| R0 | Trait probe and engine start costs (unchanged) |
+| R1 | Core content kinds, admission table, environment value (unchanged) |
+| R2 | Prepared-input views: `MarkdownView(document:)`, `MarkdownView(block:in:)`, content-derived revision, shared plan store, budget test with many one-block views |
+| R3 | Lazy engine host, catalog, engine-identity cache, per-kind concurrency (former R2) |
+| R4 | Engine conformances: math, Mermaid, highlighting (former R3) |
+| R5 | Trait packaging; `MarkdownView` automatic; `NativeRichMarkdownView` retired (former R4) |
+| R6 | KaTeX retirement (former R5) |
