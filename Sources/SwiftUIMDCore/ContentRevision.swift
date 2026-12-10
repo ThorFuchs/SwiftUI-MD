@@ -67,6 +67,8 @@ package struct ContentRevisionEncoder {
 
     package init() {}
 
+    package var bytesSoFar: [UInt8] { bytes }
+
     package mutating func append(bytes value: [UInt8]) {
         append(integer: UInt64(value.count))
         bytes += value
@@ -87,6 +89,9 @@ package struct ContentRevisionEncoder {
         }
     }
 
+    /// The full SHA-256 of everything appended so far.
+    package var digest: [UInt8] { SHA256Digest.hash(bytes) }
+
     package var revision: UUID {
         var digest = Array(SHA256Digest.hash(bytes).prefix(16))
         digest[6] = (digest[6] & 0x0f) | 0x80
@@ -100,7 +105,7 @@ package struct ContentRevisionEncoder {
 extension MarkdownPreparer {
     /// Bumped whenever the projection from a SwiftGFM parse to
     /// `PreparedMarkdownDocument` changes for the same input.
-    static let profileVersion = "swiftuimd.prepared/1"
+    static let profileVersion = "swiftuimd.prepared/2"
 
     /// NR10.5 R2a: identical parse input gives the identical revision, so
     /// prepared values, plans and artwork are shared across re-preparation,
@@ -113,6 +118,15 @@ extension MarkdownPreparer {
         var encoder = ContentRevisionEncoder()
         encoder.append(bytes: Array(profileVersion.utf8))
         encoder.append(bytes: Array(parsed.source.utf8))
+        encoder.append(bytes: profile(of: parsed))
+        return encoder.revision
+    }
+
+    /// Everything besides the source bytes that determines a preparation:
+    /// configuration and math profile. Also part of every block content key.
+    static func profile(of parsed: MarkdownDocument) -> [UInt8] {
+        var encoder = ContentRevisionEncoder()
+        encoder.append(bytes: Array(profileVersion.utf8))
         let configuration = parsed.configuration
         encoder.append(integer: UInt64(configuration.extensions.rawValue))
         encoder.append(integer: UInt64(configuration.options.rawValue))
@@ -123,6 +137,6 @@ extension MarkdownPreparer {
         encoder.append(integer: parsed.mathRecognitionEnabled ? 1 : 0)
         encoder.append(integer: parsed.tableMathPolicy == .decodedCellContent ? 1 : 0)
         encoder.append(integer: parsed.containsTablesWithoutMath ? 1 : 0)
-        return encoder.revision
+        return encoder.bytesSoFar
     }
 }

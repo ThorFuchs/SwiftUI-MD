@@ -25,12 +25,18 @@ public struct PreparedFormula: Sendable {
     public let literal: String
     public let fallback: String
     public let origin: MarkdownMathOrigin
+    /// 0.2.0: exact UTF-8 bytes of the formula's spelling in the source
+    /// (Swift-GFM 1.3.0): a display formula covers both fences, an inline
+    /// formula its verified `$…$` spelling. Nil for decoded table-cell
+    /// formulas, which have no exact source bytes.
+    public let utf8Range: MarkdownByteRange?
 
-    init(_ occurrence: MarkdownMathOccurrence) {
+    init(_ occurrence: MarkdownMathOccurrence, utf8Range: MarkdownByteRange?) {
         index = occurrence.index
         literal = occurrence.literal
         fallback = occurrence.source
         origin = occurrence.origin
+        self.utf8Range = utf8Range
     }
 }
 
@@ -78,6 +84,16 @@ public struct PreparedBlock: Sendable, Identifiable {
     /// Raw inclusive backend coordinates, not a byte range.
     public let sourceRange: MarkdownSourceRange?
     public let content: Content
+    /// 0.2.0: the exact UTF-8 byte range of this block in
+    /// `PreparedMarkdownDocument.source`, from Swift-GFM 1.3.0. Trailing
+    /// blank lines are excluded. Nil only when the producer reports none.
+    public let utf8Range: MarkdownByteRange?
+    /// 0.2.0: identity of what this block renders, stable across document
+    /// revisions. See ``BlockContentKey``.
+    public let contentKey: BlockContentKey
+    /// 0.2.0: the GitHub alert of a top-level block quote (`> [!NOTE]`),
+    /// recognized by Swift-GFM 1.3.0. The quote's content is unchanged.
+    public let alert: MarkdownAlert.Kind?
 }
 
 public struct PreparedList: Sendable {
@@ -159,6 +175,9 @@ public struct PreparedInline: Sendable, Identifiable {
 
     public let id: PreparedNodeID
     public let sourceRange: MarkdownSourceRange?
+    /// 0.2.0: exact UTF-8 source bytes of this run where Swift-GFM 1.3.0
+    /// reports them: an inline formula's `$…$` spelling. Nil otherwise.
+    public let utf8Range: MarkdownByteRange?
     public let traits: InlineTraits
     /// Actual outer-to-inner typed inline ancestry, including a semantic
     /// leaf role where applicable. Traits remain a compatibility summary.

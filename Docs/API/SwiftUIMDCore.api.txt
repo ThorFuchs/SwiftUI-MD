@@ -1,3 +1,5 @@
+BlockContentKey | struct BlockContentKey
+BlockContentKey.description | var description: String { get }
 CodeHighlightDisposition | enum CodeHighlightDisposition
 CodeHighlightDisposition.inputBudgetExceeded | case inputBudgetExceeded
 CodeHighlightDisposition.outputBudgetExceeded | case outputBudgetExceeded
@@ -104,9 +106,12 @@ PreparedBlock.Content.paragraph(_:) | case paragraph([PreparedInline])
 PreparedBlock.Content.quote(_:) | case quote([PreparedBlock])
 PreparedBlock.Content.table(_:) | case table(PreparedTable)
 PreparedBlock.Content.thematicBreak | case thematicBreak
+PreparedBlock.alert | let alert: MarkdownAlert.Kind?
 PreparedBlock.content | let content: Content
+PreparedBlock.contentKey | let contentKey: BlockContentKey
 PreparedBlock.id | let id: PreparedNodeID
 PreparedBlock.sourceRange | let sourceRange: MarkdownSourceRange?
+PreparedBlock.utf8Range | let utf8Range: MarkdownByteRange?
 PreparedCode | struct PreparedCode
 PreparedCode.fence | let fence: MarkdownCodeFence?
 PreparedCode.info | let info: String
@@ -139,6 +144,7 @@ PreparedFormula.fallback | let fallback: String
 PreparedFormula.index | let index: Int
 PreparedFormula.literal | let literal: String
 PreparedFormula.origin | let origin: MarkdownMathOrigin
+PreparedFormula.utf8Range | let utf8Range: MarkdownByteRange?
 PreparedImage | struct PreparedImage
 PreparedImage.alt | let alt: [PreparedInline]
 PreparedImage.destination | let destination: String
@@ -159,6 +165,7 @@ PreparedInline.link | let link: LinkReference?
 PreparedInline.semanticRolePath | let semanticRolePath: [SemanticStyleContract.DocumentStyleRole]
 PreparedInline.sourceRange | let sourceRange: MarkdownSourceRange?
 PreparedInline.traits | let traits: InlineTraits
+PreparedInline.utf8Range | let utf8Range: MarkdownByteRange?
 PreparedList | struct PreparedList
 PreparedList.items | let items: [PreparedListItem]
 PreparedList.style | let style: MarkdownListStyle
@@ -170,6 +177,7 @@ PreparedListItem.checked | let checked: Bool?
 PreparedListItem.id | let id: PreparedNodeID
 PreparedListItem.sourceRange | let sourceRange: MarkdownSourceRange?
 PreparedMarkdownDocument | struct PreparedMarkdownDocument
+PreparedMarkdownDocument.block(withContentKey:) | func block(withContentKey key: BlockContentKey) -> PreparedBlock?
 PreparedMarkdownDocument.blocks | let blocks: [PreparedBlock]
 PreparedMarkdownDocument.configuration | let configuration: MarkdownConfiguration
 PreparedMarkdownDocument.containsTablesWithoutMath | let containsTablesWithoutMath: Bool
@@ -177,6 +185,7 @@ PreparedMarkdownDocument.diagnostics | let diagnostics: [RenderDiagnostic]
 PreparedMarkdownDocument.mathRecognition | let mathRecognition: MarkdownMathRecognition
 PreparedMarkdownDocument.revision | let revision: UUID
 PreparedMarkdownDocument.source | let source: String
+PreparedMarkdownDocument.source(of:) | func source(of block: PreparedBlock) -> Substring?
 PreparedNodeID | struct PreparedNodeID
 PreparedNodeID.path | let path: [Int]
 PreparedNodeID.revision | let revision: UUID
