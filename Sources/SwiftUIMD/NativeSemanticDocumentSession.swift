@@ -125,6 +125,9 @@ struct NativeSemanticPresentationInputs: Equatable {
     /// NR10.5 R1: which typed sources are special content; part of the
     /// plan identity.
     var admission: SpecialContentAdmission = .standard
+    /// NR10.5 R3: artwork engines for admitted special content; an explicit
+    /// rich provider takes precedence.
+    var engineCatalog: MarkdownEngineCatalog = .none
 
     /// Inputs that make a previous result wrong rather than merely
     /// provisional (another width or binding set stays readable meanwhile).
@@ -189,7 +192,11 @@ final class NativeSemanticDocumentSession {
         let revision: UUID
         let appearance: RichArtifactAppearance
         let mathPointSize: Double
-        let provider: ObjectIdentifier
+        /// Exactly one of provider and catalog.
+        let provider: ObjectIdentifier?
+        let catalog: MarkdownEngineCatalog?
+        /// NR10.5 R3: catalog sizes derive from the resolved style.
+        let plan: SemanticPlanKey?
     }
     private struct LinkKey: Equatable { let revision: UUID; let authority: ObjectIdentifier }
     private struct NativeKey: Equatable {
@@ -204,17 +211,29 @@ final class NativeSemanticDocumentSession {
     }
 
     @ObservationIgnored private let plans: SemanticPlanStore
+    /// NR10.5 R3: engine host; views share `MarkdownEngineHost.shared`.
+    @ObservationIgnored private let engines: MarkdownEngineHost
+    @ObservationIgnored private var leases: [String: MarkdownEngineLease] = [:]
 
     /// `plans` defaults to a private store; views share `SemanticPlanStore.shared`.
-    init(cache: MarkdownPreparationCache = .init(), plans: SemanticPlanStore = .init()) {
+    init(cache: MarkdownPreparationCache = .init(), plans: SemanticPlanStore = .init(),
+        engines: MarkdownEngineHost = .init()) {
         prepareSource = { request in try await cache.prepare(request) }
         self.plans = plans
+        self.engines = engines
+    }
+
+    /// NR10.5 R3: this session no longer needs its engines; an engine no
+    /// other session leases is released once its requests have finished.
+    func releaseEngines() {
+        leases = [:]
     }
 
     // Test seam: deterministic delay/failure without a sleeping race.
     init(prepare: @escaping @Sendable (MarkdownSourceRequest) async throws -> PreparedDisplayDocument) {
         prepareSource = prepare
         plans = .init()
+        engines = .init()
     }
 
     /// Another document or appearance never shows the old result.
@@ -417,9 +436,20 @@ final class NativeSemanticDocumentSession {
         }
 
         // Cached rich resolutions of this exact key remain bound at once.
-        let richKey = richProvider.map { RichKey(revision: display.revision,
-            appearance: inputs.mode == .dark ? .dark : .light, mathPointSize: inputs.mathPointSize,
-            provider: ObjectIdentifier($0)) }
+        let appearance: RichArtifactAppearance = inputs.mode == .dark ? .dark : .light
+        let richKey: RichKey?
+        if let richProvider {
+            richKey = RichKey(revision: display.revision, appearance: appearance,
+                mathPointSize: inputs.mathPointSize, provider: ObjectIdentifier(richProvider),
+                catalog: nil, plan: nil)
+        } else if !inputs.engineCatalog.isEmpty {
+            richKey = RichKey(revision: display.revision, appearance: appearance,
+                mathPointSize: inputs.mathPointSize, provider: nil, catalog: inputs.engineCatalog,
+                plan: PlanKey(revision: display.revision, style: inputs.request.style,
+                    adjustments: inputs.request.adjustments, mode: inputs.mode, admission: inputs.admission))
+        } else {
+            richKey = nil
+        }
         if let richKey, rich?.key != richKey { rich = (richKey, [:]) }
         let stage = Stage(inputs: inputs, token: token, display: display, plan: plan, images: images,
             links: links, notes: notes, richKey: richKey, highlighting: highlighting)
@@ -507,7 +537,13 @@ final class NativeSemanticDocumentSession {
         }
 
         // 5. Sequential, bounded rich batch; readable sources stay visible.
-        guard let richProvider, let richKey = stage.richKey else { return }
+        guard let richKey = stage.richKey else { return }
+        guard let richProvider else {
+            if let catalog = richKey.catalog {
+                await renderWithEngines(stage, catalog: catalog, richKey: richKey)
+            }
+            return
+        }
         var resolutions = rich?.key == richKey ? rich?.value ?? [:] : [:]
         var retainedBytes = resolutions.values.reduce(0) { total, value in
             if case .ready(let art) = value { return total + art.pdf.count }
@@ -547,6 +583,101 @@ final class NativeSemanticDocumentSession {
             rich = (richKey, resolutions)
             guard publish(stage) else { return }
         }
+    }
+
+    /// NR10.5 R3: occurrences grouped by engine; engines run concurrently,
+    /// each in document order under its own limit. Kinds without an engine
+    /// keep their readable source.
+    private func renderWithEngines(_ stage: Stage, catalog: MarkdownEngineCatalog,
+        richKey: RichKey) async {
+        let occurrences = stage.plan.richOccurrences.filter { stage.contains($0.id) }
+            .prefix(NativeSemanticRichArtwork.maximumOccurrences)
+        var groups: [(registration: MarkdownArtworkEngineRegistration, items: [SemanticRichOccurrence])] = []
+        let done = rich?.key == richKey ? rich?.value ?? [:] : [:]
+        for occurrence in occurrences where done[occurrence.id] == nil {
+            guard let registration = catalog.artworkEngine(for: occurrence.source.kind) else { continue }
+            if let index = groups.firstIndex(where: { $0.registration.identity == registration.identity }) {
+                groups[index].items.append(occurrence)
+            } else {
+                groups.append((registration, [occurrence]))
+            }
+        }
+        // Leases only for engines this document still needs.
+        var needed: [String: MarkdownEngineLease] = [:]
+        for group in groups {
+            let identity = group.registration.identity
+            needed[identity] = leases[identity] ?? engines.lease(identity)
+        }
+        leases = needed
+        guard !groups.isEmpty else { return }
+        engineStage = stage
+        let token = stage.token
+        await withTaskGroup(of: Void.self) { group in
+            for (registration, items) in groups {
+                group.addTask { @MainActor in
+                    await self.renderGroup(items, with: registration, token: token, richKey: richKey)
+                }
+            }
+        }
+    }
+
+    @ObservationIgnored private var engineStage: Stage?
+
+    private func renderGroup(_ items: [SemanticRichOccurrence],
+        with registration: MarkdownArtworkEngineRegistration, token: UUID, richKey: RichKey) async {
+        for occurrence in items {
+            if stale(token) { return }
+            guard let stage = engineStage, stage.token == token else { return }
+            let pointSize = artworkPointSize(occurrence, stage: stage)
+            guard let request = RichArtifactRequest(content: occurrence.source,
+                    appearance: richKey.appearance, mathPointSize: pointSize) else {
+                record(occurrence, .failed(occurrence.source, "Rich artifact request exceeds the admitted profile."),
+                    stage: stage, richKey: richKey)
+                continue
+            }
+            renderRequests += 1
+            let resolution: NativeRichResolution
+            do {
+                let art = try await engines.render(request, with: registration)
+                if stale(token) { return }
+                guard art.request == request else { throw RichArtifactError.invalidArtwork }
+                if request.content.kind.placement.contains(.inline), art.inlineMetrics == nil {
+                    throw RichArtifactError.invalidInlineMetrics
+                }
+                let retained = (rich?.value ?? [:]).values.reduce(0) { total, value in
+                    if case .ready(let art) = value { return total + art.pdf.count }
+                    return total
+                }
+                resolution = retained + art.pdf.count <= NativeSemanticRichArtwork.maximumArtworkBytes
+                    ? .ready(art) : .failed(occurrence.source, "Document artwork budget exceeded.")
+            } catch {
+                if stale(token) || error is CancellationError { return }
+                resolution = .failed(occurrence.source, String(String(describing: error).prefix(500)))
+            }
+            guard record(occurrence, resolution, stage: stage, richKey: richKey) else { return }
+        }
+    }
+
+    @discardableResult
+    private func record(_ occurrence: SemanticRichOccurrence, _ resolution: NativeRichResolution,
+        stage: Stage, richKey: RichKey) -> Bool {
+        guard rich?.key == richKey else { return false }
+        rich?.value[occurrence.id] = resolution
+        return publish(stage)
+    }
+
+    /// The host's explicit size wins; otherwise the occurrence's resolved
+    /// text size (style and reader adjustments), never a per-view choice.
+    private func artworkPointSize(_ occurrence: SemanticRichOccurrence, stage: Stage) -> Double {
+        if (1...128).contains(stage.inputs.mathPointSize) { return stage.inputs.mathPointSize }
+        let selection = stage.plan.selection
+        let size = stage.plan.context.rolePath(for: occurrence.id)
+            .flatMap { SemanticTypographyProjection.resolve(selection: selection, rolePath: $0) }?
+            .logicalFontPixels
+            ?? SemanticTypographyProjection.resolve(selection: selection, rolePath: [.body, .paragraph])?
+                .logicalFontPixels
+            ?? 18
+        return min(max(size, 1), 128)
     }
 }
 

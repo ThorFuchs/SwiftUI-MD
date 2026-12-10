@@ -37,7 +37,8 @@ enum NativeSemanticSourceRequest {
         links: (any NativeLinkAuthority)? = nil,
         navigator: (any NativeDocumentNavigator)? = nil,
         language: SemanticAccessibilityStrings.Language = .english,
-        admission: SpecialContentAdmission = .standard)
+        admission: SpecialContentAdmission = .standard,
+        engineCatalog: MarkdownEngineCatalog = .none)
         -> NativeSemanticPresentationInputs {
         let dark = colorScheme == .dark
         return .init(request: request, mode: dark ? .dark : .light, width: width,
@@ -46,7 +47,8 @@ enum NativeSemanticSourceRequest {
             codeTheme: highlighting.map { dark ? $0.dark : $0.light },
             richProvider: richProvider.map { ObjectIdentifier($0) },
             mathPointSize: mathPointSize, linkAuthority: links.map { ObjectIdentifier($0) },
-            navigator: navigator.map { ObjectIdentifier($0) }, language: language, admission: admission)
+            navigator: navigator.map { ObjectIdentifier($0) }, language: language, admission: admission,
+            engineCatalog: engineCatalog)
     }
 }
 
@@ -79,8 +81,9 @@ struct NativeSemanticSourceContent: View {
     private var strings: SemanticAccessibilityStrings { .init(localeIdentifier: locale.identifier) }
     @Environment(\.nativeImageResources) private var resources
     @Environment(\.markdownSpecialContentAdmission) private var admission
-    // NR10.5 R2b: plans are shared by every view through the process-wide store.
-    @State private var session = NativeSemanticDocumentSession(plans: .shared)
+    @Environment(\.markdownEngineCatalog) private var engineCatalog
+    // NR10.5 R2b/R3: plans and engines are shared by every view.
+    @State private var session = NativeSemanticDocumentSession(plans: .shared, engines: .shared)
     @State private var width: Double = 0
 
     var body: some View {
@@ -100,7 +103,7 @@ struct NativeSemanticSourceContent: View {
                 width: width, resources: resources, highlighting: highlighting,
                 richProvider: richProvider, mathPointSize: mathPointSize, links: links,
                 navigator: navigator,
-                language: strings.language, admission: admission)
+                language: strings.language, admission: admission, engineCatalog: engineCatalog)
             Group {
                 switch session.phase(for: inputs) {
                 case .idle, .loading:
@@ -125,6 +128,7 @@ struct NativeSemanticSourceContent: View {
                 session.present(inputs, resources: resources, highlighting: highlighting,
                     richProvider: richProvider, links: links, navigator: navigator)
             }
+            .onDisappear { session.releaseEngines() }
             .task(id: inputs) {
                 // No preparation before the container has a real width.
                 guard inputs.width > 0 else { return }

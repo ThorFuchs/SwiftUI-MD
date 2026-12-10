@@ -1,3 +1,16 @@
+MarkdownArtworkEngineRegistration | struct MarkdownArtworkEngineRegistration
+MarkdownArtworkEngineRegistration.concurrencyLimit | let concurrencyLimit: Int
+MarkdownArtworkEngineRegistration.identity | let identity: String
+MarkdownArtworkEngineRegistration.init(identity:kinds:concurrencyLimit:make:) | init?(identity: String, kinds: Set<SpecialContentKind>, concurrencyLimit: Int = 1, make: @escaping @MainActor @Sendable () throws -> any NativeRichArtifactProvider)
+MarkdownArtworkEngineRegistration.kinds | let kinds: Set<SpecialContentKind>
+MarkdownEngineCatalog | struct MarkdownEngineCatalog
+MarkdownEngineCatalog.==(_:_:) | static func == (lhs: `Self`, rhs: `Self`) -> Bool
+MarkdownEngineCatalog.adding(_:) | func adding(_ registration: MarkdownArtworkEngineRegistration) throws(MarkdownEngineCatalogError) -> MarkdownEngineCatalog
+MarkdownEngineCatalog.init() | init()
+MarkdownEngineCatalog.none | static let none: MarkdownEngineCatalog
+MarkdownEngineCatalogError | enum MarkdownEngineCatalogError
+MarkdownEngineCatalogError.duplicateIdentity(_:) | case duplicateIdentity(String)
+MarkdownEngineCatalogError.kindClaimedTwice(_:) | case kindClaimedTwice(SpecialContentKind)
 MarkdownLayoutMode | enum MarkdownLayoutMode
 MarkdownLayoutMode.eager | case eager
 MarkdownLayoutMode.lazy | case lazy
@@ -65,6 +78,7 @@ RichArtifactError.busy | case busy
 RichArtifactError.invalidArtwork | case invalidArtwork
 RichArtifactError.invalidInlineMetrics | case invalidInlineMetrics
 RichArtifactError.invalidRequest | case invalidRequest
+View.markdownEngineCatalog(_:) | @MainActor func markdownEngineCatalog(_ catalog: MarkdownEngineCatalog) -> some View
 View.markdownSpecialContentAdmission(_:) | @MainActor func markdownSpecialContentAdmission(_ admission: SpecialContentAdmission) -> some View
 View.nativeDiagramLayout(_:) | @MainActor func nativeDiagramLayout(_ layout: NativeDiagramLayout) -> some View
 View.nativeImageResources(_:) | @MainActor func nativeImageResources(_ resources: NativeImageResources?) -> some View
