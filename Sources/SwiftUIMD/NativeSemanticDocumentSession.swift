@@ -612,12 +612,17 @@ final class NativeSemanticDocumentSession {
         guard !groups.isEmpty else { return }
         engineStage = stage
         let token = stage.token
-        await withTaskGroup(of: Void.self) { group in
-            for (registration, items) in groups {
-                group.addTask { @MainActor in
-                    await self.renderGroup(items, with: registration, token: token, richKey: richKey)
-                }
+        // One main-actor task per engine; cancelling the load cancels them.
+        let tasks = groups.map { group in
+            let registration = group.registration, items = group.items
+            return Task { @MainActor [weak self] in
+                await self?.renderGroup(items, with: registration, token: token, richKey: richKey)
             }
+        }
+        await withTaskCancellationHandler {
+            for task in tasks { await task.value }
+        } onCancel: {
+            for task in tasks { task.cancel() }
         }
     }
 

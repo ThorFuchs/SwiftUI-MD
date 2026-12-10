@@ -58,7 +58,8 @@ View.markdownEngineCatalog(_:)
 
 - With a catalog and no explicit provider, the session groups the
   document's (or block's) admitted occurrences by engine. Engines run
-  concurrently in a task group; within one engine, document order and the
+  concurrently, one main-actor task per engine that is cancelled with the
+  load; within one engine, document order and the
   engine's limit apply. Each result publishes incrementally, as before.
 - Kinds without an engine keep their readable source; no engine is created
   for them.
