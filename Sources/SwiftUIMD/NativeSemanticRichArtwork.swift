@@ -51,12 +51,17 @@ package struct NativeSemanticRichArtwork {
     @MainActor
     package static func prepare(_ resolutions: [PreparedNodeID: NativeRichResolution],
         plan: SemanticCompoundCompositionPlan,
-        strings: SemanticAccessibilityStrings = .english) -> Self {
+        strings: SemanticAccessibilityStrings = .english,
+        within block: PreparedNodeID? = nil) -> Self {
         var blocks: [PreparedNodeID: NativeRichResolution] = [:]
         var inline: [PreparedNodeID: NativeInlineAttachment] = [:]
         var bytes = 0
         let spoken = plan.inlineAccessibility
-        for occurrence in plan.richOccurrences.prefix(maximumOccurrences) {
+        // NR10.5 R2c: a block view's budget covers its own occurrences only.
+        let occurrences = block.map { block in
+            plan.richOccurrences.filter { $0.id.path.starts(with: block.path) }
+        } ?? plan.richOccurrences
+        for occurrence in occurrences.prefix(maximumOccurrences) {
             guard occurrence.id.revision == plan.revision,
                   let resolution = resolutions[occurrence.id],
                   resolution.source == occurrence.source else { continue }

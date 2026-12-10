@@ -430,7 +430,7 @@ final class NativeSemanticDocumentSession {
         let inputs = stage.inputs, plan = stage.plan, display = stage.display
         let resolutions = stage.richKey != nil && rich?.key == stage.richKey ? rich?.value ?? [:] : [:]
         let artwork = stage.richKey == nil ? nil : NativeSemanticRichArtwork.prepare(resolutions, plan: plan,
-            strings: SemanticAccessibilityStrings(inputs.language))
+            strings: SemanticAccessibilityStrings(inputs.language), within: inputs.request.block)
         var attachments: [PreparedNodeID: NativeInlineAttachment] = [:]
         for (id, value) in stage.images?.inlineAttachments ?? [:] where stage.contains(id) {
             attachments[id] = value
