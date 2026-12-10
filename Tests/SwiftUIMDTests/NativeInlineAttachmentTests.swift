@@ -49,7 +49,7 @@ private func attachmentProjection(_ source: String) throws -> InlineTextProjecti
 
 @Test @MainActor func attachmentBindingRejectsWrongRevisionAndOrdinaryText() throws {
     let p = try attachmentProjection("A ![same](/image)")
-    let q = try attachmentProjection("A ![same](/image)")
+    let q = try attachmentProjection("A ![same](/image)\n")
     let old = try #require(q.runs.first { $0.role == .imageFallback })
     let text = try #require(p.runs.first { $0.role == .text })
     let art = try solidAttachment(width: 20, ascent: 16, descent: 4, color: .blue, label: "art")
