@@ -668,7 +668,8 @@ private func retainPlacementPNG(_ image: CGImage, name: String) throws {
     #expect(NativeSemanticSequenceView(preparation: prepared, focusing: .listItem(quote.id)) == nil)
     #expect(NativeSemanticSequenceView(preparation: prepared, focusing: .footnote(note.id)) == nil)
 
-    let foreign = PreparedDisplayDocument(try MarkdownPreparer().prepare(source,
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let foreign = PreparedDisplayDocument(try MarkdownPreparer().prepare(source + "\n",
         configuration: .init(extensions: .gfm, options: [.footnotes])))
     let foreignPlan = try #require(SemanticCompoundCompositionPlan.prepare(foreign, selection: selection))
     let foreignPreparation = try #require(try NativeSemanticSequenceRenderer.prepare(

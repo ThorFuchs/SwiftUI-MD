@@ -54,9 +54,9 @@ private func tableSelection(profile: TC.ThemeRoleProfile = .markdownV2,
         mode: mode, adjustments: .init(textPercent: percent))
 }
 
-private func tableInput() throws -> (PreparedDisplayDocument, BlockDisplayProjection, SemanticRoleContextIndex) {
+private func tableInput(trailing: String = "") throws -> (PreparedDisplayDocument, BlockDisplayProjection, SemanticRoleContextIndex) {
     let source = "| L | C | R | N |\n| :--- | :---: | ---: | --- |\n| [read](/manual) | | **bold** | ![alt](/image) |\n| second | x | y | z |\n| third | a | b | c |\n"
-    let doc = PreparedDisplayDocument(try MarkdownPreparer().prepare(source, mathRecognition: .enabled))
+    let doc = PreparedDisplayDocument(try MarkdownPreparer().prepare(source + trailing, mathRecognition: .enabled))
     return (doc, try #require(doc.blocks.first), SemanticRoleContextIndex(doc))
 }
 
@@ -143,7 +143,8 @@ private func tableInput() throws -> (PreparedDisplayDocument, BlockDisplayProjec
     #expect(legacy.rows[0].cells[0].surface == .explicit(.solid(v1.resolvedMode.code)))
     #expect(legacy.rows[1].cells[0].surface == .outsideProfile)
     #expect(legacy.rows[1].cells[0].foreground.sourceRole == .body)
-    let (_, _, foreign) = try tableInput()
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let (_, _, foreign) = try tableInput(trailing: "\n")
     #expect(SemanticTableProjection.prepare(block, context: foreign, selection: v1) == nil)
     let other = PreparedDisplayDocument(try MarkdownPreparer().prepare("Paragraph"))
     let paragraph = try #require(other.blocks.first)

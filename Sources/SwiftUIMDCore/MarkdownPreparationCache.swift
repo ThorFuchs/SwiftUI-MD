@@ -129,7 +129,8 @@ public actor MarkdownPreparationCache {
     }
 
     /// No invalidation of values already held by consumers. A new request
-    /// after eviction/release produces a new snapshot revision.
+    /// after eviction/release parses again; the revision is content-derived
+    /// (NR10.5 R2a), so identical input yields the identical revision.
     public func removeAll() {
         entries.removeAll()
         retainedBytes = 0

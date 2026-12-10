@@ -170,7 +170,8 @@ private func srgb(_ rgb: UInt32) -> Color {
 @Test func nr09bNativePaintKeepsExplicitAttachmentBindingsAndRefusesForeignContext() throws {
     let source = "**bold** $x$ ![alt](/image)"
     let (_, projection, context) = try nativePaintInput(source)
-    let (_, foreign, foreignContext) = try nativePaintInput(source)
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let (_, foreign, foreignContext) = try nativePaintInput(source + "\n")
     let selection = try nativePaintSelection()
     let firstCandidate = try NativeSemanticPaintRenderer.prepare(projection, context: context, selection: selection)
     let first = try #require(firstCandidate)

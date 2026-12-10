@@ -111,7 +111,8 @@ private func horizontalInput(_ source: String) throws -> (PreparedDisplayDocumen
     let v1Selection = try horizontalSelection(profile: .markdownV1)
     let v1 = try #require(SemanticParagraphHorizontalProjection.prepare(task, context: taskContext, selection: v1Selection))
     #expect(v1.alignment == .end && v1.alignmentSource == .role(.listItem))
-    let (_, _, foreign) = try horizontalInput(source)
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let (_, _, foreign) = try horizontalInput(source + "\n")
     #expect(SemanticParagraphHorizontalProjection.prepare(paragraph, context: foreign, selection: selection) == nil)
     #expect(SemanticParagraphHorizontalProjection.prepare(block, context: index, selection: selection) == nil)
 }

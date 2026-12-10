@@ -166,7 +166,8 @@ private func compoundInput(_ source: String) throws
     let inner = try #require(children.first { if case .quote = $0.content { true } else { false } })
     let innerResult = try #require(SemanticCompoundGeometry.quote(inner, context: context, selection: selection))
     #expect(innerResult.blockID == inner.id && innerResult.blockID != result.blockID)
-    let (_, _, foreignContext) = try compoundInput(source)
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let (_, _, foreignContext) = try compoundInput(source + "\n")
     #expect(SemanticCompoundGeometry.quote(block, context: foreignContext, selection: selection) == nil)
     #expect(SemanticCompoundGeometry.list(block, context: context, selection: selection) == nil)
     let (_, list, listContext) = try compoundInput("- one\n")
@@ -330,7 +331,8 @@ private func compoundInput(_ source: String) throws
     #expect(plan.sequence(.footnote(note.id))?.parent == plan.root)
     let index = try #require(SemanticBlockSequenceIndex.prepare(doc))
     #expect(index.sequence(.footnote(note.id)) != nil)
-    let foreign = PreparedDisplayDocument(try MarkdownPreparer().prepare(source, configuration: configuration))
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let foreign = PreparedDisplayDocument(try MarkdownPreparer().prepare(source + "\n", configuration: configuration))
     let foreignNote = try #require(foreign.blocks.last)
     #expect(foreign.revision != plan.revision)
     #expect(plan.sequence(.document(foreign.revision)) == nil)

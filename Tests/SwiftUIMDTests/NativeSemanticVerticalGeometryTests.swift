@@ -178,7 +178,8 @@ private func verticalPrepare(_ block: BlockDisplayProjection,
     #expect(bound.paint.text.accessibleText == "Large bold link art art")
     #expect(bound.paint.text.attributedString == prior.text.attributedString)
     #expect(Array(doc.document.source.utf8) == Array(source.utf8))
-    let (_, foreignBlock, foreignContext) = try verticalInput(source)
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let (_, foreignBlock, foreignContext) = try verticalInput(source + "\n")
     let foreign = try NativeSemanticVerticalRenderer.prepare(block, context: foreignContext, selection: selection)
     #expect(foreign == nil)
     guard case .paragraph(let foreignProjection) = foreignBlock.content else {

@@ -162,7 +162,8 @@ private func contextSelection(profile: NR09B.ThemeRoleProfile = .markdownV2,
     #expect(first.richSource(admission: .standard) == second.richSource(admission: .standard))
     #expect(first.formula?.index == 0)
     #expect(second.formula?.index == 1)
-    let foreign = try contextDisplay(source, math: .enabled)
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let foreign = try contextDisplay(source + "\n", math: .enabled)
     let foreignID = try #require(foreign.blocks.first).id
     #expect(index.rolePath(for: foreignID) == nil)
     let roles = try #require(index.rolePath(for: first.id))

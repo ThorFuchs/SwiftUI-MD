@@ -155,7 +155,8 @@ private enum NativeTypographyFixtureError: Error { case missingParagraph }
 @Test func nr09bNativeTypographyAttachmentRebindingConservesFontsAndRefusesForeignContext() throws {
     let source = "A **bold** $x$ B ![alt](/image) C"
     let (_, projection, context) = try nativeTypographyInput(source)
-    let (_, foreign, foreignContext) = try nativeTypographyInput(source)
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let (_, foreign, foreignContext) = try nativeTypographyInput(source + "\n")
     let selection = try nativeTypographySelection()
     let candidate = try NativeSemanticTypographyRenderer.prepare(projection,
         context: context, selection: selection)

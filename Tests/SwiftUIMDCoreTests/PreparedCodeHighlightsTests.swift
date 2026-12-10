@@ -19,7 +19,8 @@ import Testing
     let result = PreparedCodeHighlights(revision: doc.revision, results: [block.id: .ready(valid)],
         attempts: 1, analyzedBytes: code.literal.utf8.count)
     #expect(result.highlight(for: block.id, code: code) != nil)
-    let fresh = PreparedDisplayDocument(try MarkdownPreparer().prepare(source))
+    // NR10.5 R2a: a foreign revision needs genuinely different input bytes.
+    let fresh = PreparedDisplayDocument(try MarkdownPreparer().prepare(source + "\n"))
     #expect(result.highlight(for: try #require(fresh.blocks.first).id, code: code) == nil)
 }
 
