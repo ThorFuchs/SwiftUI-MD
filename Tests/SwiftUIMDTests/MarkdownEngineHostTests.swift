@@ -289,7 +289,8 @@ private func annotationCatalog() throws -> MarkdownEngineCatalog {
         try value.adding(clash)
     }
     #expect(value.annotationEngine?.identity == "fixture-annotation/1")
-    #expect(value != .none && value == (try annotationCatalog()))
+    let same = try annotationCatalog()
+    #expect(value != .none && value == same)
 }
 
 @Test @MainActor func nr105AnnotationEngineStartsOnlyForCode() async throws {
