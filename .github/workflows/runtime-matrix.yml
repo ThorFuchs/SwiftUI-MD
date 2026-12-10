@@ -43,7 +43,9 @@ jobs:
           set -o pipefail
           export TOOLCHAINS="$(plutil -extract CFBundleIdentifier raw /Library/Developer/Toolchains/swift-6.4.3-RELEASE.xctoolchain/Info.plist)"
           swift --version | tee "$RUNNER_TEMP/evidence/macos15-swift-version.txt"
-          swift test --xunit-output "$RUNNER_TEMP/evidence/macos15-root.xml" 2>&1 | tee "$RUNNER_TEMP/evidence/macos15-root-tests.log"
+          # 0.2.0 (P0-8): the root tests need no engine; the engine traits
+          # are qualified by their harness lanes (math below).
+          swift test --disable-default-traits --xunit-output "$RUNNER_TEMP/evidence/macos15-root.xml" 2>&1 | tee "$RUNNER_TEMP/evidence/macos15-root-tests.log"
           python3 -I Scripts/verify-test-results.py xunit "$RUNNER_TEMP/evidence/macos15-root-swift-testing.xml" \
             SwiftUIMDCoreTests=Tests/SwiftUIMDCoreTests SwiftUIMDTests=Tests/SwiftUIMDTests
       - name: Swift Math Engine adapter on macOS 15 (NR10.4)
@@ -102,7 +104,7 @@ jobs:
           dev="$(xcrun --sdk iphonesimulator --show-sdk-platform-path)/Developer"
           echo "SDK: $sdk" | tee "$RUNNER_TEMP/evidence/ios18-sdk.txt"
           ls "$dev/Library/Frameworks" "$dev/usr/lib" | tee -a "$RUNNER_TEMP/evidence/ios18-sdk.txt"
-          swift build --build-tests --triple arm64-apple-ios18.0-simulator --sdk "$sdk" \
+          swift build --build-tests --disable-default-traits --triple arm64-apple-ios18.0-simulator --sdk "$sdk" \
             -Xswiftc -F -Xswiftc "$dev/Library/Frameworks" -Xswiftc -I -Xswiftc "$dev/usr/lib" \
             -Xlinker -F -Xlinker "$dev/Library/Frameworks" -Xlinker -L -Xlinker "$dev/usr/lib" \
             2>&1 | tee "$RUNNER_TEMP/evidence/ios18-build.log" | grep -E "error:|warning: .*(Testing|XCTest)|Build complete|Compiling.*Tests" | tail -40

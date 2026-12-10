@@ -1,0 +1,93 @@
+# Changelog
+
+All notable changes to SwiftUI-MD. The project follows [Semantic Versioning](https://semver.org);
+before 1.0.0 a minor version may contain source-breaking changes, which are listed here.
+
+## 0.2.0 (prepared, not yet tagged)
+
+The contracts that View Markdown's Edit view needs: a host-owned stack of
+`MarkdownView(block:in:)` rows over a document that is prepared again after
+every edit. Details: [Docs/V020-EDIT-VIEW-CONTRACTS.md](Docs/V020-EDIT-VIEW-CONTRACTS.md).
+
+### Packaging
+
+- The optional adapters are products of the root package, so a host resolves
+  them by URL: `SwiftUIMDRich` (trait `Rich`: Swift-KaTeX 0.2.x, Swift-Mermaid
+  0.1.x), `SwiftUIMDMath` (trait `Math`: Swift-Math-Engine 0.1.x) and
+  `SwiftUIMDHighlight` (trait `Highlighting`: Swift-Highlight 1.x). All traits
+  are on by default; a disabled trait's code is not compiled and its dependency
+  is not fetched. The `Adapters/*` directories are now test and specimen
+  harnesses without `path:` products of their own.
+- Swift-GFM 1.3.0 or later (< 2.0.0) is required for exact UTF-8 block ranges.
+  This also repairs the cross-scope custody check, which failed once 1.3.0 was
+  released while the root lock still held 1.2.0.
+
+### Prepared and block views
+
+- `MarkdownView(document:…)` and `MarkdownView(block:in:…)` take
+  `artwork: (any NativeRichArtifactProvider)?` and `mathPointSize: Double?`.
+  `View.markdownArtworkProvider(_:)` sets a provider for every view below.
+  Precedence: the view's own provider, the environment's, the engine catalog.
+- Every artwork provider runs through the process-wide engine host. Results
+  are cached by `NativeRichArtifactProvider.artworkIdentity` (new, default per
+  instance) and the exact request (kind, UTF-8, appearance, point size, ink),
+  never by the document revision: 512 artworks / 64 MiB, shared by all views.
+  A presentation binds cached artwork synchronously; identical in-flight
+  requests are coalesced; `RichArtifactError.busy` is retried with a short
+  backoff and never recorded as a failure.
+- `PreparedBlock.contentKey` (`BlockContentKey`): a digest of the block's exact
+  source bytes, kind, prepared content (with resolved link and image
+  destinations) and endnote context, plus configuration and math profile.
+  A block view whose key and inputs are unchanged keeps its presentation for a
+  new revision (no layout, no requests); link activations reach the current
+  revision's occurrence.
+- Shared per-revision work: the display projection, the plan, occurrence
+  indexes, accessibility maps and link/endnote bindings are made once per
+  revision. Block views have their own budgets (32 artworks, 32 images, 32
+  code blocks, 128 attachments) and analyse code per block; highlight runs are
+  cached per code block by (engine, language, exact source) and bound
+  synchronously.
+- `MarkdownBlockEdges` (`.hostOwned`, `.documentFlow`) on `MarkdownView(block:in:)`
+  and `PreparedMarkdownDocument.gap(before:style:mode:adjustments:)` give a
+  host stack the document's collapsed block spacing.
+  `View.onMarkdownBlockHeightChange(_:)` reports height changes.
+- A refused block view shows its own block's source (`fallbackSource:` or the
+  block's UTF-8 range), never the document; a document-level refusal is a
+  compact placeholder. `View.onMarkdownRefusal(_:)` reports block and reason.
+
+### Style
+
+- `RichArtifactRequest.foreground` carries the role's ink; the views derive
+  the artwork size and ink from the style snapshot (the role's size, for
+  example `math.inline`) instead of black/white and 18 pt. The KaTeX and Swift
+  Math Engine adapters draw in that ink.
+- `CodeTokenPalette` (portable), `NativeCodeTheme(palette:base:)` and
+  `View.markdownCodeThemes(light:dark:)` let code token colours travel with a
+  host style.
+- The `markdownV2` admission of `SemanticStyleSnapshot` is unchanged and stays
+  stable through 0.2.x.
+
+### Prepared IR
+
+- `PreparedBlock.utf8Range`, `PreparedInline.utf8Range` and
+  `PreparedFormula.utf8Range` pass Swift-GFM 1.3.0 byte ranges through;
+  `PreparedMarkdownDocument.source(of:)` slices a block's exact source and
+  `block(withContentKey:)` finds a block by key.
+- `PreparedBlock.alert` carries the GitHub alert kind of a top-level block
+  quote (rendering as an alert is not part of this release).
+- The preparer profile is `swiftuimd.prepared/2`; revisions of identical input
+  therefore differ from 0.1.0 (they were never persistent).
+
+### Source compatibility
+
+All changes are additive with defaulted parameters, except:
+
+- `RichArtifactRequest.init(content:appearance:mathPointSize:)` gained a
+  defaulted `foreground:` parameter (calls compile unchanged; references to the
+  initializer as a function value must add the label).
+- `NativeRichArtifactProvider` gained `artworkIdentity` with a default
+  implementation.
+- A provider's artwork is now requested in the style's ink and size. Providers
+  that ignored `appearance` and drew in a fixed colour keep doing so.
+- Hosts that consumed the nested `Adapters/*` packages by path must depend on
+  the root package's products instead.

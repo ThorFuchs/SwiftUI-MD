@@ -2,15 +2,39 @@
 
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
-**Status: pre-release.** No version is published, and the API is not yet stable. Main contains:
+**Status: 0.2.0 prepared, not yet tagged.** See the [CHANGELOG](CHANGELOG.md). Main contains:
 
 - the semantic native renderer (the View Markdown resolved theme, with an embedded canonical default; `markdownV2` only);
 - tables, lists, quotes, code, endnotes and images;
 - host-authorized links, with accessibility and localized navigation;
-- the optional Swift Math Engine, highlighting and rich-artwork adapters;
+- prepared-document and block views for editors, with per-block identity across revisions;
+- the optional KaTeX/Mermaid, Swift Math Engine and highlighting adapters as products of this package;
 - a cross-renderer comparison against View Markdown (NR09D/NR09E).
 
-The remaining work toward a first release is the public API review, DocC, the minimum-OS runtime matrix and the release itself (NR10). See the [audit and completion plan](Docs/NR10-AUDIT-2026-12-09.md) and [ROADMAP](Docs/ROADMAP.md).
+See the [audit and completion plan](Docs/NR10-AUDIT-2026-12-09.md), the [0.2.0 Edit-view contracts](Docs/V020-EDIT-VIEW-CONTRACTS.md) and the [ROADMAP](Docs/ROADMAP.md).
+
+## Installation
+
+Add the package by URL. Every library is a product of this one package:
+
+```swift
+.package(url: "https://github.com/ThorFuchs/SwiftUI-MD.git", from: "0.2.0"),
+// in a target:
+.product(name: "SwiftUIMD", package: "SwiftUI-MD"),
+.product(name: "SwiftUIMDRich", package: "SwiftUI-MD"),       // KaTeX + Mermaid artwork
+.product(name: "SwiftUIMDMath", package: "SwiftUI-MD"),       // Swift Math Engine artwork
+.product(name: "SwiftUIMDHighlight", package: "SwiftUI-MD"),  // Swift-Highlight analysis
+```
+
+| Product | Package trait | Dependency | Platforms |
+|---|---|---|---|
+| `SwiftUIMDCore` | — | Swift-GFM ≥ 1.3.0 < 2.0.0 | Linux, macOS 15, iOS 18 |
+| `SwiftUIMD` | — | — | macOS 15, iOS 18 |
+| `SwiftUIMDHighlight` | `Highlighting` | Swift-Highlight ≥ 1.1.0 < 2.0.0 | Linux, macOS 15, iOS 18 |
+| `SwiftUIMDRich` | `Rich` | Swift-KaTeX 0.2.x (≥ 0.2.1), Swift-Mermaid 0.1.x (≥ 0.1.5) | macOS 15, iOS 18 |
+| `SwiftUIMDMath` | `Math` | Swift-Math-Engine 0.1.x | macOS 15, iOS 18 |
+
+All three traits are on by default. A host that wants fewer engines lists the traits it wants, for example `.package(url: …, from: "0.2.0", traits: ["Highlighting"])`; the code of a disabled trait is not compiled and its dependency is not fetched. The visible renderer and the semantic IR stay WebKit/HTML-free; only `SwiftUIMDRich` uses the offscreen WebKit producers of Swift-KaTeX and Swift-Mermaid.
 
 ## Portable preparation
 
@@ -36,13 +60,39 @@ Without `style:` the view uses the embedded, donor-verified canonical default re
 
 The host owns outer paper/padding and scroll. Links stay inert unless a host `NativeLinkAuthority` admits them; unadmitted images retain literal fallback. Raw markup and unsupported blocks get visible fallback. Tables use native SwiftUI Grid, with horizontal scrolling when the intrinsic grid does not fit. No rich fence execution or renderer-owned document selection.
 
+## Editors: a stack of block views (0.2.0)
+
+An editor that shows one row per top-level block prepares the document after every edit and renders each block with `MarkdownView(block:in:)`:
+
+```swift
+import SwiftUIMD
+import SwiftUIMDRich
+
+@State private var artwork = LegacyRichProvider()   // KaTeX and Mermaid
+
+ForEach(document.blocks) { block in
+    MarkdownView(block: block, in: document, style: style, artwork: artwork, edges: .documentFlow)
+        .onMarkdownBlockHeightChange { height in rowHeights[block.contentKey] = height }
+}
+.onMarkdownRefusal { block, reason in log(block, reason) }
+```
+
+- `PreparedBlock.contentKey` identifies what a block renders across revisions; a block view whose key and inputs are unchanged keeps its layout and artwork without any new work.
+- Artwork is cached process-wide by content (engine identity, kind, exact UTF-8, appearance, point size, ink) and bound synchronously, so an edit never flashes a formula's source. Busy engines are retried.
+- Plan, display projection and bindings are made once per revision; budgets (32 artworks, images and code blocks, 128 attachments) apply per block view.
+- `edges: .documentFlow` (or `PreparedMarkdownDocument.gap(before:style:mode:adjustments:)`) keeps the document's block spacing in a host stack.
+- A refused block view shows its own block's source, never the document.
+- Artwork takes the role's ink and size from the style; `CodeTokenPalette` and `markdownCodeThemes(light:dark:)` carry code colours with the style.
+
+See [Docs/V020-EDIT-VIEW-CONTRACTS.md](Docs/V020-EDIT-VIEW-CONTRACTS.md).
+
 ## Public API (NR10.2)
 
 Only the host API is public: the views (`MarkdownView`, `NativeRichMarkdownView`), preparation (`MarkdownPreparer`, `PreparedMarkdownDocument`, `PreparedDisplayDocument`, `MarkdownPreparationCache`), style (`SemanticStyleSnapshot`, `SemanticStyleSelection`, `SemanticStyleContract`), link and navigation authorities, and the inputs of host-supplied providers (images, rich artwork, code highlighting). Composition plans, native preparations, measurement and drawing are `package` declarations: they can change without breaking hosts. The exact public surface is recorded in `Docs/API/` and checked by CI.
 
 ## Optional rich artwork (NR07A)
 
-`Adapters/SwiftUIMDRich` is an explicit Apple-only, Swift 6.4 local package. It requires compatible Swift-KaTeX 0.2.1 and Swift-Mermaid 0.1.5 releases, using their local offscreen WebKit hosts to prepare PDFs. The root remains WebKit-free. `NativeRichMarkdownView(markdown:provider:)` renders actual `math` and `mermaid` fences via native PDF drawing. Pending/failed blocks retain source. NR07B.2 opts into typed dollar math in NativeRichMarkdownView; inline formulas use the baseline-aware TextRenderer. Ordinary MarkdownView and MarkdownPreparer default to disabled math recognition. Pending/failed formulas retain delimited source. No extra Markdown parser.
+`SwiftUIMDRich` (trait `Rich`) is an Apple-only product of this package. It requires compatible Swift-KaTeX 0.2.1 and Swift-Mermaid 0.1.5 releases, using their local offscreen WebKit hosts to prepare PDFs; the visible renderer stays WebKit-free. Its tests and specimen live in the `Adapters/SwiftUIMDRich` harness. Pass its `LegacyRichProvider` as `artwork:` to `MarkdownView(document:)` or `MarkdownView(block:in:)`, or use `NativeRichMarkdownView(markdown:provider:)`, which renders actual `math` and `mermaid` fences via native PDF drawing. Pending/failed blocks retain source. NR07B.2 opts into typed dollar math in NativeRichMarkdownView; inline formulas use the baseline-aware TextRenderer. Ordinary MarkdownView and MarkdownPreparer default to disabled math recognition. Pending/failed formulas retain delimited source. No extra Markdown parser.
 
 See the [adapter README](Adapters/SwiftUIMDRich/README.md).
 
@@ -62,12 +112,13 @@ swift run SwiftUIMDSpecimen
 - [Source-driven math contract](Docs/NR07B2-SOURCE-DRIVEN-MATH.md)
 - [Wave plan](Docs/ROADMAP.md)
 
-Swift tools 6.4+ (Swift 6 language mode); SwiftGFM requires the compatible release range starting at the published 1.2.0 (typed AST and table mathematics). Qualification retains exact resolved release, tag and checkout receipts. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the root test suites run on actual macOS 15 and an iOS 18.6 simulator for every pull request (NR10.3), while rich rendering on the minimum OS is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
+Swift tools 6.4+ (Swift 6 language mode); SwiftGFM requires the compatible release range starting at the published 1.3.0 (typed AST, table mathematics and exact UTF-8 block ranges). Qualification retains exact resolved release, tag and checkout receipts. Declared Apple deployment floors: macOS 15 and iOS/iPadOS 18; the root test suites run on actual macOS 15 and an iOS 18.6 simulator for every pull request (NR10.3), while rich rendering on the minimum OS is not yet qualified. See [platform policy](Docs/PLATFORM-POLICY.md). Run `swift test` with GitHub dependency access. Linux qualifies portable tests; macOS additionally builds/tests native views and the specimen. Other Apple platform qualification remains open. Apache-2.0. Textual 0.5.0 is an architectural reference only, not a dependency or source donor.
 
 ## Optional native syntax highlighting (NR08A/B)
 
-The local [SwiftUIMDHighlight adapter](Adapters/SwiftUIMDHighlight/README.md)
-uses Swift-Highlight 1.1.0. Keep the analyzer instance in host state:
+The `SwiftUIMDHighlight` product (trait `Highlighting`; tests in the
+[harness](Adapters/SwiftUIMDHighlight/README.md)) uses Swift-Highlight 1.1.0.
+Keep the analyzer instance in host state:
 
 ```swift
 import SwiftUI
@@ -91,8 +142,8 @@ The same optional parameter is available on NativeRichMarkdownView. Omit
 it to retain the original literal code path. NativeCodeTheme is independent
 of analysis and supplies explicit foreground/background and scope styles.
 Completed analysis is reused on theme/style changes; width is a layout
-input only. No analysis in body. The root and existing rich adapter
-manifests remain unchanged. See the [NR08B contract](Docs/NR08B-NATIVE-CODE-RENDERING.md).
+input only. No analysis in body. Block views analyse their own block and
+cache runs per code block. See the [NR08B contract](Docs/NR08B-NATIVE-CODE-RENDERING.md).
 
 
 ## Optional host-admitted images and diagrams (NR08C)

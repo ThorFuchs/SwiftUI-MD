@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+// 0.2.0 (P0-8): compiled only with the `Math` package trait (on by default).
+#if Math
 import Foundation
 import SwiftMathNative
 import SwiftUIMD
@@ -130,3 +132,4 @@ extension MarkdownArtworkEngineRegistration {
         identity: SwiftMathEngineProvider.revision, kinds: [.mathInline, .mathDisplay],
         concurrencyLimit: 2) { SwiftMathEngineProvider() }!
 }
+#endif

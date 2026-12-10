@@ -120,6 +120,12 @@ jobs:
           python3 Scripts/verify-nr09b-producer.py witness
       - name: Verify embedded canonical default style
         run: python3 Scripts/generate-nr09b7-canonical-default.py --check
+      - name: Edit-path benchmark, release build (0.2.0)
+        run: |
+          set -o pipefail
+          swift run -c release --package-path Qualification/V020-Benchmark EditBenchmark 2>&1 \
+            | tee "$RUNNER_TEMP/swiftuimd-evidence/v020-benchmark.txt"
+          grep -q "V020_BENCH kept_block_keys=" "$RUNNER_TEMP/swiftuimd-evidence/v020-benchmark.txt"
       - name: Build highlight specimen
         if: runner.os == 'macOS'
         run: swift build --package-path Adapters/SwiftUIMDHighlight --product SwiftUIMDHighlightSpecimen

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import CoreGraphics
 import Foundation
+import SwiftGFM
 import SwiftUI
 import Testing
 @testable import SwiftUIMD

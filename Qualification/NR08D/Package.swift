@@ -12,30 +12,29 @@ let package = Package(
         .executable(name: "SwiftUIMDIntegratedSpecimen", targets: ["SwiftUIMDIntegratedSpecimen"]),
     ],
     dependencies: [
-        .package(name: "SwiftUI-MD", path: "../.."),
-        .package(name: "SwiftUIMDRich", path: "../../Adapters/SwiftUIMDRich"),
-        .package(name: "SwiftUIMDHighlight", path: "../../Adapters/SwiftUIMDHighlight"),
+        // 0.2.0 (P0-8): the adapters are trait-guarded root products.
+        .package(name: "SwiftUI-MD", path: "../..", traits: ["Rich", "Highlighting"]),
     ],
     targets: [
         .target(name: "SwiftUIMDIntegratedQualification", dependencies: [
             .product(name: "SwiftUIMDCore", package: "SwiftUI-MD"),
             .product(name: "SwiftUIMD", package: "SwiftUI-MD"),
-            .product(name: "SwiftUIMDRich", package: "SwiftUIMDRich"),
-            .product(name: "SwiftUIMDHighlight", package: "SwiftUIMDHighlight"),
+            .product(name: "SwiftUIMDRich", package: "SwiftUI-MD"),
+            .product(name: "SwiftUIMDHighlight", package: "SwiftUI-MD"),
         ]),
         .executableTarget(name: "SwiftUIMDIntegratedSpecimen", dependencies: [
             "SwiftUIMDIntegratedQualification",
             .product(name: "SwiftUIMD", package: "SwiftUI-MD"),
             .product(name: "SwiftUIMDCore", package: "SwiftUI-MD"),
-            .product(name: "SwiftUIMDRich", package: "SwiftUIMDRich"),
-            .product(name: "SwiftUIMDHighlight", package: "SwiftUIMDHighlight"),
+            .product(name: "SwiftUIMDRich", package: "SwiftUI-MD"),
+            .product(name: "SwiftUIMDHighlight", package: "SwiftUI-MD"),
         ]),
         .testTarget(name: "SwiftUIMDIntegratedQualificationTests", dependencies: [
             "SwiftUIMDIntegratedQualification",
             .product(name: "SwiftUIMD", package: "SwiftUI-MD"),
             .product(name: "SwiftUIMDCore", package: "SwiftUI-MD"),
-            .product(name: "SwiftUIMDRich", package: "SwiftUIMDRich"),
-            .product(name: "SwiftUIMDHighlight", package: "SwiftUIMDHighlight"),
+            .product(name: "SwiftUIMDRich", package: "SwiftUI-MD"),
+            .product(name: "SwiftUIMDHighlight", package: "SwiftUI-MD"),
         ]),
     ],
     swiftLanguageModes: [.v6]

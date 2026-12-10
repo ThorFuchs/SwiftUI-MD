@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+// 0.2.0 (P0-8): compiled only with the `Rich` package trait (on by default).
+#if Rich
 import Foundation
 import CoreGraphics
 import KaTeX
@@ -112,3 +114,4 @@ extension MarkdownArtworkEngineRegistration {
     public static let mermaidDiagrams = MarkdownArtworkEngineRegistration(
         identity: LegacyRichProvider.revision, kinds: [.mermaid]) { LegacyRichProvider() }!
 }
+#endif

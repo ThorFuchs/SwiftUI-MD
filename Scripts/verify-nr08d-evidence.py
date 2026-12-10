@@ -16,8 +16,12 @@ checker.PINS["swift-highlight"] = ("1.1.0", "50b0dcf73cb8c27d0d402f52efa1e294cc3
 HIGHLIGHT = ROOT / "Adapters/SwiftUIMDHighlight"
 INTEGRATED = ROOT / "Qualification/NR08D"
 PACKAGES = {"root": ROOT, "adapter": checker.ADAPTER, "highlight": HIGHLIGHT, "integrated": INTEGRATED}
+# 0.2.0 (P0-8): the root itself resolves every trait-guarded engine
+# dependency; consumers that select traits resolve only those.
+ROOT_PINS = ["swift-gfm", "swift-highlight"] + (
+    ["swift-katex", "swift-math-engine", "swift-mermaid"] if sys.platform == "darwin" else [])
 PINS = {
-    "root": ["swift-gfm"],
+    "root": ROOT_PINS,
     "adapter": ["swift-gfm", "swift-katex", "swift-mermaid"],
     "highlight": ["swift-gfm", "swift-highlight"],
     "integrated": ["swift-gfm", "swift-highlight", "swift-katex", "swift-mermaid"],

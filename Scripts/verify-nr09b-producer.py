@@ -24,12 +24,14 @@ MINIMA = {
     "swift-highlight": (1, 1, 0),
     "swift-katex": (0, 2, 1),
     "swift-mermaid": (0, 1, 5),
+    "swift-math-engine": (0, 1, 0),
 }
 URLS = {
     "swift-gfm": "https://github.com/ThorFuchs/Swift-GFM.git",
     "swift-highlight": "https://github.com/ThorFuchs/Swift-Highlight.git",
     "swift-katex": "https://github.com/ThorFuchs/Swift-KaTeX.git",
     "swift-mermaid": "https://github.com/ThorFuchs/Swift-Mermaid.git",
+    "swift-math-engine": "https://github.com/ThorFuchs/Swift-Math-Engine.git",
 }
 
 def normalize(url):

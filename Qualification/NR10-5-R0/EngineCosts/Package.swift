@@ -8,16 +8,15 @@ let package = Package(
     name: "NR105EngineCosts",
     platforms: [.macOS(.v15), .iOS(.v18)],
     dependencies: [
-        .package(name: "SwiftUI-MD", path: "../../.."),
-        .package(name: "SwiftUIMDMath", path: "../../../Adapters/SwiftUIMDMath"),
-        .package(name: "SwiftUIMDRich", path: "../../../Adapters/SwiftUIMDRich"),
+        // 0.2.0 (P0-8): the adapters are trait-guarded root products.
+        .package(name: "SwiftUI-MD", path: "../../..", traits: ["Math", "Rich"]),
     ],
     targets: [
         .testTarget(name: "EngineCostTests", dependencies: [
             .product(name: "SwiftUIMDCore", package: "SwiftUI-MD"),
             .product(name: "SwiftUIMD", package: "SwiftUI-MD"),
-            .product(name: "SwiftUIMDMath", package: "SwiftUIMDMath"),
-            .product(name: "SwiftUIMDRich", package: "SwiftUIMDRich"),
+            .product(name: "SwiftUIMDMath", package: "SwiftUI-MD"),
+            .product(name: "SwiftUIMDRich", package: "SwiftUI-MD"),
         ]),
     ],
     swiftLanguageModes: [.v6]
