@@ -50,6 +50,18 @@ public final class SwiftMathEngineProvider: NativeRichArtifactProvider {
 
     public init() {}
 
+    /// 0.2.0 (P0-2): equal revisions render equal requests identically, so
+    /// the views share results across provider instances.
+    public nonisolated var artworkIdentity: String? { Self.revision }
+
+    /// 0.2.0 (P0-7): the request's ink (the role foreground), or the
+    /// appearance default.
+    nonisolated static func ink(_ request: RichArtifactRequest) -> HeadlessColor {
+        let rgb = request.foreground?.rgb ?? (request.appearance == .dark ? 0xFFFFFF : 0x000000)
+        return HeadlessColor(red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255,
+            blue: Double(rgb & 0xFF) / 255)
+    }
+
     public func render(_ request: RichArtifactRequest) async throws -> NativeRichPDF {
         try Task.checkCancellation()
         let mode: HeadlessMode
@@ -67,7 +79,8 @@ public final class SwiftMathEngineProvider: NativeRichArtifactProvider {
         calls += 1
         let headless = HeadlessRequest(tex: request.content.source, mode: mode, output: .pdf(.openType),
             pointSize: request.mathPointSize, padding: 0,
-            foreground: request.appearance == .dark ? .init(red: 1, green: 1, blue: 1) : .black,
+            // 0.2.0 (P0-7): the role's ink from the style.
+            foreground: Self.ink(request),
             background: .clear, documentID: "swiftuimd-math")
         let engine = self.engine
         // The engine is synchronous and keeps its native resources on the

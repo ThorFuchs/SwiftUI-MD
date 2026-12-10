@@ -35,6 +35,10 @@ public final class LegacyRichProvider: NativeRichArtifactProvider {
 
     public init() {}
 
+    /// 0.2.0 (P0-2): equal revisions render equal requests identically, so
+    /// the views share results across provider instances.
+    public nonisolated var artworkIdentity: String? { Self.revision }
+
     public func render(_ request: RichArtifactRequest) async throws -> NativeRichPDF {
         try Task.checkCancellation()
         if let index = cache.firstIndex(where: { $0.key == request }) {
@@ -68,7 +72,8 @@ public final class LegacyRichProvider: NativeRichArtifactProvider {
             let art = try await renderer.render(source,
                 displayMode: request.content.kind == .mathDisplay,
                 fontSize: CGFloat(request.mathPointSize),
-                color: request.appearance == .dark ? "#ffffff" : "#000000")
+                // 0.2.0 (P0-7): the role's ink from the style.
+                color: request.inkHex)
             value = try .init(request: request, pdf: art.pdf, width: art.size.width,
                               height: art.size.height, baseline: art.baseline)
         case .mermaid:

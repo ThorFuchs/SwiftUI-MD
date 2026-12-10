@@ -105,3 +105,43 @@ private func prepare(_ source: String, configuration: MarkdownConfiguration = .g
     #expect(a.blocks[0].contentKey.description.count == 64)
     #expect(a.blocks[0].contentKey.description.allSatisfy { $0.isHexDigit })
 }
+
+// 0.2.0 (P0-5): the collapsed gap a host-owned stack places before a block.
+@Test func v020GapBeforeIsTheCollapsedSiblingSpacing() throws {
+    let document = try prepare("# Title\n\nBody.\n\n---\n\n- a\n\n> quote\n\n```swift\nx\n```\n")
+    let style = try SemanticStyleSnapshot.canonicalDefault()
+    let selection = try SemanticStyleSelection(snapshot: style, mode: .light, adjustments: .init())
+    #expect(try document.gap(before: document.blocks[0], style: style, mode: .light) == 0)
+    var nonZero = 0
+    for index in document.blocks.indices.dropFirst() {
+        let previous = PreparedMarkdownDocument.topLevelSpacing(document.blocks[index - 1], selection: selection)
+        let current = PreparedMarkdownDocument.topLevelSpacing(document.blocks[index], selection: selection)
+        let gap = try document.gap(before: document.blocks[index], style: style, mode: .light)
+        #expect(gap == max(previous.after, current.before))
+        if gap > 0 { nonZero += 1 }
+    }
+    #expect(nonZero == document.blocks.count - 1)
+    // Nested or foreign blocks have no top-level gap.
+    guard case .quote(let children) = document.blocks[4].content, let nested = children.first else {
+        Issue.record("expected a quote")
+        return
+    }
+    #expect(document.gap(before: nested.id, selection: selection) == nil)
+    let other = try prepare("Other.\n")
+    #expect(document.gap(before: other.blocks[0].id, selection: selection) == nil)
+}
+
+@Test func v020RebasedIDsFollowTheMovedBlock() throws {
+    let before = try prepare("Lead.\n\nSee [a](https://a.example) and *b*.\n")
+    let after = try prepare("New.\n\nLead.\n\nSee [a](https://a.example) and *b*.\n")
+    let old = before.blocks[1], new = after.blocks[2]
+    #expect(old.contentKey == new.contentKey)
+    guard case .paragraph(let oldRuns) = old.content, case .paragraph(let newRuns) = new.content else {
+        Issue.record("expected paragraphs")
+        return
+    }
+    #expect(oldRuns.map { $0.id.rebased(from: old.id, to: new.id) } == newRuns.map(\.id))
+    #expect(before.blocks[0].id.rebased(from: old.id, to: new.id) == nil)
+    #expect(before.scoped(to: old).blocks.map(\.id) == [old.id])
+    #expect(before.scoped(to: old).revision == before.revision)
+}

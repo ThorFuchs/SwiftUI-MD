@@ -165,6 +165,122 @@ package final class MarkdownEngineHost {
 
     package init() {}
 
+    // MARK: 0.2.0 host-supplied providers (P0-1, P0-2, P0-4)
+
+    private struct ObjectIdentity {
+        weak var object: AnyObject?
+        let identity: String
+    }
+    private var objectIdentities: [ObjectIdentifier: ObjectIdentity] = [:]
+
+    /// A stable identity for a host-supplied object: its declared identity,
+    /// or a fresh instance identity that lives as long as the object. A
+    /// reused memory address never inherits a released object's identity.
+    package func identity(of object: AnyObject, declared: String?) -> String {
+        if let declared, !declared.isEmpty {
+            if declared.utf8.count <= 200 { return "declared:" + declared }
+            var encoder = ContentRevisionEncoder()
+            encoder.append(bytes: Array(declared.utf8))
+            return "declared-sha256:" + encoder.digest.map { String(format: "%02x", $0) }.joined()
+        }
+        let key = ObjectIdentifier(object)
+        if let entry = objectIdentities[key], entry.object === object { return entry.identity }
+        if objectIdentities.count >= 64 { objectIdentities = objectIdentities.filter { $0.value.object != nil } }
+        let identity = "instance:" + UUID().uuidString
+        objectIdentities[key] = .init(object: object, identity: identity)
+        return identity
+    }
+
+    /// P0-1/P0-2: an explicit provider runs through this host like a catalog
+    /// engine: content-keyed shared results, coalesced in-flight requests,
+    /// one request at a time.
+    package func registration(for provider: any NativeRichArtifactProvider) -> MarkdownArtworkEngineRegistration {
+        let handle = NativeRichProviderHandle(provider)
+        let identity = identity(of: provider, declared: provider.artworkIdentity)
+        return MarkdownArtworkEngineRegistration(identity: identity,
+            kinds: [.mathInline, .mathDisplay, .mermaid]) { handle.provider }!
+    }
+
+    /// P0-2: a cached result for exactly this engine and request, without
+    /// suspending, so a presentation binds it in the update that shows it.
+    package func cachedArtwork(_ request: RichArtifactRequest, identity: String) -> NativeRichPDF? {
+        let key = Key(identity: identity, request: request)
+        guard let index = cache.firstIndex(where: { $0.key == key }) else { return nil }
+        let entry = cache.remove(at: index)
+        cache.append(entry)
+        cacheHits += 1
+        return entry.art
+    }
+
+    /// P0-4: highlight runs per code block, keyed by annotation engine (or
+    /// provider) identity, language and exact source bytes; shared by every
+    /// view and revision.
+    private struct CodeKey: Hashable { let identity: String; let language: String; let source: [UInt8] }
+    private var codeRuns: [(key: CodeKey, runs: [PreparedCodeRun])] = []
+    package static let maximumCachedCodeBlocks = 512
+    package private(set) var codeBlockAnalyses = 0
+
+    package func cachedCodeRuns(identity: String, input: CodeHighlightInput) -> [PreparedCodeRun]? {
+        let key = CodeKey(identity: identity, language: input.language, source: Array(input.source.utf8))
+        guard let index = codeRuns.firstIndex(where: { $0.key == key }) else { return nil }
+        let entry = codeRuns.remove(at: index)
+        codeRuns.append(entry)
+        return entry.runs
+    }
+
+    private func storeCodeRuns(identity: String, input: CodeHighlightInput, runs: [PreparedCodeRun]) {
+        let key = CodeKey(identity: identity, language: input.language, source: Array(input.source.utf8))
+        codeRuns.removeAll { $0.key == key }
+        codeRuns.append((key, runs))
+        if codeRuns.count > Self.maximumCachedCodeBlocks { codeRuns.removeFirst() }
+    }
+
+    /// P0-4: block-scoped analysis. Cached code blocks are reused as they
+    /// are; the rest of the block is analysed once and cached per code
+    /// block. `display` is the document reduced to the block.
+    package func analyzeBlock(_ display: PreparedDisplayDocument, identity: String,
+        analyze: @MainActor (PreparedDisplayDocument) async throws -> PreparedCodeHighlights)
+        async throws -> PreparedCodeHighlights {
+        let inputs = CodeHighlightInput.collect(display)
+        if let cached = cachedHighlights(display, identity: identity, inputs: inputs) { return cached }
+        codeBlockAnalyses += 1
+        let fresh = try await analyze(display)
+        guard fresh.revision == display.revision else { return fresh }
+        for input in inputs {
+            if let value = fresh.highlight(for: input) {
+                storeCodeRuns(identity: identity, input: input, runs: value.runs)
+            }
+        }
+        return fresh
+    }
+
+    /// Every analysable input of `display` is cached: the analysis is
+    /// assembled without suspending. Nil when any input is missing.
+    package func cachedHighlights(_ display: PreparedDisplayDocument, identity: String,
+        inputs: [CodeHighlightInput]? = nil) -> PreparedCodeHighlights? {
+        let inputs = inputs ?? CodeHighlightInput.collect(display)
+        var results: [PreparedNodeID: CodeHighlightDisposition] = [:]
+        var bytes = 0
+        for input in inputs {
+            guard let runs = cachedCodeRuns(identity: identity, input: input) else { return nil }
+            results[input.id] = .ready(.init(id: input.id, source: input.source, language: input.language,
+                runs: runs))
+            bytes += input.source.utf8.count
+        }
+        return .init(revision: display.revision, results: results, attempts: results.count,
+            analyzedBytes: bytes)
+    }
+
+    /// The annotation engine of `registration`, created on first use.
+    package func annotationEngine(for registration: MarkdownAnnotationEngineRegistration) throws
+        -> any CodeHighlightProvider {
+        if let existing = annotators[registration.identity] { return existing.engine }
+        let annotator = Annotator(engine: try registration.make())
+        annotators[registration.identity] = annotator
+        annotationCreations += 1
+        return annotator.engine
+    }
+
     /// Identities of the engine instances alive now.
     package var liveEngines: Set<String> { Set(instances.keys).union(annotators.keys) }
 

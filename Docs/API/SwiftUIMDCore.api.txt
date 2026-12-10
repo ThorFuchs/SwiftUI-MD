@@ -19,6 +19,16 @@ CodeHighlightLanguage | enum CodeHighlightLanguage
 CodeHighlightLanguage.explicit(for:) | static func explicit(for code: PreparedCode) -> String?
 CodeHighlightProvider | protocol CodeHighlightProvider : AnyObject, Sendable
 CodeHighlightProvider.prepare(_:) | func prepare(_ document: PreparedDisplayDocument) async throws -> PreparedCodeHighlights
+CodeTokenPalette | struct CodeTokenPalette
+CodeTokenPalette.Style | struct Style
+CodeTokenPalette.Style.bold | var bold: Bool
+CodeTokenPalette.Style.color | var color: SemanticStyleContract.ResolvedThemeColor?
+CodeTokenPalette.Style.init(color:bold:italic:) | init(color: SemanticStyleContract.ResolvedThemeColor? = nil, bold: Bool = false, italic: Bool = false)
+CodeTokenPalette.Style.init(from:) | init(from decoder: any Decoder) throws
+CodeTokenPalette.Style.italic | var italic: Bool
+CodeTokenPalette.init(from:) | init(from decoder: any Decoder) throws
+CodeTokenPalette.init(scopes:) | init(scopes: [String : Style])
+CodeTokenPalette.scopes | var scopes: [String : Style]
 InlineTraits | struct InlineTraits
 InlineTraits.emphasis | static let emphasis: InlineTraits
 InlineTraits.init(rawValue:) | init(rawValue: UInt8)
@@ -182,6 +192,7 @@ PreparedMarkdownDocument.blocks | let blocks: [PreparedBlock]
 PreparedMarkdownDocument.configuration | let configuration: MarkdownConfiguration
 PreparedMarkdownDocument.containsTablesWithoutMath | let containsTablesWithoutMath: Bool
 PreparedMarkdownDocument.diagnostics | let diagnostics: [RenderDiagnostic]
+PreparedMarkdownDocument.gap(before:style:mode:adjustments:) | func gap(before block: PreparedBlock, style: SemanticStyleSnapshot, mode: SemanticStyleContract.ResolvedThemeColorMode, adjustments: SemanticStyleContract.ReaderThemeAdjustments = .init()) throws -> Double
 PreparedMarkdownDocument.mathRecognition | let mathRecognition: MarkdownMathRecognition
 PreparedMarkdownDocument.revision | let revision: UUID
 PreparedMarkdownDocument.source | let source: String
@@ -225,7 +236,9 @@ RichArtifactAppearance.light | case light
 RichArtifactRequest | struct RichArtifactRequest
 RichArtifactRequest.appearance | let appearance: RichArtifactAppearance
 RichArtifactRequest.content | let content: RichArtifactSource
-RichArtifactRequest.init(content:appearance:mathPointSize:) | init?(content: RichArtifactSource, appearance: RichArtifactAppearance = .light, mathPointSize: Double = 18)
+RichArtifactRequest.foreground | let foreground: SemanticStyleContract.ResolvedThemeColor?
+RichArtifactRequest.init(content:appearance:mathPointSize:foreground:) | init?(content: RichArtifactSource, appearance: RichArtifactAppearance = .light, mathPointSize: Double = 18, foreground: SemanticStyleContract.ResolvedThemeColor? = nil)
+RichArtifactRequest.inkHex | var inkHex: String { get }
 RichArtifactRequest.mathPointSize | let mathPointSize: Double
 RichArtifactSource | struct RichArtifactSource
 RichArtifactSource.init(code:admission:) | init?(code: PreparedCode, admission: SpecialContentAdmission)
@@ -433,6 +446,7 @@ SemanticStyleContract.ResolvedSemanticStyle.specifiedProperties | var specifiedP
 SemanticStyleContract.ResolvedSemanticStyle.surface | let surface: ResolvedThemeSurface?
 SemanticStyleContract.ResolvedSemanticStyle.text | let text: SemanticTextOverrides
 SemanticStyleContract.ResolvedThemeColor | struct ResolvedThemeColor
+SemanticStyleContract.ResolvedThemeColor.hash(into:) | func hash(into hasher: inout Hasher)
 SemanticStyleContract.ResolvedThemeColor.hex | var hex: String { get }
 SemanticStyleContract.ResolvedThemeColor.init(from:) | init(from decoder: any Decoder) throws
 SemanticStyleContract.ResolvedThemeColor.init(hex:) | init?(hex: String)

@@ -91,7 +91,31 @@ package struct NativeRichPDFView: View {
 }
 
 /// Provider boundary; production providers are opt-in and externally owned.
+///
+/// 0.2.0 (P0-2): the views run every provider through the process-wide
+/// engine host. Results are cached by the provider's ``NativeRichArtifactProvider/artworkIdentity``
+/// and the exact request (kind, UTF-8 source, appearance, point size and
+/// ink), never by the document revision; identical concurrent requests
+/// share one render. Throw ``RichArtifactError/busy`` to ask for a retry;
+/// it is never recorded as a failure.
 @MainActor
 public protocol NativeRichArtifactProvider: AnyObject {
     func render(_ request: RichArtifactRequest) async throws -> NativeRichPDF
+    /// A stable identity of this provider's output, for example its
+    /// producer and profile versions. Providers with equal identities must
+    /// render equal requests identically, so their results are shared
+    /// across instances, documents and views. Nil (the default) shares
+    /// results only for this instance.
+    var artworkIdentity: String? { get }
+}
+
+extension NativeRichArtifactProvider {
+    public var artworkIdentity: String? { nil }
+}
+
+/// Keeps a host-supplied provider on the main actor for a registration.
+@MainActor
+final class NativeRichProviderHandle {
+    let provider: any NativeRichArtifactProvider
+    init(_ provider: any NativeRichArtifactProvider) { self.provider = provider }
 }
