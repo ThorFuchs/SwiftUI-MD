@@ -265,7 +265,7 @@ final class NativeSemanticDocumentSession {
             var attachments = images?.inlineAttachments ?? [:]
             for (id, value) in artwork?.inlineAttachments ?? [:] { attachments[id] = value }
             let nativeKey = NativeKey(plan: PlanKey(revision: plan.revision, style: inputs.request.style,
-                adjustments: inputs.request.adjustments, mode: inputs.mode),
+                adjustments: inputs.request.adjustments, mode: inputs.mode, admission: inputs.admission),
                 width: inputs.width, attachments: Set(attachments.keys),
                 links: Set(links?.tokensByRun.keys.map { $0 } ?? []),
                 notes: Set(notes?.tokensByRun.keys.map { $0 } ?? []),
