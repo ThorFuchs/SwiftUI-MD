@@ -8,6 +8,15 @@ import SwiftUIMDCore
 /// public views. A style-less view uses the embedded, donor-verified
 /// canonical default; no hand-written defaults or second resolver.
 enum NativeSemanticSourceRequest {
+    /// NR10.5 R2b: a host-prepared document; never parsed again.
+    static func make(document: PreparedMarkdownDocument, style: SemanticStyleSnapshot?,
+        adjustments: SemanticStyleContract.ReaderThemeAdjustments) -> Result<SemanticMarkdownRequest, any Error> {
+        Result {
+            SemanticMarkdownRequest(document: document,
+                style: try style ?? SemanticStyleSnapshot.canonicalDefault(), adjustments: adjustments)
+        }
+    }
+
     static func make(markdown: String, configuration: MarkdownConfiguration,
         mathRecognition: MarkdownMathRecognition, style: SemanticStyleSnapshot?,
         adjustments: SemanticStyleContract.ReaderThemeAdjustments) -> Result<SemanticMarkdownRequest, any Error> {
@@ -69,7 +78,8 @@ struct NativeSemanticSourceContent: View {
     private var strings: SemanticAccessibilityStrings { .init(localeIdentifier: locale.identifier) }
     @Environment(\.nativeImageResources) private var resources
     @Environment(\.markdownSpecialContentAdmission) private var admission
-    @State private var session = NativeSemanticDocumentSession()
+    // NR10.5 R2b: plans are shared by every view through the process-wide store.
+    @State private var session = NativeSemanticDocumentSession(plans: .shared)
     @State private var width: Double = 0
 
     var body: some View {

@@ -11,13 +11,75 @@ package struct SemanticMarkdownRequest: Equatable, Sendable {
     package let source: MarkdownSourceRequest
     package let style: SemanticStyleSnapshot
     package let adjustments: SemanticStyleContract.ReaderThemeAdjustments
+    /// NR10.5 R2b: a document the host already prepared. The session uses
+    /// it as is and never parses; `source` is its exact source request.
+    /// Its display projection is made in the session, not in a view init.
+    package let prepared: PreparedMarkdownDocument?
 
     package init(source: MarkdownSourceRequest, style: SemanticStyleSnapshot,
         adjustments: SemanticStyleContract.ReaderThemeAdjustments = .init()) {
         self.source = source
         self.style = style
         self.adjustments = adjustments
+        self.prepared = nil
     }
+
+    package init(document: PreparedMarkdownDocument, style: SemanticStyleSnapshot,
+        adjustments: SemanticStyleContract.ReaderThemeAdjustments = .init()) {
+        self.source = MarkdownSourceRequest(document.source, configuration: document.configuration,
+            mathRecognition: document.mathRecognition)
+        self.style = style
+        self.adjustments = adjustments
+        self.prepared = document
+    }
+
+    /// Prepared documents compare by their content-derived revision.
+    package static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.source == rhs.source && lhs.style == rhs.style && lhs.adjustments == rhs.adjustments &&
+            lhs.prepared?.revision == rhs.prepared?.revision
+    }
+}
+
+/// NR10.5 R2b: the key of one semantic plan. With the content-derived
+/// revision (R2a), equal keys mean equal plans in every view and document.
+struct SemanticPlanKey: Equatable {
+    let revision: UUID
+    let style: SemanticStyleSnapshot
+    let adjustments: SemanticStyleContract.ReaderThemeAdjustments
+    let mode: SemanticStyleContract.ResolvedThemeColorMode
+    let admission: SpecialContentAdmission
+}
+
+/// NR10.5 R2b: bounded, process-wide store of semantic plans shared by all
+/// views, so many views of one document (or of identical blocks) build one
+/// plan. Least recently used plans leave first; held values stay valid.
+@MainActor
+final class SemanticPlanStore {
+    static let shared = SemanticPlanStore()
+    static let maximumEntries = 64
+
+    private var entries: [(key: SemanticPlanKey, value: SemanticCompoundCompositionPlan)] = []
+    private(set) var builds = 0
+    private(set) var hits = 0
+
+    init() {}
+
+    func plan(for key: SemanticPlanKey, build: () throws -> SemanticCompoundCompositionPlan)
+        rethrows -> (plan: SemanticCompoundCompositionPlan, built: Bool) {
+        if let index = entries.firstIndex(where: { $0.key == key }) {
+            let entry = entries.remove(at: index)
+            entries.append(entry)
+            hits += 1
+            return (entry.value, false)
+        }
+        let value = try build()
+        builds += 1
+        if entries.count >= Self.maximumEntries { entries.removeFirst() }
+        entries.append((key, value))
+        return (value, true)
+    }
+
+    var count: Int { entries.count }
 }
 
 /// One immutable, revision-consistent presentation: the width-specific
@@ -110,13 +172,7 @@ final class NativeSemanticDocumentSession {
     @ObservationIgnored private var renderRequests = 0
     @ObservationIgnored private var staleDiscards = 0
 
-    private struct PlanKey: Equatable {
-        let revision: UUID
-        let style: SemanticStyleSnapshot
-        let adjustments: SemanticStyleContract.ReaderThemeAdjustments
-        let mode: SemanticStyleContract.ResolvedThemeColorMode
-        let admission: SpecialContentAdmission
-    }
+    private typealias PlanKey = SemanticPlanKey
     private struct ImageKey: Equatable {
         let revision: UUID
         let catalog: UUID
@@ -139,13 +195,18 @@ final class NativeSemanticDocumentSession {
         let language: SemanticAccessibilityStrings.Language
     }
 
-    init(cache: MarkdownPreparationCache = .init()) {
+    @ObservationIgnored private let plans: SemanticPlanStore
+
+    /// `plans` defaults to a private store; views share `SemanticPlanStore.shared`.
+    init(cache: MarkdownPreparationCache = .init(), plans: SemanticPlanStore = .init()) {
         prepareSource = { request in try await cache.prepare(request) }
+        self.plans = plans
     }
 
     // Test seam: deterministic delay/failure without a sleeping race.
     init(prepare: @escaping @Sendable (MarkdownSourceRequest) async throws -> PreparedDisplayDocument) {
         prepareSource = prepare
+        plans = .init()
     }
 
     /// Another document or appearance never shows the old result.
@@ -181,7 +242,18 @@ final class NativeSemanticDocumentSession {
         let display: PreparedDisplayDocument
         let plan: SemanticCompoundCompositionPlan
         do {
-            if let cached = self.display, cached.source == inputs.request.source {
+            if let prepared = inputs.request.prepared {
+                // NR10.5 R2b: host-prepared input; no parse, no cache. The
+                // projection is made once per content revision.
+                if let cached = self.display, cached.source == inputs.request.source,
+                   cached.value.revision == prepared.revision {
+                    display = cached.value
+                } else {
+                    let value = PreparedDisplayDocument(prepared)
+                    self.display = (inputs.request.source, value)
+                    display = value
+                }
+            } else if let cached = self.display, cached.source == inputs.request.source {
                 display = cached.value
             } else {
                 let value = try await prepareSource(inputs.request.source)
@@ -194,15 +266,18 @@ final class NativeSemanticDocumentSession {
             if let cached = self.plan, cached.key == planKey {
                 plan = cached.value
             } else {
-                let selection = try SemanticStyleSelection(snapshot: inputs.request.style,
-                    mode: inputs.mode, adjustments: inputs.request.adjustments)
-                guard let value = SemanticCompoundCompositionPlan.prepare(display, selection: selection,
-                    admission: inputs.admission) else {
-                    throw NativeSemanticSessionFailure.compositionRefused
+                let shared = try plans.plan(for: planKey) {
+                    let selection = try SemanticStyleSelection(snapshot: inputs.request.style,
+                        mode: inputs.mode, adjustments: inputs.request.adjustments)
+                    guard let value = SemanticCompoundCompositionPlan.prepare(display, selection: selection,
+                        admission: inputs.admission) else {
+                        throw NativeSemanticSessionFailure.compositionRefused
+                    }
+                    return value
                 }
-                planBuilds += 1
-                self.plan = (planKey, value)
-                plan = value
+                if shared.built { planBuilds += 1 }
+                self.plan = (planKey, shared.plan)
+                plan = shared.plan
             }
         } catch {
             guard generation == token else { staleDiscards += 1; return }

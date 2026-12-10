@@ -278,4 +278,72 @@ private actor PreparationGate {
     #expect(plain.display.revision == first.display.revision)
 }
 
+@Test @MainActor func nr105PreparedDocumentInputNeverParsesAndSharesOnePlan() async throws {
+    _ = NSApplication.shared
+    let text = "# Title\n\nBody with $x$ and **bold**.\n"
+    // The host prepares twice, independently; identical input, identical revision.
+    let first = try MarkdownPreparer().prepare(text, mathRecognition: .enabled)
+    let again = try MarkdownPreparer().prepare(text, mathRecognition: .enabled)
+    #expect(first.revision == again.revision)
+    let style = try SemanticStyleSnapshot.canonicalDefault()
+    let store = SemanticPlanStore()
+    let cacheA = MarkdownPreparationCache()
+    let cacheB = MarkdownPreparationCache()
+    let viewA = NativeSemanticDocumentSession(cache: cacheA, plans: store)
+    let viewB = NativeSemanticDocumentSession(cache: cacheB, plans: store)
+    let inputsA = inputs(SemanticMarkdownRequest(document: first, style: style))
+    let inputsB = inputs(SemanticMarkdownRequest(document: again, style: style), width: 300)
+    #expect(inputsA.request == inputsB.request)
+    await viewA.load(inputsA, resources: nil, highlighting: nil, richProvider: nil)
+    await viewB.load(inputsB, resources: nil, highlighting: nil, richProvider: nil)
+    let a = try ready(viewA, inputsA)
+    let b = try ready(viewB, inputsB)
+    // No parse anywhere: the views took the prepared value as is.
+    #expect(await cacheA.statistics().parseAttempts == 0)
+    #expect(await cacheB.statistics().parseAttempts == 0)
+    #expect(a.display.revision == first.revision && b.display.revision == first.revision)
+    // One plan for both views; each view keeps only its width-specific layout.
+    #expect(store.builds == 1 && store.hits == 1 && store.count == 1)
+    #expect(viewA.statistics().planBuilds == 1 && viewB.statistics().planBuilds == 0)
+    #expect(a.preparation.sequence(a.preparation.root)?.availableWidth == 480)
+    #expect(b.preparation.sequence(b.preparation.root)?.availableWidth == 300)
+
+    // Another style is another plan; another text another revision.
+    let dark = inputs(SemanticMarkdownRequest(document: first, style: style), mode: .dark)
+    await viewA.load(dark, resources: nil, highlighting: nil, richProvider: nil)
+    #expect(store.builds == 2)
+    let changed = try MarkdownPreparer().prepare(text + "More.\n", mathRecognition: .enabled)
+    #expect(changed.revision != first.revision)
+    #expect(SemanticMarkdownRequest(document: changed, style: style) != inputsA.request)
+}
+
+@Test @MainActor func nr105PlanStoreIsBoundedAndLeastRecentlyUsedLeavesFirst() throws {
+    let store = SemanticPlanStore()
+    let style = try SemanticStyleSnapshot.canonicalDefault()
+    let selection = try SemanticStyleSelection(snapshot: style, mode: .light)
+    var keys: [SemanticPlanKey] = []
+    for index in 0...SemanticPlanStore.maximumEntries {
+        let display = PreparedDisplayDocument(try MarkdownPreparer().prepare("Block \(index).\n"))
+        let key = SemanticPlanKey(revision: display.revision, style: style, adjustments: .init(),
+            mode: .light, admission: .standard)
+        keys.append(key)
+        _ = try store.plan(for: key) {
+            try #require(SemanticCompoundCompositionPlan.prepare(display, selection: selection))
+        }
+        if index == 0 { continue }
+        // Touch the first key so it stays most recently used.
+        _ = try store.plan(for: keys[0]) { Issue.record("first key must stay cached"); throw CancellationError() }
+    }
+    #expect(store.count == SemanticPlanStore.maximumEntries)
+    #expect(store.builds == SemanticPlanStore.maximumEntries + 1)
+    // keys[1] was the least recently used and left first.
+    var rebuilt = false
+    let display = PreparedDisplayDocument(try MarkdownPreparer().prepare("Block 1.\n"))
+    _ = try store.plan(for: keys[1]) {
+        rebuilt = true
+        return try #require(SemanticCompoundCompositionPlan.prepare(display, selection: selection))
+    }
+    #expect(rebuilt)
+}
+
 #endif
