@@ -25,7 +25,7 @@ for consumer in ConsumerDefault ConsumerNone ConsumerHighlight; do
       else
         products="$dd/Build/Products/Debug-iphonesimulator"
         modules=$(for m in SwiftHighlight AppleOnlyEngine; do
-          [ -n "$(find "$products" -maxdepth 2 -name "$m.swiftmodule" -print -quit)" ] && echo -n "$m,"; done)
+          if [ -n "$(find "$products" -maxdepth 2 -name "$m.swiftmodule" -print -quit)" ]; then echo -n "$m,"; fi; done)
         echo "NR105R0_BUILT $consumer modules=${modules%,}"
       fi
       checkouts="$dd/SourcePackages/checkouts" ;;
