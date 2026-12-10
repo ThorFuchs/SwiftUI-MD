@@ -58,6 +58,12 @@ MarkdownView(document: PreparedMarkdownDocument,
 
 ## 2. Tests
 
+Contract change in an existing test: the rich adapter's
+`actualLegacyProviderRunsProductionSessionAcrossAppearanceAndRefusal`
+switches light → dark → light in one session. It now expects two plan
+builds instead of three, because the plan store still holds the light plan
+when the session returns to it.
+
 Two native tests (macOS), inventory 100 → 102:
 
 - `nr105PreparedDocumentInputNeverParsesAndSharesOnePlan`:
