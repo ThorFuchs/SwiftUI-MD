@@ -88,8 +88,9 @@ package struct NativeSemanticRulePreparation {
 package struct NativeSemanticDisplayMathPreparation {
     package let blockID: PreparedNodeID
     package let rolePath: [SemanticStyleContract.DocumentStyleRole]
-    /// Exact typed formula identity for host-bound artwork (NR09B.7b.2).
-    package let artifact: RichArtifactSource
+    /// Exact typed formula identity for host-bound artwork (NR09B.7b.2);
+    /// nil when the plan's admission does not make display formulas special.
+    package let artifact: RichArtifactSource?
     package let source: String
     package let font: NativeSemanticFontResolution
     package let foreground: SemanticForegroundValue
@@ -145,7 +146,8 @@ package enum NativeSemanticLeafRenderer {
         }
         // NR09B.7b.1/7b.2: highlights and rich artwork bind at presentation
         // (NativeSemanticCodeHighlights, NativeSemanticRichArtwork).
-        let artifact = path.last == .displayMath || path.last == .diagram ? RichArtifactSource(code: code) : nil
+        let artifact = path.last == .displayMath || path.last == .diagram
+            ? RichArtifactSource(code: code, admission: context.admission) : nil
         return .init(blockID: block.id, rolePath: path, literal: code.literal, info: code.info,
             artifact: artifact, font: font, foreground: foreground, surface: surface, spacing: spacing,
             diagnostics: [.codeInsetNotProjected],
@@ -220,7 +222,9 @@ package enum NativeSemanticLeafRenderer {
               let spacing = SemanticGeometryProjection.blockSpacing(selection: selection, role: .paragraph),
               validSpacing(spacing) else { return nil }
         return .init(blockID: block.id, rolePath: path,
-            artifact: .init(kind: .mathDisplay, source: formula.literal), source: formula.fallback,
+            artifact: context.admission.kind(for: .typedDisplayFormula)
+                .map { RichArtifactSource(kind: $0, source: formula.literal) },
+            source: formula.fallback,
             font: font, foreground: foreground, spacing: spacing,
             diagnostics: [.displayMathSpacingFromParagraph])
     }
@@ -238,7 +242,7 @@ struct NativeSemanticCodeBlockView: View {
         switch preparation.artifact.flatMap({ artwork?.resolution(for: preparation.blockID, source: $0) }) {
         case .ready(let art)?:
             Group {
-                if art.request.content.kind == .mermaid {
+                if preparation.rolePath.last == .diagram {
                     NativeDiagramView(artwork: art, layout: diagramLayout)
                 } else {
                     NativeRichPDFView(artwork: art)
@@ -336,7 +340,7 @@ struct NativeSemanticDisplayMathView: View {
     @Environment(\.nativeSemanticBlockArtwork) private var artwork
 
     @ViewBuilder var body: some View {
-        switch artwork?.resolution(for: preparation.blockID, source: preparation.artifact) {
+        switch preparation.artifact.flatMap({ artwork?.resolution(for: preparation.blockID, source: $0) }) {
         case .ready(let art)?:
             NativeRichPDFView(artwork: art)
                 .frame(maxWidth: .infinity)

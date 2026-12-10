@@ -1,33 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 
-public enum RichArtifactKind: String, Sendable, Hashable {
-    case mathInline, mathDisplay, mermaid
-}
-
 /// Source identity is exact UTF-8, never Swift String canonical equality.
 /// This is a producer input, not a Markdown parser or an occurrence identity.
 public struct RichArtifactSource: Sendable, Hashable {
-    public let kind: RichArtifactKind
+    public let kind: SpecialContentKind
     public let utf8: Data
 
-    public init(kind: RichArtifactKind, source: String) {
+    public init(kind: SpecialContentKind, source: String) {
         self.kind = kind
         self.utf8 = Data(source.utf8)
     }
 
     public var source: String { String(decoding: utf8, as: UTF8.self) }
 
-    /// Only explicitly named, actual fenced AST code blocks are admitted.
-    /// No dollar-delimiter recognition, source scanning or language aliases.
-    public init?(code: PreparedCode) {
-        guard code.fence != nil else { return nil }
-        let kind: RichArtifactKind
-        switch code.info.trimmingCharacters(in: .whitespacesAndNewlines) {
-        case "math": kind = .mathDisplay
-        case "mermaid": kind = .mermaid
-        default: return nil
-        }
+    /// NR10.5 R1: an actual fenced AST code block the admission table
+    /// names exactly. No dollar-delimiter recognition, source scanning or
+    /// language aliases.
+    public init?(code: PreparedCode, admission: SpecialContentAdmission) {
+        guard let kind = admission.kind(for: code) else { return nil }
         self.init(kind: kind, source: code.literal)
     }
 }
@@ -45,8 +36,7 @@ public struct RichArtifactRequest: Sendable, Hashable {
 
     public init?(content: RichArtifactSource, appearance: RichArtifactAppearance = .light,
                  mathPointSize: Double = 18) {
-        let limit = content.kind == .mermaid ? 32768 : 16384
-        guard !content.utf8.isEmpty, content.utf8.count <= limit,
+        guard !content.utf8.isEmpty, content.utf8.count <= content.kind.utf8Limit,
               mathPointSize.isFinite, (1...128).contains(mathPointSize) else { return nil }
         self.content = content
         self.appearance = appearance

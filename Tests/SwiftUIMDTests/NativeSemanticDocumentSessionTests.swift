@@ -73,6 +73,8 @@ private final class FixtureRichProvider: NativeRichArtifactProvider {
                 width: 120, height: 40, baseline: 30)
         case .mermaid:
             throw RichArtifactError.invalidRequest
+        default:
+            throw RichArtifactError.invalidRequest
         }
     }
 }
@@ -244,4 +246,36 @@ private actor PreparationGate {
     #expect(session.statistics().nativePreparations == 0)
     #expect(request.source.source == source)
 }
+@Test @MainActor func nr105SessionAdmissionIsPartOfThePlanIdentity() async throws {
+    _ = NSApplication.shared
+    let source = "Alpha $a$ text.\n\n$$\nb\n$$\n\n```mermaid\ngraph LR\nA --> B\n```\n"
+    let request = SemanticMarkdownRequest(source: .init(source, mathRecognition: .enabled),
+        style: try .canonicalDefault())
+    let rich = FixtureRichProvider()
+    let session = NativeSemanticDocumentSession()
+    let standard = inputs(request, rich: ObjectIdentifier(rich))
+    #expect(standard.admission == .standard)
+    await session.load(standard, resources: nil, highlighting: nil, richProvider: rich)
+    let first = try ready(session, standard)
+    #expect(first.plan.admission == .standard)
+    #expect(first.plan.richOccurrences.map(\.source.kind) == [.mathInline, .mathDisplay, .mermaid])
+    #expect(first.richArtwork?.inlineAttachments.count == 1)
+    #expect(first.richArtwork?.blockIDs.count == 2)  // display formula ready, diagram failed visibly
+    #expect(rich.calls == 3)
+
+    // No admission: another plan, nothing requested, every source stays readable.
+    var none = standard
+    none.admission = .none
+    if case .loading = session.phase(for: none) {} else { Issue.record("Admission must not show the old plan") }
+    await session.load(none, resources: nil, highlighting: nil, richProvider: rich)
+    let plain = try ready(session, none)
+    #expect(plain.plan.admission == .none)
+    #expect(plain.plan.richOccurrences.isEmpty)
+    #expect(plain.richArtwork?.blockIDs.isEmpty ?? true)
+    #expect(plain.richArtwork?.inlineAttachments.isEmpty ?? true)
+    #expect(rich.calls == 3)
+    #expect(session.statistics().planBuilds == 2)
+    #expect(plain.display.revision == first.display.revision)
+}
+
 #endif

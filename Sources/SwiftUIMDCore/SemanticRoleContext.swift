@@ -15,9 +15,12 @@ package struct SemanticRoleContextIndex: Sendable {
     package let endnotes: SemanticEndnoteIndex?
     /// Exact typed raw HTML literals; nil when the inventory is refused.
     package let rawHTML: RawHTMLHighlightInventory?
+    /// NR10.5 R1: the special-content admission the roles were derived with.
+    package let admission: SpecialContentAdmission
 
-    package init(_ prepared: PreparedDisplayDocument) {
+    package init(_ prepared: PreparedDisplayDocument, admission: SpecialContentAdmission = .standard) {
         revision = prepared.revision
+        self.admission = admission
         var paths: [PreparedNodeID: [SemanticStyleContract.DocumentStyleRole]] = [:]
         var definitions: [PreparedNodeID: [PreparedBlock]] = [:]
         for block in prepared.document.blocks {
@@ -26,14 +29,14 @@ package struct SemanticRoleContextIndex: Sendable {
             }
         }
         for block in prepared.blocks {
-            Self.collect(block, parent: [.body], into: &paths)
+            Self.collect(block, parent: [.body], admission: admission, into: &paths)
             // Actual definition bodies keep their own retained blocks in
             // the footnote context; never a synthetic or relocated node.
             if case .deferred(let preview) = block.content, preview.kind == .footnote,
                let children = definitions[block.id] {
                 for child in children {
                     Self.collect(BlockDisplayProjection(child, configuration: prepared.document.configuration),
-                        parent: [.body, .footnote], into: &paths)
+                        parent: [.body, .footnote], admission: admission, into: &paths)
                 }
             }
         }
@@ -82,7 +85,7 @@ package struct SemanticRoleContextIndex: Sendable {
         }
     }
 
-    private static func collect(_ block: BlockDisplayProjection, parent: [Role],
+    private static func collect(_ block: BlockDisplayProjection, parent: [Role], admission: SpecialContentAdmission,
                                 into paths: inout [PreparedNodeID: [Role]]) {
         let path: [Role]
         switch block.content {
@@ -95,7 +98,7 @@ package struct SemanticRoleContextIndex: Sendable {
         case .quote(let children):
             path = parent + [.quote]
             for child in children {
-                collect(child, parent: path, into: &paths)
+                collect(child, parent: path, admission: admission, into: &paths)
             }
         case .list(let list):
             let role: Role
@@ -108,7 +111,7 @@ package struct SemanticRoleContextIndex: Sendable {
                 let itemPath = path + [item.checked == nil ? .listItem : .taskListItem]
                 paths[item.id] = itemPath
                 for child in item.blocks {
-                    collect(child, parent: itemPath, into: &paths)
+                    collect(child, parent: itemPath, admission: admission, into: &paths)
                 }
             }
         case .table(let table):
@@ -126,10 +129,12 @@ package struct SemanticRoleContextIndex: Sendable {
             // Keep the code fallback context. Reuse the existing typed
             // rich admission (no source scanning), catalog the rich role
             // without granting rendering capability.
-            switch RichArtifactSource(code: code)?.kind {
+            // NR10.5 R1: an admitted display formula fence keeps the
+            // display-math role; every other admitted fence is a diagram.
+            switch admission.kind(for: code) {
             case .mathDisplay?: path = parent + [.code, .displayMath]
-            case .mermaid?: path = parent + [.code, .diagram]
-            default: path = parent + [.code]
+            case .some: path = parent + [.code, .diagram]
+            case nil: path = parent + [.code]
             }
         case .mathDisplay:
             path = parent + [.displayMath]

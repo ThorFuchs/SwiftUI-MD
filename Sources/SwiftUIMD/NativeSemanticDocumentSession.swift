@@ -54,11 +54,14 @@ struct NativeSemanticPresentationInputs: Equatable {
     var navigator: ObjectIdentifier? = nil
     /// NR09C.3b: language of prepared spoken labels (inline attachments).
     var language: SemanticAccessibilityStrings.Language = .english
+    /// NR10.5 R1: which typed sources are special content; part of the
+    /// plan identity.
+    var admission: SpecialContentAdmission = .standard
 
     /// Inputs that make a previous result wrong rather than merely
     /// provisional (another width or binding set stays readable meanwhile).
     func sameDocument(as other: Self) -> Bool {
-        request == other.request && mode == other.mode
+        request == other.request && mode == other.mode && admission == other.admission
     }
 }
 
@@ -112,6 +115,7 @@ final class NativeSemanticDocumentSession {
         let style: SemanticStyleSnapshot
         let adjustments: SemanticStyleContract.ReaderThemeAdjustments
         let mode: SemanticStyleContract.ResolvedThemeColorMode
+        let admission: SpecialContentAdmission
     }
     private struct ImageKey: Equatable {
         let revision: UUID
@@ -186,13 +190,14 @@ final class NativeSemanticDocumentSession {
                 display = value
             }
             let planKey = PlanKey(revision: display.revision, style: inputs.request.style,
-                adjustments: inputs.request.adjustments, mode: inputs.mode)
+                adjustments: inputs.request.adjustments, mode: inputs.mode, admission: inputs.admission)
             if let cached = self.plan, cached.key == planKey {
                 plan = cached.value
             } else {
                 let selection = try SemanticStyleSelection(snapshot: inputs.request.style,
                     mode: inputs.mode, adjustments: inputs.request.adjustments)
-                guard let value = SemanticCompoundCompositionPlan.prepare(display, selection: selection) else {
+                guard let value = SemanticCompoundCompositionPlan.prepare(display, selection: selection,
+                    admission: inputs.admission) else {
                     throw NativeSemanticSessionFailure.compositionRefused
                 }
                 planBuilds += 1
@@ -260,7 +265,7 @@ final class NativeSemanticDocumentSession {
             var attachments = images?.inlineAttachments ?? [:]
             for (id, value) in artwork?.inlineAttachments ?? [:] { attachments[id] = value }
             let nativeKey = NativeKey(plan: PlanKey(revision: plan.revision, style: inputs.request.style,
-                adjustments: inputs.request.adjustments, mode: inputs.mode),
+                adjustments: inputs.request.adjustments, mode: inputs.mode, admission: inputs.admission),
                 width: inputs.width, attachments: Set(attachments.keys),
                 links: Set(links?.tokensByRun.keys.map { $0 } ?? []),
                 notes: Set(notes?.tokensByRun.keys.map { $0 } ?? []),
@@ -339,7 +344,7 @@ final class NativeSemanticDocumentSession {
                 let art = try await richProvider.render(request)
                 if stale() { return }
                 guard art.request == request else { throw RichArtifactError.invalidArtwork }
-                if request.content.kind == .mathInline, art.inlineMetrics == nil {
+                if request.content.kind.placement.contains(.inline), art.inlineMetrics == nil {
                     throw RichArtifactError.invalidInlineMetrics
                 }
                 guard retainedBytes + art.pdf.count <= NativeSemanticRichArtwork.maximumArtworkBytes else {

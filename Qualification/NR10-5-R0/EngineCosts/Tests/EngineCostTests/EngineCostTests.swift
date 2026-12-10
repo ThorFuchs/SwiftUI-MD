@@ -44,7 +44,7 @@ private func ms(_ duration: Duration) -> String {
     return String(format: "%.1f", Double(c.seconds) * 1000 + Double(c.attoseconds) / 1e15)
 }
 
-private func request(_ kind: RichArtifactKind, _ source: String) throws -> RichArtifactRequest {
+private func request(_ kind: SpecialContentKind, _ source: String) throws -> RichArtifactRequest {
     try #require(RichArtifactRequest(content: .init(kind: kind, source: source)))
 }
 

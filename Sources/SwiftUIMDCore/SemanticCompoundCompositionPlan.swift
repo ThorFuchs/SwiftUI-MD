@@ -45,10 +45,13 @@ package struct SemanticCompoundCompositionPlan: Sendable {
         sequences[id]
     }
 
+    /// NR10.5 R1: the special-content admission this plan was prepared with.
+    package var admission: SpecialContentAdmission { context.admission }
+
     package static func prepare(_ display: PreparedDisplayDocument,
-        selection: SemanticStyleSelection) -> Self? {
+        selection: SemanticStyleSelection, admission: SpecialContentAdmission = .standard) -> Self? {
         guard let index = SemanticBlockSequenceIndex.prepare(display) else { return nil }
-        let context = SemanticRoleContextIndex(display)
+        let context = SemanticRoleContextIndex(display, admission: admission)
         var pending: [(id: SemanticBlockSequenceID, parent: SemanticBlockSequenceID?, container: PreparedNodeID?)] =
             [(index.root, nil, nil)]
         var sequences: [SemanticBlockSequenceID: SemanticCompoundSequencePlan] = [:]

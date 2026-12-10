@@ -3,7 +3,8 @@ import Foundation
 
 /// NR09B.7b.2: one actual rich-artifact occurrence of a semantic plan.
 /// Typed inline formulas, display formulas and explicitly named fences only;
-/// no dollar scanning, synthetic fences or second grammar.
+/// no dollar scanning, synthetic fences or second grammar. NR10.5 R1: the
+/// plan's admission table decides which of them are special.
 package struct SemanticRichOccurrence: Sendable, Hashable {
     package enum Placement: Sendable, Hashable { case inline, block }
 
@@ -49,7 +50,7 @@ extension SemanticCompoundCompositionPlan {
         var result: [SemanticRichOccurrence] = []
         func inline(_ projection: InlineTextProjection) {
             for run in projection.runs {
-                guard let source = run.richSource, let formula = run.formula else { continue }
+                guard let source = run.richSource(admission: admission), let formula = run.formula else { continue }
                 result.append(.init(id: run.id, source: source, placement: .inline,
                     fallback: formula.fallback))
             }
@@ -61,10 +62,12 @@ extension SemanticCompoundCompositionPlan {
             case .table(let table):
                 for row in table.rows { for cell in row.cells { inline(cell.content) } }
             case .mathDisplay(let formula):
-                result.append(.init(id: entry.id, source: .init(kind: .mathDisplay,
-                    source: formula.literal), placement: .block, fallback: formula.fallback))
+                if let kind = admission.kind(for: .typedDisplayFormula) {
+                    result.append(.init(id: entry.id, source: .init(kind: kind,
+                        source: formula.literal), placement: .block, fallback: formula.fallback))
+                }
             case .code(let code):
-                if let source = RichArtifactSource(code: code) {
+                if let source = RichArtifactSource(code: code, admission: admission) {
                     result.append(.init(id: entry.id, source: source, placement: .block,
                         fallback: code.literal))
                 }

@@ -31,7 +31,7 @@ import Testing
         return nil
     }
     #expect(codes.count == 5)
-    let admitted = codes.compactMap { RichArtifactSource(code: $0) }
+    let admitted = codes.compactMap { RichArtifactSource(code: $0, admission: .standard) }
     #expect(admitted.map(\.kind) == [.mathDisplay, .mermaid])
     #expect(admitted.first?.source == "x^2\n")
 }

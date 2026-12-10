@@ -6,7 +6,7 @@ import SwiftUIMDCore
 
 public enum SwiftMathEngineProviderError: Error, Equatable, Sendable {
     /// Mermaid stays in the rich adapter; this provider owns only math.
-    case unsupportedKind(RichArtifactKind)
+    case unsupportedKind(SpecialContentKind)
     /// The engine refused the formula at the named stage.
     case engineRefused(stage: String, message: String)
     /// The engine returned no PDF viewport for a PDF request.
@@ -56,7 +56,7 @@ public final class SwiftMathEngineProvider: NativeRichArtifactProvider {
         switch request.content.kind {
         case .mathInline: mode = .inline
         case .mathDisplay: mode = .display
-        case .mermaid: throw SwiftMathEngineProviderError.unsupportedKind(.mermaid)
+        default: throw SwiftMathEngineProviderError.unsupportedKind(request.content.kind)
         }
         if let index = cache.firstIndex(where: { $0.key == request }) {
             let entry = cache.remove(at: index)

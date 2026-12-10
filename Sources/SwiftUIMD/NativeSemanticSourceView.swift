@@ -26,7 +26,8 @@ enum NativeSemanticSourceRequest {
         richProvider: (any NativeRichArtifactProvider)?, mathPointSize: Double,
         links: (any NativeLinkAuthority)? = nil,
         navigator: (any NativeDocumentNavigator)? = nil,
-        language: SemanticAccessibilityStrings.Language = .english)
+        language: SemanticAccessibilityStrings.Language = .english,
+        admission: SpecialContentAdmission = .standard)
         -> NativeSemanticPresentationInputs {
         let dark = colorScheme == .dark
         return .init(request: request, mode: dark ? .dark : .light, width: width,
@@ -35,7 +36,7 @@ enum NativeSemanticSourceRequest {
             codeTheme: highlighting.map { dark ? $0.dark : $0.light },
             richProvider: richProvider.map { ObjectIdentifier($0) },
             mathPointSize: mathPointSize, linkAuthority: links.map { ObjectIdentifier($0) },
-            navigator: navigator.map { ObjectIdentifier($0) }, language: language)
+            navigator: navigator.map { ObjectIdentifier($0) }, language: language, admission: admission)
     }
 }
 
@@ -67,6 +68,7 @@ struct NativeSemanticSourceContent: View {
     @Environment(\.locale) private var locale
     private var strings: SemanticAccessibilityStrings { .init(localeIdentifier: locale.identifier) }
     @Environment(\.nativeImageResources) private var resources
+    @Environment(\.markdownSpecialContentAdmission) private var admission
     @State private var session = NativeSemanticDocumentSession()
     @State private var width: Double = 0
 
@@ -87,7 +89,7 @@ struct NativeSemanticSourceContent: View {
                 width: width, resources: resources, highlighting: highlighting,
                 richProvider: richProvider, mathPointSize: mathPointSize, links: links,
                 navigator: navigator,
-                language: strings.language)
+                language: strings.language, admission: admission)
             Group {
                 switch session.phase(for: inputs) {
                 case .idle, .loading:

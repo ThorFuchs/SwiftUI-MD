@@ -34,7 +34,7 @@ package struct NativeDiagramView: View {
     }
 
     package var body: some View {
-        if artwork.request.content.kind != .mermaid || layout == .fit {
+        if layout == .fit {
             NativeRichPDFView(artwork: artwork)
         } else {
             ViewThatFits(in: .horizontal) {

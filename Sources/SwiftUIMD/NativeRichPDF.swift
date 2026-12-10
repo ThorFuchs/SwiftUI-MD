@@ -42,7 +42,7 @@ public struct NativeRichPDF: Sendable {
     /// The existing NR06 reservation convention, using measured top baseline.
     /// No fabricated math axis or ink bounds. PDF box is the artwork envelope.
     package var inlineMetrics: InlineAttachmentMetrics? {
-        guard request.content.kind == .mathInline else { return nil }
+        guard request.content.kind.placement.contains(.inline) else { return nil }
         return .init(width: width, ascent: baseline, descent: height - baseline)
     }
 

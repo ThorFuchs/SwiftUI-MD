@@ -9,7 +9,7 @@ import Testing
 import AppKit
 #endif
 
-private func request(_ kind: RichArtifactKind, _ source: String,
+private func request(_ kind: SpecialContentKind, _ source: String,
                      appearance: RichArtifactAppearance = .light,
                      size: Double = 18) throws -> RichArtifactRequest {
     try #require(RichArtifactRequest(content: .init(kind: kind, source: source),

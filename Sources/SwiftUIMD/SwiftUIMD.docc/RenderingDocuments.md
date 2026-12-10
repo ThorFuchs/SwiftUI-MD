@@ -10,7 +10,7 @@ Show Markdown with the native views.
 
 ### Rich artwork, images and code
 
-``NativeRichMarkdownView`` adds rich artwork through a host-supplied ``NativeRichArtifactProvider``. Images draw only from bytes the host admitted in ``NativeImageResources``; code is highlighted only through explicit ``NativeCodeHighlightOptions``. Nothing is loaded or executed implicitly.
+``NativeRichMarkdownView`` adds rich artwork through a host-supplied ``NativeRichArtifactProvider``. Images draw only from bytes the host admitted in ``NativeImageResources``; code is highlighted only through explicit ``NativeCodeHighlightOptions``. Nothing is loaded or executed implicitly. Which typed sources count as special content (formulas, `math` and `mermaid` fences) is one explicit admission table, chosen with `markdownSpecialContentAdmission(_:)`; a fence no rule names stays a code block.
 
 The views prepare the native layout themselves. Measurement, placement and drawing are internal to the package and can change without affecting hosts.
 
