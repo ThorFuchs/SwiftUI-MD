@@ -348,7 +348,7 @@ Revised order:
 
 | Slice | Content |
 | --- | --- |
-| R0 | Trait probe and engine start costs (unchanged) |
+| R0 | Trait probe and engine start costs (unchanged) — done, see [NR10-5-R0-PROBE.md](NR10-5-R0-PROBE.md) |
 | R1 | Core content kinds, admission table, environment value (unchanged) |
 | R2 | Prepared-input views: `MarkdownView(document:)`, `MarkdownView(block:in:)`, content-derived revision, shared plan store, budget test with many one-block views |
 | R3 | Lazy engine host, catalog, engine-identity cache, per-kind concurrency (former R2) |
