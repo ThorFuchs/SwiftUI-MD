@@ -20,7 +20,7 @@ spec.loader.exec_module(module)
 checker = module.checker
 
 MINIMA = {
-    "swift-gfm": (1, 2, 0),
+    "swift-gfm": (1, 3, 0),
     "swift-highlight": (1, 1, 0),
     "swift-katex": (0, 2, 1),
     "swift-mermaid": (0, 1, 5),

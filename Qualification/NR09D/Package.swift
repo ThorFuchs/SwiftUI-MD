@@ -10,7 +10,7 @@ let package = Package(
     dependencies: [
         .package(name: "SwiftUI-MD", path: "../.."),
         .package(path: "../NR09A"),
-        .package(url: "https://github.com/ThorFuchs/Swift-GFM.git", from: "1.2.0"),
+        .package(url: "https://github.com/ThorFuchs/Swift-GFM.git", from: "1.3.0"),
     ],
     targets: [
         .testTarget(name: "CrossRendererComparisonTests", dependencies: [
