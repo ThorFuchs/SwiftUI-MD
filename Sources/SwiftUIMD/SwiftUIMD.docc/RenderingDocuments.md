@@ -22,6 +22,8 @@ A prepared document never shows a preparation phase: the view presents it in the
 
 ``NativeRichMarkdownView`` adds rich artwork through a host-supplied ``NativeRichArtifactProvider``. Images draw only from bytes the host admitted in ``NativeImageResources``; code is highlighted only through explicit ``NativeCodeHighlightOptions``. Nothing is loaded or executed implicitly. Which typed sources count as special content (formulas, `math` and `mermaid` fences) is one explicit admission table, chosen with `markdownSpecialContentAdmission(_:)`; a fence no rule names stays a code block.
 
+Artwork engines are registered in a ``MarkdownEngineCatalog`` and chosen with `markdownEngineCatalog(_:)`. A catalog holds factories, not engines: an engine starts once per process and identity when a document first contains one of its kinds, serves every document and view, and is released when no view uses it. Its results are shared across documents and views. Engines of different kinds run concurrently, so a slow diagram does not hold back a formula. An explicit ``NativeRichArtifactProvider`` takes precedence over the catalog.
+
 The views prepare the native layout themselves. Measurement, placement and drawing are internal to the package and can change without affecting hosts.
 
 ### Links

@@ -33,6 +33,12 @@ The renderer never opens a URL, fetches a resource or executes code. Links becom
 
 - ``NativeRichMarkdownView``
 
+### Special content engines
+
+- ``MarkdownEngineCatalog``
+- ``MarkdownArtworkEngineRegistration``
+- ``MarkdownEngineCatalogError``
+
 ### Links and navigation
 
 - ``NativeLinkAuthority``
