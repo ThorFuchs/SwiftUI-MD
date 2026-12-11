@@ -52,6 +52,11 @@ private func prepare(_ source: String, configuration: MarkdownConfiguration = .g
     let hard = try prepare("See [the site][ref] now.\n\nPlain.\n\n[ref]: https://a.example\n",
         configuration: .init(options: [.hardBreaks]))
     #expect(base.blocks[1].contentKey != hard.blocks[1].contentKey)
+    // A whole-document fact (the document's first table) keys no other block.
+    let plain = try prepare("Plain.\n\nOther.\n")
+    let table = try prepare("Plain.\n\n| x |\n|---|\n| 1 |\n")
+    #expect(plain.revision != table.revision)
+    #expect(plain.blocks[0].contentKey == table.blocks[0].contentKey)
 }
 
 @Test func v020EndnoteNumbersAndBacklinksAreKeyed() throws {

@@ -92,8 +92,28 @@ final class SemanticSharedPlan {
         return result
     }()
 
-    var links: [ObjectIdentifier: NativeSemanticLinks] = [:]
-    var notes: [ObjectIdentifier: NativeSemanticNotes] = [:]
+    /// Bindings per host authority. Each entry retains its authority, so a
+    /// new object at a reused address never inherits another's decisions;
+    /// at most `maximumBindings` authorities are kept per plan.
+    private var linkBindings: [(owner: AnyObject, value: NativeSemanticLinks)] = []
+    private var noteBindings: [(owner: AnyObject, value: NativeSemanticNotes)] = []
+    static let maximumBindings = 4
+
+    func links(for authority: any NativeLinkAuthority) -> NativeSemanticLinks {
+        if let entry = linkBindings.first(where: { $0.owner === authority }) { return entry.value }
+        let value = NativeSemanticLinks.prepare(authority: authority, plan: plan)
+        if linkBindings.count >= Self.maximumBindings { linkBindings.removeFirst() }
+        linkBindings.append((authority, value))
+        return value
+    }
+
+    func notes(for navigator: any NativeDocumentNavigator) -> NativeSemanticNotes {
+        if let entry = noteBindings.first(where: { $0.owner === navigator }) { return entry.value }
+        let value = NativeSemanticNotes.prepare(navigator: navigator, plan: plan)
+        if noteBindings.count >= Self.maximumBindings { noteBindings.removeFirst() }
+        noteBindings.append((navigator, value))
+        return value
+    }
     var matchedCatalogs: [UUID: Bool] = [:]
 
     func richOccurrences(within block: PreparedNodeID?) -> [SemanticRichOccurrence] {
@@ -380,8 +400,11 @@ final class NativeSemanticDocumentSession {
 
     /// Another document or appearance never shows the old result.
     func phase(for inputs: NativeSemanticPresentationInputs) -> NativeSemanticPresentationPhase {
+        // Read `phase` first, so a view that sees `.loading` for not yet
+        // presented inputs still observes the presentation that follows.
+        let value = phase
         guard let current, current.sameDocument(as: inputs) else { return .loading }
-        return phase
+        return value
     }
 
     func statistics() -> NativeSemanticSessionStatistics {
@@ -425,14 +448,21 @@ final class NativeSemanticDocumentSession {
     /// steps (highlighting, artwork) completed.
     @ObservationIgnored private var lastStage: Stage?
     @ObservationIgnored private var finished = false
-    /// P0-2: an engine stayed busy for an occurrence; a later load asks again.
+    /// P0-2: an engine stayed busy for an occurrence; asked again later.
     @ObservationIgnored private var pendingBusy = false
+    /// P0-3/P0-5: the document-flow gap of a kept presentation, which wins
+    /// over its stage's gap in every later publication.
+    @ObservationIgnored private var keptTopInset: Double?
+    /// P0-2: rounds of asking a busy engine again after its retries.
+    static let busyRounds = 2
 
     private func begin(_ inputs: NativeSemanticPresentationInputs) -> UUID {
         let token = UUID()
         generation = token
         lastStage = nil
         finished = false
+        pendingBusy = false
+        keptTopInset = nil
         rebase.set(from: nil, to: nil)
         let sameDocument = current?.sameDocument(as: inputs) ?? false
         current = inputs
@@ -491,13 +521,15 @@ final class NativeSemanticDocumentSession {
         self.current = inputs
         rebase.set(from: presentedBlockID, to: newBlockID)
         keptPresentations += 1
-        if inputs.edges == .documentFlow, case .ready(var value) = phase {
+        guard case .ready(var value) = phase else { return true }
+        if inputs.edges == .documentFlow {
             let gap = newDocument.gap(before: newBlockID, selection: stage.plan.selection) ?? 0
-            if gap != value.topInset {
-                value.topInset = gap
-                phase = .ready(value)
-            }
+            keptTopInset = gap
+            value.topInset = gap
         }
+        // Always republish the same presentation: the view that rendered the
+        // new inputs observes it and draws without a new layout.
+        phase = .ready(value)
         return true
     }
 
@@ -638,9 +670,7 @@ final class NativeSemanticDocumentSession {
         // shared by every view of the revision (P0-4).
         var links: NativeSemanticLinks?
         if let linkAuthority {
-            let key = ObjectIdentifier(linkAuthority)
-            var value = shared.links[key] ?? NativeSemanticLinks.prepare(authority: linkAuthority, plan: plan)
-            shared.links[key] = value
+            var value = shared.links(for: linkAuthority)
             if block != nil { value.rebase = rebase }
             links = value
         }
@@ -648,9 +678,7 @@ final class NativeSemanticDocumentSession {
         // NR09C.3: endnote navigation once per revision and navigator.
         var notes: NativeSemanticNotes?
         if let navigator {
-            let key = ObjectIdentifier(navigator)
-            let value = shared.notes[key] ?? NativeSemanticNotes.prepare(navigator: navigator, plan: plan)
-            shared.notes[key] = value
+            let value = shared.notes(for: navigator)
             notes = value
         }
 
@@ -789,7 +817,7 @@ final class NativeSemanticDocumentSession {
         failureIsBlockLocal = false
         phase = .ready(.init(display: display, plan: plan, preparation: preparation,
             codeHighlights: codeHighlights, richArtwork: artwork, images: stage.images, links: stage.links,
-            notes: stage.notes, topInset: stage.topInset))
+            notes: stage.notes, topInset: keptTopInset ?? stage.topInset))
         return true
     }
 
@@ -867,6 +895,16 @@ final class NativeSemanticDocumentSession {
         if let richKey = stage.richKey {
             await renderWithEngines(stage, richKey: richKey)
             if stale(token) { return }
+            // P0-2: an engine that stayed busy is asked again a little later,
+            // without waiting for another input change.
+            var round = 0
+            while pendingBusy, round < Self.busyRounds {
+                round += 1
+                do { try await Task.sleep(for: .milliseconds(300 * round)) } catch { return }
+                if stale(token) { return }
+                await renderWithEngines(stage, richKey: richKey)
+                if stale(token) { return }
+            }
         }
         if generation == token, !pendingBusy { finished = true }
     }

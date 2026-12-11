@@ -119,11 +119,13 @@ extension MarkdownPreparer {
         encoder.append(bytes: Array(profileVersion.utf8))
         encoder.append(bytes: Array(parsed.source.utf8))
         encoder.append(bytes: profile(of: parsed))
+        encoder.append(integer: parsed.containsTablesWithoutMath ? 1 : 0)
         return encoder.revision
     }
 
-    /// Everything besides the source bytes that determines a preparation:
-    /// configuration and math profile. Also part of every block content key.
+    /// The configuration and math profile; part of the revision and of every
+    /// block content key. Whole-document facts (such as whether the document
+    /// contains a table) are not: they would change every block's key.
     static func profile(of parsed: MarkdownDocument) -> [UInt8] {
         var encoder = ContentRevisionEncoder()
         encoder.append(bytes: Array(profileVersion.utf8))
@@ -136,7 +138,6 @@ extension MarkdownPreparer {
         encoder.append(optional: configuration.limits.maximumASTDepth)
         encoder.append(integer: parsed.mathRecognitionEnabled ? 1 : 0)
         encoder.append(integer: parsed.tableMathPolicy == .decodedCellContent ? 1 : 0)
-        encoder.append(integer: parsed.containsTablesWithoutMath ? 1 : 0)
         return encoder.bytesSoFar
     }
 }

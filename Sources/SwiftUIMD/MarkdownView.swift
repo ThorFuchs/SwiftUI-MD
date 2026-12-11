@@ -106,9 +106,11 @@ public struct MarkdownView: View {
             style: style, adjustments: adjustments)
         // Block byte ranges come from Swift-GFM 1.3.0, never from backend
         // line/column positions.
+        // A block of another revision has no range in this source; its
+        // prepared text keeps the refusal readable.
         let own = fallbackSource.map(String.init)
-            ?? (document.topLevelBlock(block.id).flatMap { document.source(of: $0) }).map(String.init)
-            ?? ""
+            ?? (block.id.revision == document.revision ? document.source(of: block).map(String.init) : nil)
+            ?? BlockDisplayProjection.preview(block, document.configuration)
         self.source = own
         self.blockSource = own
         self.layout = .eager

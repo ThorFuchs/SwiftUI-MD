@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import CoreGraphics
 import Foundation
+import Observation
 import SwiftGFM
 import SwiftUI
 import Testing
@@ -193,7 +194,10 @@ private func editInputs(_ request: SemanticMarkdownRequest, width: Double = 480,
     let stuckInputs = editInputs(SemanticMarkdownRequest(document: document, style: style),
         rich: ObjectIdentifier(stuck))
     await other.load(stuckInputs, resources: nil, highlighting: nil, richProvider: stuck)
-    #expect(stuck.requests.count == NativeSemanticDocumentSession.maximumBusyRetries + 1)
+    // Each round asks with its own retries; later rounds ask again without
+    // waiting for another input change.
+    #expect(stuck.requests.count ==
+        (NativeSemanticDocumentSession.maximumBusyRetries + 1) * (NativeSemanticDocumentSession.busyRounds + 1))
     #expect(try ready(other, stuckInputs).richArtwork?.blockIDs.isEmpty == true)
     stuck.busyAnswers = 0
     await other.load(stuckInputs, resources: nil, highlighting: nil, richProvider: stuck)
@@ -272,6 +276,39 @@ private func editInputs(_ request: SemanticMarkdownRequest, width: Double = 480,
     sessions[2].present(narrow, resources: nil, highlighting: nil, richProvider: provider, links: authority)
     #expect(try ready(sessions[2], narrow).preparation.revision == after.revision)
     #expect(sessions[2].statistics().keptPresentations == 1)
+}
+
+// P0-3: a view that first saw `.loading` for the new revision observes the
+// kept presentation (it is republished), and a document-flow gap follows the
+// new previous block.
+@Test @MainActor func v020KeptPresentationIsObservedWithItsNewGap() throws {
+    _ = NSApplication.shared
+    let style = try SemanticStyleSnapshot.canonicalDefault()
+    let before = try MarkdownPreparer().prepare("Lead paragraph.\n\nKept block.\n")
+    let after = try MarkdownPreparer().prepare("# Lead heading\n\nKept block.\n")
+    #expect(before.blocks[1].contentKey == after.blocks[1].contentKey)
+    let session = NativeSemanticDocumentSession(plans: SemanticPlanStore(), engines: MarkdownEngineHost())
+    let a = editInputs(SemanticMarkdownRequest(document: before, block: before.blocks[1].id, style: style),
+        edges: .documentFlow)
+    session.present(a, resources: nil, highlighting: nil, richProvider: nil)
+    let first = try ready(session, a)
+    let b = editInputs(SemanticMarkdownRequest(document: after, block: after.blocks[1].id, style: style),
+        edges: .documentFlow)
+    final class Flag: @unchecked Sendable { var changed = false }
+    let flag = Flag()
+    withObservationTracking {
+        if case .loading = session.phase(for: b) {} else { Issue.record("Expected loading before present") }
+    } onChange: {
+        flag.changed = true
+    }
+    session.present(b, resources: nil, highlighting: nil, richProvider: nil)
+    #expect(flag.changed)
+    #expect(session.statistics().keptPresentations == 1)
+    let kept = try ready(session, b)
+    #expect(kept.preparation.revision == first.preparation.revision)
+    let gap = try after.gap(before: after.blocks[1], style: style, mode: .light)
+    #expect(abs(kept.topInset - gap) < 0.0001)
+    #expect(gap != first.topInset)
 }
 
 // P0-3: endnote navigation is revision-scoped, so a block taking part in

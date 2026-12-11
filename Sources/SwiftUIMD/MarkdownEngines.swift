@@ -401,7 +401,9 @@ package final class MarkdownEngineHost {
     }
 
     private func store(_ art: NativeRichPDF, for key: Key) {
-        guard art.pdf.count <= Self.maximumCachedBytes,
+        // Only artwork for exactly this request is shared (0.2.0, P0-2): a
+        // provider answering another size or ink is never cached.
+        guard art.request == key.request, art.pdf.count <= Self.maximumCachedBytes,
               !cache.contains(where: { $0.key == key }) else { return }
         cache.append((key, art))
         cachedBytes += art.pdf.count
