@@ -127,7 +127,9 @@ jobs:
           sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
           dev="$(xcrun --sdk iphonesimulator --show-sdk-platform-path)/Developer"
           for product in SwiftUIMD SwiftUIMDHighlight SwiftUIMDMermaid SwiftUIMDMath; do
-            swift build --scratch-path "$RUNNER_TEMP/ios-default-traits" --product "$product" \
+            # Native build system: compiles and links for the floor without
+            # code-signing resource bundles (no signing identity on CI).
+            swift build --build-system native --scratch-path "$RUNNER_TEMP/ios-default-traits" --product "$product" \
               --triple arm64-apple-ios18.0-simulator --sdk "$sdk" \
               -Xswiftc -F -Xswiftc "$dev/Library/Frameworks" -Xswiftc -I -Xswiftc "$dev/usr/lib" \
               2>&1 | tee -a "$RUNNER_TEMP/evidence/ios18-default-traits.log" | grep -E "error:|Build complete" | tail -5
