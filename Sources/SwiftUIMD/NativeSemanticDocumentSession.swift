@@ -314,10 +314,27 @@ final class NativeSemanticDocumentSession {
         case provider(String)
         case catalog(MarkdownEngineCatalog)
     }
+    /// Everything a request derives from: the plan's content and style, but
+    /// reader adjustments only where they size the artwork (no explicit size),
+    /// so an adjustment never asks an engine again for equal requests.
     private struct RichKey: Equatable {
-        let plan: SemanticPlanKey
+        let revision: UUID
+        let style: SemanticStyleSnapshot
+        let mode: SemanticStyleContract.ResolvedThemeColorMode
+        let admission: SpecialContentAdmission
+        let adjustments: SemanticStyleContract.ReaderThemeAdjustments?
         let mathPointSize: Double
         let engines: RichEngines
+
+        init(plan: SemanticPlanKey, mathPointSize: Double, engines: RichEngines) {
+            revision = plan.revision
+            style = plan.style
+            mode = plan.mode
+            admission = plan.admission
+            adjustments = (1...128).contains(mathPointSize) ? nil : plan.adjustments
+            self.mathPointSize = mathPointSize
+            self.engines = engines
+        }
     }
     private struct NativeKey: Equatable {
         let plan: PlanKey
