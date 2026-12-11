@@ -90,7 +90,9 @@ def integrated_receipt(directory):
         "richOccurrences": "7", "richReady": "6", "richRefused": "1",
         "inlineAttachments": "3", "standaloneImages": "1", "highlightedBlocks": "2",
         "planBuilds": "3", "analysisAttempts": "1", "nativePreparations": "13",
-        "producerCalls": "12", "cacheHits": "2",
+        # 0.2.0 (P0-2): repeats are answered by the content-keyed engine
+        # host, so the provider's own cache reports no hits.
+        "producerCalls": "12", "cacheHits": "0",
     }
     for key, value in expected.items():
         checker.require(actual.get(key) == value,
