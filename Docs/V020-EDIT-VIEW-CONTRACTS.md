@@ -86,11 +86,11 @@ keys unchanged. CI records it on every run; no absolute-time gate.
 
 ## Verification
 
-- Core qualification run 48714569146 at `8e8811b`: Linux (Swift 6.4.3) and
-  xcode-27 (Xcode 27.2): Core 141, native 121, highlight 7 + 1, witness 18,
+- Core qualification run 48762024215 at `eab23fd`: Linux (Swift 6.4.3) and
+  xcode-27 (Xcode 27.2): Core 141, native 122, highlight 7 + 1, witness 18,
   rich adapter 8, integrated 2, math adapter, public API (Core 617 symbols,
   SwiftUIMD baseline), DocC, specimens, iOS Simulator floors, benchmark.
-- Minimum-OS runtime matrix run 48716634365 at `8e8811b`: macOS 15 and the
+- Minimum-OS runtime matrix run 48777761641 at `eab23fd`: macOS 15 and the
   iOS 18.6 Simulator green.
 - R0 trait probe: green on `ae55f62`.
 
