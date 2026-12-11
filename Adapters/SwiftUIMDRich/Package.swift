@@ -2,27 +2,36 @@
 // SPDX-License-Identifier: Apache-2.0
 import PackageDescription
 
-// 0.2.0 (P0-8): test and specimen harness. The SwiftUIMDRich library is a
-// product of the root package (trait `Rich`), so hosts resolve it by URL;
-// this package keeps its tests and specimen.
+// Transitional KaTeX + Mermaid provider (NR07A). Owner decision 2026-12-10:
+// KaTeX stays out of the root package's graph, so this provider stays in
+// this local package until KaTeX is retired (R6). The root package's
+// `Diagrams` trait provides Mermaid alone (SwiftUIMDMermaid).
 let package = Package(
     name: "SwiftUIMDRich",
     platforms: [.macOS(.v15), .iOS(.v18)],
     products: [
+        .library(name: "SwiftUIMDRich", targets: ["SwiftUIMDRich"]),
         .executable(name: "SwiftUIMDRichSpecimen", targets: ["SwiftUIMDRichSpecimen"]),
     ],
     dependencies: [
-        .package(name: "SwiftUI-MD", path: "../..", traits: ["Rich"]),
+        .package(name: "SwiftUI-MD", path: "../..", traits: ["Diagrams"]),
+        .package(url: "https://github.com/ThorFuchs/Swift-KaTeX.git", .upToNextMinor(from: "0.2.1")),
+        .package(url: "https://github.com/ThorFuchs/Swift-Mermaid.git", .upToNextMinor(from: "0.1.5")),
     ],
     targets: [
-        .executableTarget(name: "SwiftUIMDRichSpecimen", dependencies: [
-            .product(name: "SwiftUIMDRich", package: "SwiftUI-MD"),
+        .target(name: "SwiftUIMDRich", dependencies: [
+            .product(name: "SwiftUIMD", package: "SwiftUI-MD"),
+            .product(name: "SwiftUIMDCore", package: "SwiftUI-MD"),
+            .product(name: "KaTeX", package: "Swift-KaTeX"),
+            .product(name: "Mermaid", package: "Swift-Mermaid"),
+        ]),
+        .executableTarget(name: "SwiftUIMDRichSpecimen", dependencies: ["SwiftUIMDRich",
             .product(name: "SwiftUIMD", package: "SwiftUI-MD"),
             .product(name: "SwiftUIMDCore", package: "SwiftUI-MD")]),
         .testTarget(name: "SwiftUIMDRichTests", dependencies: [
-            .product(name: "SwiftUIMDRich", package: "SwiftUI-MD"),
-            .product(name: "SwiftUIMD", package: "SwiftUI-MD"),
+            "SwiftUIMDRich", .product(name: "SwiftUIMD", package: "SwiftUI-MD"),
             .product(name: "SwiftUIMDCore", package: "SwiftUI-MD"),
+            .product(name: "SwiftUIMDMermaid", package: "SwiftUI-MD"),
         ]),
     ],
     swiftLanguageModes: [.v6]

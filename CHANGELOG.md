@@ -11,13 +11,19 @@ every edit. Details: [Docs/V020-EDIT-VIEW-CONTRACTS.md](Docs/V020-EDIT-VIEW-CONT
 
 ### Packaging
 
-- The optional adapters are products of the root package, so a host resolves
-  them by URL: `SwiftUIMDRich` (trait `Rich`: Swift-KaTeX 0.2.x, Swift-Mermaid
-  0.1.x), `SwiftUIMDMath` (trait `Math`: Swift-Math-Engine 0.1.x) and
+- The optional engines are products of the root package, so a host resolves
+  them by URL: `SwiftUIMDMermaid` (trait `Diagrams`: Swift-Mermaid 0.1.x, with
+  the Mermaid-only `MermaidDiagramProvider` and `.mermaidDiagrams`),
+  `SwiftUIMDMath` (trait `Math`: Swift-Math-Engine 0.1.x) and
   `SwiftUIMDHighlight` (trait `Highlighting`: Swift-Highlight 1.x). All traits
   are on by default; a disabled trait's code is not compiled and its dependency
-  is not fetched. The `Adapters/*` directories are now test and specimen
-  harnesses without `path:` products of their own.
+  is not fetched. `Adapters/SwiftUIMDMath` and `Adapters/SwiftUIMDHighlight`
+  are now test harnesses.
+- Owner decision 2026-12-10: Swift-KaTeX is not in the root package's graph.
+  The transitional KaTeX + Mermaid `LegacyRichProvider` stays in the local
+  `Adapters/SwiftUIMDRich` package (not resolvable by URL) until KaTeX is
+  retired; `.mermaidDiagrams` moved to `SwiftUIMDMermaid` with the identity
+  `mermaid-0.1/pdf-profile-1`.
 - Swift-GFM 1.3.0 or later (< 2.0.0) is required for exact UTF-8 block ranges.
   This also repairs the cross-scope custody check, which failed once 1.3.0 was
   released while the root lock still held 1.2.0.
@@ -89,5 +95,7 @@ All changes are additive with defaulted parameters, except:
   implementation.
 - A provider's artwork is now requested in the style's ink and size. Providers
   that ignored `appearance` and drew in a fixed colour keep doing so.
-- Hosts that consumed the nested `Adapters/*` packages by path must depend on
-  the root package's products instead.
+- Hosts that consumed `Adapters/SwiftUIMDMath` or `Adapters/SwiftUIMDHighlight`
+  by path depend on the root package's products instead;
+  `MarkdownArtworkEngineRegistration.mermaidDiagrams` now lives in
+  `SwiftUIMDMermaid`.

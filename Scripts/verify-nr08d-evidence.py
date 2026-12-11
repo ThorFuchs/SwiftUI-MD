@@ -20,7 +20,7 @@ PACKAGES = {"root": ROOT, "adapter": checker.ADAPTER, "highlight": HIGHLIGHT, "i
 # dependency (Swift Math Engine brings swift-crypto and swift-asn1);
 # consumers that select traits resolve only those.
 ROOT_PINS = ["swift-gfm", "swift-highlight"] + (
-    ["swift-asn1", "swift-crypto", "swift-katex", "swift-math-engine", "swift-mermaid"]
+    ["swift-asn1", "swift-crypto", "swift-math-engine", "swift-mermaid"]
     if sys.platform == "darwin" else [])
 PINS = {
     "root": ROOT_PINS,

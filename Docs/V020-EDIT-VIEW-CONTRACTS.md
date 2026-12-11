@@ -24,7 +24,7 @@ revision and new `PreparedNodeID`s.
 | P0-5 | `MarkdownBlockEdges.documentFlow`, `PreparedMarkdownDocument.gap(before:style:mode:adjustments:)`, `View.onMarkdownBlockHeightChange(_:)`. | Core `BlockFlow.swift`, `MarkdownView.swift` |
 | P0-6 | Block-local fallback: `fallbackSource:` or the block's UTF-8 range; compact placeholder for document-level refusals; `View.onMarkdownRefusal(_:)`. | `NativeSemanticSourceView.swift` |
 | P0-7 | `RichArtifactRequest.foreground`; size and ink from the occurrence's role; `CodeTokenPalette`, `NativeCodeTheme(palette:base:)`, `View.markdownCodeThemes(light:dark:)`. | Core, adapters |
-| P0-8 | Adapters are trait-guarded products of the root package; nested packages are harnesses; CHANGELOG and README. | `Package.swift` |
+| P0-8 | Mermaid, math and highlighting are trait-guarded products of the root package (`Diagrams`, `Math`, `Highlighting`); KaTeX stays in the local rich adapter (owner decision); CHANGELOG and README. | `Package.swift` |
 
 ### Block content key
 
@@ -77,8 +77,10 @@ either.
 
 - **Adopted:** the engine host, catalog and annotation engines of R3/R4 are
   the base. Explicit providers became host engines instead of a second path.
-- **Taken over from R5:** trait packaging (traits `Rich`, `Math`,
-  `Highlighting`, default on). The R5 parts not done here: a default catalog
+- **Taken over from R5:** trait packaging (traits `Diagrams`, `Math`,
+  `Highlighting`, default on). Owner decision relayed by the NR10.5 session
+  (2026-12-10): the diagram trait carries Mermaid only (new
+  `MermaidDiagramProvider`); KaTeX stays out of the root graph. The R5 parts not done here: a default catalog
   in `MarkdownView`, retiring `NativeRichMarkdownView` and the host provider
   path.
 - **Repaired on the way:** `main` failed the cross-scope custody check after
@@ -93,3 +95,4 @@ either.
   rendered as ordinary quotes; style profile V3 is not part of 0.2.0.
 - The adapter modules have no API baseline of their own in `Docs/API/`.
 - Swift-Mermaid takes only the appearance, not the ink.
+- KaTeX is not resolvable by URL from this package. View Markdown registers its own Swift-KaTeX provider in a `MarkdownEngineCatalog` (math kinds) next to `.mermaidDiagrams`.

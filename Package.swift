@@ -7,8 +7,10 @@ import PackageDescription
 // default. A host that depends on SwiftUI-MD by URL gets every product;
 // `traits: []` (or a subset) removes an engine's code and its dependency,
 // which SwiftPM then does not even fetch. The visible renderer and the
-// semantic IR stay WebKit/HTML-free: only SwiftUIMDRich (trait `Rich`)
-// uses the offscreen WebKit producers of Swift-KaTeX and Swift-Mermaid.
+// semantic IR stay WebKit/HTML-free: only SwiftUIMDMermaid (trait
+// `Diagrams`) uses Swift-Mermaid's offscreen WebKit producer. Owner decision
+// 2026-12-10: KaTeX stays out of this package's graph; the transitional
+// KaTeX+Mermaid provider remains in Adapters/SwiftUIMDRich until R6.
 var products: [Product] = [
     .library(name: "SwiftUIMDCore", targets: ["SwiftUIMDCore"]),
     .library(name: "SwiftUIMDHighlight", targets: ["SwiftUIMDHighlight"]),
@@ -38,23 +40,21 @@ var targets: [Target] = [
 #if os(macOS)
 products += [
     .library(name: "SwiftUIMD", targets: ["SwiftUIMD"]),
-    .library(name: "SwiftUIMDRich", targets: ["SwiftUIMDRich"]),
+    .library(name: "SwiftUIMDMermaid", targets: ["SwiftUIMDMermaid"]),
     .library(name: "SwiftUIMDMath", targets: ["SwiftUIMDMath"]),
     .executable(name: "SwiftUIMDSpecimen", targets: ["SwiftUIMDSpecimen"]),
 ]
 dependencies += [
     // Pre-1.0 producers: minor-compatible ranges (NR01).
-    .package(url: "https://github.com/ThorFuchs/Swift-KaTeX.git", .upToNextMinor(from: "0.2.1")),
     .package(url: "https://github.com/ThorFuchs/Swift-Mermaid.git", .upToNextMinor(from: "0.1.5")),
     .package(url: "https://github.com/ThorFuchs/Swift-Math-Engine.git", .upToNextMinor(from: "0.1.0")),
 ]
 targets += [
     .target(name: "SwiftUIMD", dependencies: ["SwiftUIMDCore", .product(name: "SwiftGFM", package: "Swift-GFM")]),
-    // KaTeX math and Mermaid diagrams through offscreen WebKit producers.
-    .target(name: "SwiftUIMDRich", dependencies: [
+    // Mermaid diagrams through Swift-Mermaid's offscreen WebKit producer.
+    .target(name: "SwiftUIMDMermaid", dependencies: [
         "SwiftUIMD", "SwiftUIMDCore",
-        .product(name: "KaTeX", package: "Swift-KaTeX", condition: .when(traits: ["Rich"])),
-        .product(name: "Mermaid", package: "Swift-Mermaid", condition: .when(traits: ["Rich"])),
+        .product(name: "Mermaid", package: "Swift-Mermaid", condition: .when(traits: ["Diagrams"])),
     ]),
     // Native math artwork with Swift Math Engine.
     .target(name: "SwiftUIMDMath", dependencies: [
@@ -71,8 +71,8 @@ let package = Package(
     platforms: [.macOS(.v15), .iOS(.v18)],
     products: products,
     traits: [
-        .default(enabledTraits: ["Rich", "Math", "Highlighting"]),
-        .trait(name: "Rich", description: "SwiftUIMDRich: KaTeX math and Mermaid diagram artwork (offscreen WebKit producers)."),
+        .default(enabledTraits: ["Diagrams", "Math", "Highlighting"]),
+        .trait(name: "Diagrams", description: "SwiftUIMDMermaid: Mermaid diagram artwork (offscreen WebKit producer)."),
         .trait(name: "Math", description: "SwiftUIMDMath: native math artwork with Swift Math Engine."),
         .trait(name: "Highlighting", description: "SwiftUIMDHighlight: code highlighting with Swift-Highlight."),
     ],
