@@ -73,6 +73,27 @@ either.
   per-block budgets, document-flow gap against the document view, refusals,
   code palette). 113 → 121.
 
+Changed expectations (behaviour, not weakened checks): the rich adapter and
+the NR08D integrated qualification now see repeated and revisited formulas
+answered by the content-keyed engine host, so `LegacyRichProvider`'s own
+cache reports 0 hits instead of 1, 2 or 8; producer calls are unchanged. The
+NR08D receipt expects `cacheHits=0`.
+
+Benchmark (`Qualification/V020-Benchmark`, release build, Linux, Swift 6.4.3,
+local run): 2.09 MB, 19 359 blocks; prepare 287 ms, prepare after one edit
+290 ms, display projection 21 ms, 300 gaps 0.5 ms; 19 358 of 19 359 block
+keys unchanged. CI records it on every run; no absolute-time gate.
+
+## Verification
+
+- Core qualification run 48714569146 at `8e8811b`: Linux (Swift 6.4.3) and
+  xcode-27 (Xcode 27.2): Core 141, native 121, highlight 7 + 1, witness 18,
+  rich adapter 8, integrated 2, math adapter, public API (Core 617 symbols,
+  SwiftUIMD baseline), DocC, specimens, iOS Simulator floors, benchmark.
+- Minimum-OS runtime matrix run 48716634365 at `8e8811b`: macOS 15 and the
+  iOS 18.6 Simulator green.
+- R0 trait probe: green on `ae55f62`.
+
 ## Coordination with NR10.5
 
 - **Adopted:** the engine host, catalog and annotation engines of R3/R4 are
