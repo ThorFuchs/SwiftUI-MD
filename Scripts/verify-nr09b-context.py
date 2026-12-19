@@ -14,11 +14,12 @@ if __name__ == "__main__":
     scope, logfile = sys.argv[1:]
     if scope == "root":
         groups = [checker.inventory(ROOT / "Tests/SwiftUIMDCoreTests"),
+                  checker.inventory(ROOT / "Tests/SwiftUIMDEditorCoreTests"),
                   checker.inventory(ROOT / "Tests/SwiftUIMDDocumentStylesTests")]
-        expected = [154, 5]
+        expected = [154, 44, 5]
         if sys.platform == "darwin":
             groups.append(checker.inventory(ROOT / "Tests/SwiftUIMDTests"))
-            expected.append(129)
+            expected.append(125)
     elif scope == "highlight":
         tests = ROOT / "Adapters/SwiftUIMDHighlight/Tests"
         groups = [checker.inventory(tests / "SwiftUIMDHighlightTests")]
