@@ -14,7 +14,8 @@ import PackageDescription
 // KaTeX+Mermaid provider remains in Adapters/SwiftUIMDRich until R6.
 // 0.3.0: Swift-Diagrams (Mermaid, Vega-Lite, ECharts, AntV G2, Graphviz,
 // PlantUML) replaces the
-// Mermaid-only product.
+// Mermaid-only product. 0.4.x: Swift-Diagrams 0.4 adds the document style
+// (DiagramRequest.style), Observable Plot, widget and composition engines.
 var products: [Product] = [
     .library(name: "SwiftUIMDCore", targets: ["SwiftUIMDCore"]),
     .library(name: "SwiftUIMDHighlight", targets: ["SwiftUIMDHighlight"]),
@@ -71,7 +72,7 @@ products += [
 ]
 dependencies += [
     // Pre-1.0 producers: minor-compatible ranges (NR01).
-    .package(url: "https://github.com/ThorFuchs/Swift-Diagrams.git", .upToNextMinor(from: "0.3.0")),
+    .package(url: "https://github.com/ThorFuchs/Swift-Diagrams.git", .upToNextMinor(from: "0.4.0")),
     // Swift Math Engine 1.0.1: stable API (one failure type, FormulaFailure).
     .package(url: "https://github.com/ThorFuchs/Swift-Math-Engine.git", .upToNextMinor(from: "1.0.1")),
 ]
@@ -79,7 +80,8 @@ targets += [
     .target(name: "SwiftUIMD", dependencies: ["SwiftUIMDCore", .product(name: "SwiftGFM", package: "Swift-GFM")]),
     // Diagrams of every Swift-Diagrams engine, as PDF artwork.
     .target(name: "SwiftUIMDDiagrams", dependencies: [
-        "SwiftUIMD", "SwiftUIMDCore",
+        "SwiftUIMD", "SwiftUIMDCore", "SwiftUIMDDocumentStyles",
+        .product(name: "DocumentStyles", package: "Swift-DocStudio"),
         .product(name: "Diagrams", package: "Swift-Diagrams", condition: .when(traits: ["Diagrams"])),
         .product(name: "DiagramEngines", package: "Swift-Diagrams", condition: .when(traits: ["Diagrams"])),
     ]),

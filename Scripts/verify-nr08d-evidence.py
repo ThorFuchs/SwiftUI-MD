@@ -25,13 +25,19 @@ ROOT_PINS = ["swift-docstudio", "swift-gfm", "swift-highlight"] + (
     # The engines need Swift-JSON whatever Swift-Highlight resolves to.
     + ["swift-diagrams", "swift-mermaid", "swift-echarts", "swift-vega-lite", "swift-antv", "swift-graphviz",
        "swift-plantuml", "swift-vectorkit", "swift-json"]
+    # 0.4.0: Swift-Diagrams 0.4 adds DiagramKit, Plot, Composition-Graphics and their producers.
+    + ["swift-diagramkit", "swift-designtokens", "swift-color", "swift-liquid", "swift-plot",
+       "swift-composition-graphics", "swift-fonts", "swift-typography"]
     if sys.platform == "darwin" else [])
 PINS = {
     "root": ROOT_PINS,
     # DS01: every package on the root path resolves Swift-DocStudio too.
-    "adapter": ["swift-docstudio", "swift-gfm", "swift-katex", "swift-mermaid"],
+    # 0.4.x: Swift-Mermaid 0.4.2 builds on Swift-DiagramKit and its producers.
+    "adapter": ["swift-color", "swift-designtokens", "swift-diagramkit", "swift-docstudio", "swift-fonts",
+                "swift-gfm", "swift-katex", "swift-mermaid", "swift-typography"],
     "highlight": ["swift-docstudio", "swift-gfm", "swift-highlight"],
-    "integrated": ["swift-docstudio", "swift-gfm", "swift-highlight", "swift-katex", "swift-mermaid"],
+    "integrated": ["swift-color", "swift-designtokens", "swift-diagramkit", "swift-docstudio", "swift-fonts",
+                   "swift-gfm", "swift-highlight", "swift-katex", "swift-mermaid", "swift-typography"],
 }
 
 def tests(scope, log):
