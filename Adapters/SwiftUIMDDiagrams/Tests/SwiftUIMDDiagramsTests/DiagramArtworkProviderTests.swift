@@ -118,7 +118,7 @@ private let echarts = #"{"xAxis": {"data": ["A", "B"]}, "yAxis": {}, "series": [
 
 // 0.4.0: diagrams in the document style (DocumentStyles).
 
-@Test func documentStyleFollowsTheStylesheet() throws {
+@Test @MainActor func documentStyleFollowsTheStylesheet() throws {
     let theme = try ResolvedTheme(#require(BuiltinThemes.all.first))
     let style = DiagramDocumentStyle(theme)
     for (mode, diagram) in [(RichArtifactAppearance.light, style.light), (.dark, style.dark)] {
