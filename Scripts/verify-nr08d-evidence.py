@@ -25,6 +25,9 @@ ROOT_PINS = ["swift-docstudio", "swift-gfm", "swift-highlight"] + (
     # The engines need Swift-JSON whatever Swift-Highlight resolves to.
     + ["swift-diagrams", "swift-mermaid", "swift-echarts", "swift-vega-lite", "swift-antv", "swift-graphviz",
        "swift-plantuml", "swift-vectorkit", "swift-json"]
+    # 0.4.0: Swift-Diagrams 0.4 adds DiagramKit, Plot, Composition-Graphics and their producers.
+    + ["swift-diagramkit", "swift-designtokens", "swift-color", "swift-liquid", "swift-plot",
+       "swift-composition-graphics", "swift-fonts", "swift-typography"]
     if sys.platform == "darwin" else [])
 PINS = {
     "root": ROOT_PINS,

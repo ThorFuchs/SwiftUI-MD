@@ -26,7 +26,7 @@ MINIMA = {
     # 0.3.0: Swift-Mermaid 0.4 is shared by the Diagrams trait and the rich adapter.
     "swift-mermaid": (0, 4, 1),
     # Swift-Diagrams and the engines it links (pre-1.0: minor-compatible).
-    "swift-diagrams": (0, 3, 0),
+    "swift-diagrams": (0, 4, 0),
     "swift-echarts": (0, 2, 1),
     "swift-vega-lite": (0, 1, 1),
     "swift-antv": (0, 1, 1),
@@ -35,6 +35,18 @@ MINIMA = {
     # The engines admit Swift-VectorKit from 0.1.0, so the root resolves its
     # newest minor: 0.3.0 (2026-12-18) adds visionOS only, same API.
     "swift-vectorkit": (0, 3, 0),
+    # 0.4.0: Swift-Diagrams 0.4 builds on Swift-DiagramKit (0.3.1 carries
+    # DiagramRequest.style) and links Swift-Plot and Swift-Composition-Graphics,
+    # which bring Swift-DesignTokens, Swift-Color, Swift-Liquid, Swift-Fonts
+    # and Swift-Typography.
+    "swift-diagramkit": (0, 3, 1),
+    "swift-designtokens": (0, 2, 0),
+    "swift-color": (0, 1, 0),
+    "swift-liquid": (3, 0, 1),
+    "swift-plot": (0, 1, 0),
+    "swift-composition-graphics": (0, 1, 0),
+    "swift-fonts": (0, 2, 0),
+    "swift-typography": (0, 1, 0),
     "swift-math-engine": (1, 0, 1),
     # Transitive producers of Swift Math Engine, at its declared minima.
     "swift-crypto": (5, 2, 0),
@@ -56,6 +68,14 @@ URLS = {
     "swift-graphviz": "https://github.com/ThorFuchs/Swift-GraphViz.git",
     "swift-plantuml": "https://github.com/ThorFuchs/Swift-PlantUML.git",
     "swift-vectorkit": "https://github.com/ThorFuchs/Swift-VectorKit.git",
+    "swift-diagramkit": "https://github.com/ThorFuchs/Swift-DiagramKit.git",
+    "swift-designtokens": "https://github.com/ThorFuchs/Swift-DesignTokens.git",
+    "swift-color": "https://github.com/ThorFuchs/Swift-Color.git",
+    "swift-liquid": "https://github.com/ThorFuchs/Swift-Liquid.git",
+    "swift-plot": "https://github.com/ThorFuchs/Swift-Plot.git",
+    "swift-composition-graphics": "https://github.com/ThorFuchs/Swift-Composition-Graphics.git",
+    "swift-fonts": "https://github.com/ThorFuchs/Swift-Fonts.git",
+    "swift-typography": "https://github.com/ThorFuchs/Swift-Typography.git",
     "swift-math-engine": "https://github.com/ThorFuchs/Swift-Math-Engine.git",
     "swift-crypto": "https://github.com/apple/swift-crypto.git",
     "swift-asn1": "https://github.com/apple/swift-asn1.git",

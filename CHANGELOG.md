@@ -47,6 +47,15 @@ before 1.0.0 a minor version may contain source-breaking changes, which are list
   blocks. `MarkdownBlockEditorModel.commit()` focuses the left block (block
   mode) and `lastError` is a `MarkdownBlockEditorError`.
 
+### Diagrams
+
+- Diagrams in the document's style: `DiagramDocumentStyle` (light and dark
+  `DiagramStyle` from a DocumentStyles `ResolvedTheme`: the `diagram` role's
+  font, size, ink and background, rule color for lines, accent, palette),
+  `DiagramArtworkProvider(documentStyle:)` and
+  `MarkdownArtworkEngineRegistration.diagrams(style:)`; the style is part of
+  the artwork identity. Swift-Diagrams 0.4.
+
 ## 0.4.0 (2026-12-18)
 
 ### Added

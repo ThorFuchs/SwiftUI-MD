@@ -215,12 +215,12 @@ jobs:
           swift test --package-path Adapters/SwiftUIMDMath 2>&1 | tee "$SWIFTUIMD_MATH_EVIDENCE_DIR/tests.log"
           python3 Scripts/verify-nr07c-math.py tests "$SWIFTUIMD_MATH_EVIDENCE_DIR/tests.log" "$SWIFTUIMD_MATH_EVIDENCE_DIR"
           python3 Scripts/verify-nr07c-math.py custody
-      - name: Resolve Swift-Diagrams harness (0.3.0)
+      - name: Resolve Swift-Diagrams harness (0.4.0)
         if: runner.os == 'macOS'
         run: |
           swift package --package-path Adapters/SwiftUIMDDiagrams resolve
           python3 Scripts/verify-diagrams.py custody
-      - name: Swift-Diagrams harness tests (0.3.0)
+      - name: Swift-Diagrams harness tests (0.4.0)
         if: runner.os == 'macOS'
         run: |
           mkdir -p "$RUNNER_TEMP/swiftuimd-evidence/diagrams"
