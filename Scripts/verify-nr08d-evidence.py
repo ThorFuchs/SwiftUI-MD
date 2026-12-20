@@ -32,9 +32,12 @@ ROOT_PINS = ["swift-docstudio", "swift-gfm", "swift-highlight"] + (
 PINS = {
     "root": ROOT_PINS,
     # DS01: every package on the root path resolves Swift-DocStudio too.
-    "adapter": ["swift-docstudio", "swift-gfm", "swift-katex", "swift-mermaid"],
+    # 0.4.x: Swift-Mermaid 0.4.2 builds on Swift-DiagramKit and its producers.
+    "adapter": ["swift-color", "swift-designtokens", "swift-diagramkit", "swift-docstudio", "swift-fonts",
+                "swift-gfm", "swift-katex", "swift-mermaid", "swift-typography"],
     "highlight": ["swift-docstudio", "swift-gfm", "swift-highlight"],
-    "integrated": ["swift-docstudio", "swift-gfm", "swift-highlight", "swift-katex", "swift-mermaid"],
+    "integrated": ["swift-color", "swift-designtokens", "swift-diagramkit", "swift-docstudio", "swift-fonts",
+                   "swift-gfm", "swift-highlight", "swift-katex", "swift-mermaid", "swift-typography"],
 }
 
 def tests(scope, log):

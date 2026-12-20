@@ -2,12 +2,48 @@
   "originHash" : "8541d21cb763c63ee62c4ad6f8f9c088eaf3aac4d87f6a4c1c2a37866f8a886a",
   "pins" : [
     {
+      "identity" : "swift-color",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ThorFuchs/Swift-Color.git",
+      "state" : {
+        "revision" : "ecd39842dc2a859a720fcafe2ed3c910b4c0d585",
+        "version" : "0.1.1"
+      }
+    },
+    {
+      "identity" : "swift-designtokens",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ThorFuchs/Swift-DesignTokens.git",
+      "state" : {
+        "revision" : "19b8b755a4798510e8ba2df0f8a740abc84860df",
+        "version" : "0.2.1"
+      }
+    },
+    {
+      "identity" : "swift-diagramkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ThorFuchs/Swift-DiagramKit.git",
+      "state" : {
+        "revision" : "31e3d56558094a4079643c2fd839eb918867f8e9",
+        "version" : "0.3.1"
+      }
+    },
+    {
       "identity" : "swift-docstudio",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-DocStudio.git",
       "state" : {
         "revision" : "87f76268db1ffcf702aaec371e9e7d5263803baf",
         "version" : "0.8.0"
+      }
+    },
+    {
+      "identity" : "swift-fonts",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ThorFuchs/Swift-Fonts.git",
+      "state" : {
+        "revision" : "d7ea8b18820b9f7ec47a8f9b4ada144568e5847a",
+        "version" : "0.2.0"
       }
     },
     {
@@ -42,8 +78,17 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-Mermaid.git",
       "state" : {
-        "revision" : "475e5ccf4c6f04a591cf424a55cd531a818be196",
-        "version" : "0.4.1"
+        "revision" : "a3ff30a5367e69f352b4fc24ce29379fa1bb6f3a",
+        "version" : "0.4.2"
+      }
+    },
+    {
+      "identity" : "swift-typography",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ThorFuchs/Swift-Typography.git",
+      "state" : {
+        "revision" : "cfbc18fd96823ea9fc1e5c36d4194dfa3b186d28",
+        "version" : "0.1.1"
       }
     }
   ],
