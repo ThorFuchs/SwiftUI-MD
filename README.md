@@ -1,5 +1,10 @@
 # SwiftUI-MD
 
+> [!IMPORTANT]
+> **This repository is archived and no longer maintained.** Its successor is
+> [Swift-Markdown-Engine](https://github.com/ThorFuchs/Swift-Markdown-Engine), which contains the native renderer and the views
+> for editors. The released versions of this package stay available.
+
 A document-oriented, native SwiftUI Markdown rendering package. GFM semantics are owned by SwiftGFM; rendering is a derived, immutable projection. No WebView, HTML DOM, editor state, document mutation or custom rendered-text selection engine.
 
 **Status: 0.3.0.** See the [CHANGELOG](CHANGELOG.md). Main contains:
